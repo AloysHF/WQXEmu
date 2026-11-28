@@ -544,8 +544,8 @@ impl Cc800Machine {
     /// Hotkey row data for the inverted rows 6/7 (all released = 0).
     fn hotkey_row_data(&self, row: usize) -> u8 {
         let mut bits = 0;
-        for col in 0..8 {
-            if self.keypad_matrix[row][col] != 1 {
+        for (col, &key) in self.keypad_matrix[row].iter().enumerate() {
+            if key != 1 {
                 bits |= 1 << col;
             }
         }
@@ -566,10 +566,10 @@ impl Cc800Machine {
         let port1_data = self.w09_port1_ol;
         let port0_data = self.w08_port0_ol;
 
-        for y in 0..8usize {
+        for (y, row_matrix) in self.keypad_matrix.iter().enumerate() {
             let y_send = port1_control & port1_control_bit != 0;
             let mut x_bit = 1u8;
-            for x in 0..8usize {
+            for (x, &key) in row_matrix.iter().enumerate() {
                 let port0_control_bit = if x < 2 {
                     x_bit << 4
                 } else if x < 4 {
@@ -577,7 +577,6 @@ impl Cc800Machine {
                 } else {
                     0x80
                 };
-                let key = self.keypad_matrix[y][x];
                 if y < 2 && (port1_data == 0x02 || port1_data == 0x01) {
                     // Inverted hotkey/power rows.
                     if y_send {

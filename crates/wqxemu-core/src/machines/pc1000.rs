@@ -217,11 +217,11 @@ impl Pc1000Machine {
         machine.rom = vec![0; ROM_SIZE_12M];
         // Default to the canonical 12MB volume layout; load_rom_impl
         // reinitializes the tables when a dump is actually loaded.
-        for b in 0..NUM_ROM_BANKS {
-            machine.vol0[b] = b * BANK_SIZE;
+        for (b, slot) in machine.vol0.iter_mut().enumerate() {
+            *slot = b * BANK_SIZE;
         }
-        for b in 0..128 {
-            machine.vol1[b] = b * BANK_SIZE;
+        for (b, slot) in machine.vol1[..128].iter_mut().enumerate() {
+            *slot = b * BANK_SIZE;
         }
         for b in 0..128 {
             machine.vol1[128 + b] = (256 + b) * BANK_SIZE;
@@ -239,12 +239,12 @@ impl Pc1000Machine {
             match data.len() {
                 ROM_SIZE_12M => {
                     self.rom = data;
-                    for b in 0..NUM_ROM_BANKS {
-                        self.vol0[b] = b * BANK_SIZE;
+                    for (b, slot) in self.vol0.iter_mut().enumerate() {
+                        *slot = b * BANK_SIZE;
                     }
-                    for b in 0..128 {
+                    for (b, slot) in self.vol1[..128].iter_mut().enumerate() {
                         // Volume 1 banks 0-127 share obj1 with volume 0.
-                        self.vol1[b] = b * BANK_SIZE;
+                        *slot = b * BANK_SIZE;
                     }
                     for b in 0..128 {
                         // Volume 1 banks 128-255 are obj3 (banks 256-383).
@@ -255,13 +255,11 @@ impl Pc1000Machine {
                     // Android/PC1000EMUX layout: obj1 at 0, obj2 at 4MB,
                     // obj3 at 12MB (8-12MB unused).
                     self.rom = data;
-                    for b in 0..NUM_ROM_BANKS {
-                        self.vol0[b] = b * BANK_SIZE;
+                    for (b, slot) in self.vol0.iter_mut().enumerate() {
+                        *slot = b * BANK_SIZE;
                     }
-                    for b in 0..128 {
-                        // Volume 1 banks 0-127 are unmapped in this layout.
-                        self.vol1[b] = 0x800000;
-                    }
+                    // Volume 1 banks 0-127 are unmapped in this layout.
+                    self.vol1[..128].fill(0x800000);
                     for b in 0..128 {
                         self.vol1[128 + b] = (384 + b) * BANK_SIZE;
                     }
