@@ -151,25 +151,16 @@ impl Memory {
         let old_idx = old_value & 0x07;
 
         if new_idx != old_idx {
-            if old_idx != 0 {
-                // Save current 0x40-0x7F to the old location
+            if old_idx == 0 {
+                self.bak_40.copy_from_slice(&self.ram[0x40..0x80]);
+            } else {
                 let old_ptr = self.get_zp40_ptr(old_idx);
                 self.ram.copy_within(0x40..0x80, old_ptr);
-                // Restore from new location
-                let new_ptr = self.get_zp40_ptr(new_idx);
-                if new_idx == 0 {
-                    // Load from bak_40
-                    self.bak_40.copy_from_slice(&self.ram[0x40..0x80]);
-                    self.ram[0x40..0x80].copy_from_slice(&self.bak_40);
-                } else {
-                    // Save current 0x40-0x7F to bak_40
-                    self.bak_40.copy_from_slice(&self.ram[0x40..0x80]);
-                    // Load from new location
-                    self.ram.copy_within(new_ptr..new_ptr + 0x40, 0x40);
-                }
+            }
+
+            if new_idx == 0 {
+                self.ram[0x40..0x80].copy_from_slice(&self.bak_40);
             } else {
-                // old was 0, save to bak_40
-                self.bak_40.copy_from_slice(&self.ram[0x40..0x80]);
                 let new_ptr = self.get_zp40_ptr(new_idx);
                 self.ram.copy_within(new_ptr..new_ptr + 0x40, 0x40);
             }
@@ -374,5 +365,26 @@ pub enum MemRegion {
 impl Default for Memory {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Memory;
+
+    #[test]
+    fn zero_page_switch_restores_bank_zero() {
+        for banks in [&[4][..], &[4, 5, 4][..]] {
+            let mut memory = Memory::new();
+            memory.ram[0x40..0x80].fill(0xA5);
+
+            for &bank in banks {
+                memory.switch_zp40(bank);
+                memory.ram[0x40..0x80].fill(bank);
+            }
+            memory.switch_zp40(0);
+
+            assert_eq!(memory.ram[0x40..0x80], [0xA5; 0x40], "banks {banks:?}");
+        }
     }
 }
