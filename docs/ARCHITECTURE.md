@@ -95,6 +95,8 @@ The fixed BIOS page is always mapped to the same location. It contains:
 - **NOR**: 1MB
 - **RAM**: 24KB internal + 32KB external + 4KB SPR4096
 - **Bank 0x80-0xFF**: Direct file bank indexing
+- **Zero-page banks**: Register `0x0F` bits 0–2 select the bank for `0x0040–0x007F`.
+  The emulator saves bank 0 when leaving it and restores its contents when returning to it.
 
 #### PC1000
 

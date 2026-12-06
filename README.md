@@ -71,6 +71,9 @@ The folder name must match `--model` exactly, and the file names are matched
 byte-for-byte. Existing dumps keep their original names; only the folder
 layout has to be reorganized.
 
+If your NC1020 firmware includes 黄金英雄坛说, press the Network hotkey
+(`F11` on a host keyboard), then confirm 应用程序 and select 黄金英雄坛说.
+
 See the [Standalone Emulator](docs/Standalone-Emulator.md) guide for installation, keyboard controls, headless mode, screenshots, and all command-line options.
 
 ### RetroArch Mode
