@@ -14,6 +14,7 @@
 #![allow(clippy::manual_range_contains)]
 
 use anyhow::Context as _;
+use std::collections::VecDeque;
 use std::ffi::{c_void, CStr, CString};
 use std::os::raw::c_char;
 use std::panic;
@@ -218,6 +219,7 @@ static mut SYSTEM_DIR: Option<String> = None;
 static mut SAVE_DIR: Option<String> = None;
 static mut PERSISTENT_STATE_PATH: Option<PathBuf> = None;
 static mut FRONTEND_INPUT: Option<FrontendInputState> = None;
+static mut PENDING_AUDIO: Option<VecDeque<i16>> = None;
 #[cfg(not(target_os = "emscripten"))]
 static mut LOG_CB: RetroLogT = None;
 
@@ -766,6 +768,43 @@ pub extern "C" fn retro_get_system_av_info(info: *mut RetroSystemAvInfo) {
     });
 }
 
+/// Number of stereo audio frames that correspond to one video frame.
+///
+/// The frontend uses the amount of audio submitted per `retro_run` as its
+/// clock. Submitting a fixed amount keeps audio and emulation time aligned.
+fn audio_frames_per_video_frame(sample_rate: u32, frame_rate: u32) -> usize {
+    if frame_rate == 0 {
+        return 1;
+    }
+    (sample_rate / frame_rate).max(1) as usize
+}
+
+/// Expand queued mono samples into one fixed-size stereo audio block.
+///
+/// Silence is represented by zeroes rather than by skipping the callback:
+/// the frontend still needs a clock while the emulated speaker is quiet.
+/// Surplus samples stay queued for the next video frame instead of being
+/// dropped, so a tone longer than one frame is not truncated.
+fn stereo_audio_block(pending: &mut VecDeque<i16>, frames: usize) -> Vec<i16> {
+    let mut stereo = Vec::with_capacity(frames * 2);
+    for _ in 0..frames {
+        let sample = pending.pop_front().unwrap_or(0);
+        stereo.push(sample);
+        stereo.push(sample);
+    }
+    stereo
+}
+
+/// Access the queue of mono samples waiting for later video frames.
+fn pending_audio() -> &'static mut VecDeque<i16> {
+    unsafe { PENDING_AUDIO.get_or_insert_with(VecDeque::new) }
+}
+
+/// Forget audio that belongs to a previous session or reset.
+fn clear_pending_audio() {
+    unsafe { PENDING_AUDIO = None };
+}
+
 /// Set controller port device
 #[no_mangle]
 pub extern "C" fn retro_set_controller_port_device(_port: u32, _device: u32) {
@@ -862,6 +901,7 @@ pub extern "C" fn retro_load_game(_info: *const RetroGameInfo) -> bool {
 pub extern "C" fn retro_unload_game() {
     guard((), || unsafe {
         persist_active_emulator();
+        clear_pending_audio();
         EMULATOR = None;
         FRONTEND_INPUT = None;
         PERSISTENT_STATE_PATH = None;
@@ -933,13 +973,17 @@ pub extern "C" fn retro_run() {
                 );
             }
 
-            // Audio output
+            // Audio output: always submit exactly one video frame's worth of
+            // stereo audio. The frontend's audio sync then paces `retro_run`
+            // at the declared frame rate instead of at the display refresh rate.
             if let Some(audio_batch_cb) = AUDIO_BATCH_CB {
-                let mut audio_samples = Vec::new();
-                emu.drain_audio(&mut audio_samples);
-                if !audio_samples.is_empty() {
-                    audio_batch_cb(audio_samples.as_ptr(), audio_samples.len() / 2);
-                }
+                let frames = audio_frames_per_video_frame(emu.sample_rate(), emu.frame_rate());
+                let mut mono = Vec::new();
+                emu.drain_audio(&mut mono);
+                let pending = pending_audio();
+                pending.extend(mono);
+                let stereo = stereo_audio_block(pending, frames);
+                audio_batch_cb(stereo.as_ptr(), frames);
             }
         }
     });
@@ -1044,6 +1088,7 @@ pub extern "C" fn retro_get_memory_size(id: u32) -> usize {
 #[no_mangle]
 pub extern "C" fn retro_reset() {
     guard((), || unsafe {
+        clear_pending_audio();
         if let Some(ref mut emu) = EMULATOR {
             emu.reset();
         }
@@ -1237,6 +1282,31 @@ mod tests {
             persistent_state_path(save_dir, MachineModel::Nc2000, 0x1234),
             persistent_state_path(save_dir, MachineModel::Nc2000, 0x5678)
         );
+    }
+
+    #[test]
+    fn audio_frame_count_follows_each_models_frame_rate() {
+        assert_eq!(audio_frames_per_video_frame(44_100, 30), 1_470);
+        assert_eq!(audio_frames_per_video_frame(44_100, 64), 689);
+        assert_eq!(audio_frames_per_video_frame(44_100, 0), 1);
+    }
+
+    #[test]
+    fn stereo_audio_block_duplicates_mono_and_pads_silence() {
+        let mut pending = VecDeque::from([10, -20]);
+        let block = stereo_audio_block(&mut pending, 4);
+        assert_eq!(block, vec![10, 10, -20, -20, 0, 0, 0, 0]);
+        assert_eq!(block.len() / 2, 4);
+        assert!(pending.is_empty());
+    }
+
+    #[test]
+    fn stereo_audio_block_defers_surplus_samples_to_the_next_frame() {
+        let mut pending = VecDeque::from([1, 2, 3, 4]);
+        let block = stereo_audio_block(&mut pending, 2);
+        assert_eq!(block, vec![1, 1, 2, 2]);
+        assert_eq!(pending, VecDeque::from([3, 4]));
+        assert_eq!(stereo_audio_block(&mut pending, 2), vec![3, 3, 4, 4]);
     }
 
     #[test]
