@@ -71,7 +71,7 @@ jobs:
         # packages on the runner; the 32-bit targets exist for RetroArch, so
         # they build the core only, the way the GitLab jobs do.
         if: ${{ !matrix.libretro_only }}
-        run: cargo build -p wqxemu --release --target ${{ matrix.target }}
+        run: cargo build -p wqxemu -p wqxflash --release --target ${{ matrix.target }}
 
       - name: Build libretro core
         run: cargo build -p wqxemu-libretro --release --target ${{ matrix.target }}
@@ -99,14 +99,14 @@ jobs:
         if: ${{ runner.os != 'Windows' && !matrix.libretro_only }}
         run: |
           cd target/${{ matrix.target }}/release
-          tar czf ../../../${{ matrix.artifact }}.tar.gz wqx-emu
+          tar czf ../../../${{ matrix.artifact }}.tar.gz wqx-emu wqxflash
           cd ../../..
 
       - name: Package (Windows)
         if: ${{ runner.os == 'Windows' && !matrix.libretro_only }}
         run: |
           cd target/${{ matrix.target }}/release
-          7z a ../../../${{ matrix.artifact }}.zip wqx-emu.exe
+          7z a ../../../${{ matrix.artifact }}.zip wqx-emu.exe wqxflash.exe
           cd ../../..
 
       - name: Package libretro (Unix)

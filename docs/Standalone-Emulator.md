@@ -74,6 +74,9 @@ The device shell is drawn by the shared code skin.
 
 ## Command-Line Options
 
+To install a native application before starting the emulator, see
+[Flash Import](Flash-Import.md).
+
 ### Usage
 
 ```bash
