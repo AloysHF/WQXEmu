@@ -11,12 +11,14 @@ path = "src/main.rs"
 
 [dependencies]
 wqxemu-core.workspace = true
+wqxemu-ui = { workspace = true, features = ["image-skins"] }
 anyhow.workspace = true
 log.workspace = true
 env_logger.workspace = true
 clap.workspace = true
 image.workspace = true
 minifb = "0.29"
+gilrs = "0.11.2"
 
 [dev-dependencies]
 tempfile.workspace = true

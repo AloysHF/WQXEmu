@@ -1,0 +1,17 @@
+[package]
+name = "wqxemu-ui"
+version.workspace = true
+edition.workspace = true
+description = "Shared device display and virtual keypad for WQXEmu"
+license.workspace = true
+
+[features]
+image-skins = ["image/png"]
+
+[dependencies]
+wqxemu-core.workspace = true
+anyhow.workspace = true
+image.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -14,12 +14,31 @@ use std::path::{Path, PathBuf};
 use wqxemu_core::key_id_for_host_key;
 use wqxemu_core::save::{read_persistent_state_file, write_persistent_state_file};
 use wqxemu_core::{
-    layout_for, Emulator, FrontendInputState, HostKey, MachineModel, RomFiles, LCD_HEIGHT,
+    Emulator, FrontendInputState, HostKey, MachineModel, RetroPadButton, RomFiles, LCD_HEIGHT,
     LCD_WIDTH,
 };
 
-mod keypad;
-use keypad::{DeviceSkin, SkinInput, SkinMode};
+use wqxemu_ui::{DeviceSkin, SkinInput, DEFAULT_DEVICE_SCALE};
+
+mod gamepad;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, clap::ValueEnum)]
+enum SkinMode {
+    /// Use the embedded PNG for the selected model.
+    Image,
+    /// Draw the complete device with built-in raster primitives.
+    #[default]
+    Code,
+}
+
+impl SkinMode {
+    fn load(self, model: MachineModel, scale: u32) -> Result<DeviceSkin> {
+        match self {
+            Self::Image => DeviceSkin::image(model, scale),
+            Self::Code => DeviceSkin::code(model, scale),
+        }
+    }
+}
 
 /// WQXEmu - Wenquxing Emulator
 #[derive(Parser)]
@@ -45,7 +64,7 @@ struct Args {
     #[arg(
         short = 's',
         long,
-        default_value = "4",
+        default_value_t = DEFAULT_DEVICE_SCALE,
         help = "Device skin scale factor (4 = 600 pixels high)"
     )]
     scale: u32,
@@ -53,6 +72,10 @@ struct Args {
     /// Device skin source: embedded image or code-drawn graphics
     #[arg(long, value_enum, default_value_t = SkinMode::Code)]
     skin: SkinMode,
+
+    /// Display the LCD at the selected scale
+    #[arg(long)]
+    lcd_only: bool,
 
     /// Export the device skin bitmap to a PNG file and exit
     #[arg(long = "dump-skin", value_name = "PATH")]
@@ -250,7 +273,7 @@ fn main() -> Result<()> {
 
     // If skin dump mode, export the skin bitmap and exit without emulating.
     if let Some(ref path) = args.dump_skin {
-        let skin = DeviceSkin::load(model, args.scale, args.skin)?;
+        let skin = args.skin.load(model, args.scale)?;
         skin.save_png(path)?;
         log::info!("Device skin saved to {}", path);
         return Ok(());
@@ -282,10 +305,21 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
-    // Create a normal resizable window whose client area is the device skin.
-    let skin = DeviceSkin::load(model, args.scale, args.skin)?;
-    let window_width = skin.width();
-    let window_height = skin.height();
+    let mut skin = (!args.lcd_only)
+        .then(|| args.skin.load(model, args.scale))
+        .transpose()?;
+    let (window_width, window_height) = if let Some(skin) = &skin {
+        (skin.width(), skin.height())
+    } else {
+        anyhow::ensure!(args.scale > 0, "LCD scale must be greater than zero");
+        let scale = args.scale as usize;
+        (
+            LCD_WIDTH.checked_mul(scale).context("LCD width overflow")?,
+            LCD_HEIGHT
+                .checked_mul(scale)
+                .context("LCD height overflow")?,
+        )
+    };
 
     let mut window = Window::new(
         &format!("WQXEmu - {}", model.name().to_uppercase()),
@@ -302,9 +336,13 @@ fn main() -> Result<()> {
     window.set_target_fps(emu.frame_rate() as usize);
 
     // Main event loop
-    let layout = layout_for(model);
+    let mut buffer = Vec::new();
     let mut input_state = FrontendInputState::default();
     let mut mouse_input: Option<SkinInput> = None;
+    let mut gamepads = gamepad::open();
+    let mut show_device = !args.lcd_only;
+    let mut l3_down = false;
+    let mut wait_for_mouse_release = false;
 
     while window.is_open() {
         // Process input
@@ -323,16 +361,35 @@ fn main() -> Result<()> {
             }
         });
 
-        // Mouse: click the virtual keypad.
+        let controller = gamepads.as_mut().and_then(gamepad::poll);
+        let active = window.is_active();
+        let pressed =
+            |button| controller.is_some_and(|pad| pad.is_pressed(gamepad::button(button)));
+        let next_l3_down = pressed(RetroPadButton::L3);
+        input_state.set_retropad(|button| active && pressed(button));
+
         let mouse_down = window.get_mouse_down(minifb::MouseButton::Left);
-        let mouse_pos = window
-            .get_unscaled_mouse_pos(minifb::MouseMode::Discard)
-            .and_then(|mouse| {
-                window_to_skin_pos(mouse, window.get_size(), (window_width, window_height))
-            });
-        let next_input = mouse_down
-            .then(|| mouse_pos.and_then(|(x, y)| skin.hit_test(x, y, layout)))
-            .flatten();
+        if active && next_l3_down && !l3_down {
+            show_device = !show_device;
+            if show_device && skin.is_none() {
+                skin = Some(args.skin.load(model, args.scale)?);
+            }
+            wait_for_mouse_release = mouse_down;
+        }
+        l3_down = next_l3_down;
+        wait_for_mouse_release &= mouse_down;
+        let visible_skin = skin.as_ref().filter(|_| show_device);
+
+        // Mouse: click the virtual keypad.
+        let next_input = visible_skin.and_then(|skin| {
+            if !mouse_down || wait_for_mouse_release {
+                return None;
+            }
+            let mouse = window.get_unscaled_mouse_pos(minifb::MouseMode::Discard)?;
+            let (x, y) =
+                window_to_skin_pos(mouse, window.get_size(), (skin.width(), skin.height()))?;
+            skin.hit_test(x, y)
+        });
         if mouse_input != next_input {
             if next_input == Some(SkinInput::Reset) {
                 emu.reset();
@@ -353,10 +410,15 @@ fn main() -> Result<()> {
         // Get framebuffer and render
         let pixels = emu.framebuffer();
 
-        let buffer = skin.render(&pixels, layout, input_state.pressed());
+        let (frame, width, height) = if let Some(skin) = visible_skin {
+            skin.render_into(&pixels, input_state.pressed(), &mut buffer);
+            (buffer.as_slice(), skin.width(), skin.height())
+        } else {
+            (pixels.as_slice(), LCD_WIDTH, LCD_HEIGHT)
+        };
 
         window
-            .update_with_buffer(&buffer, window_width, window_height)
+            .update_with_buffer(frame, width, height)
             .expect("Failed to update window");
     }
 

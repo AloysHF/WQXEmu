@@ -1,4 +1,4 @@
-# One-shot generator for crates/wqxemu/src/keypad/code_skin/font.rs.
+# One-shot generator for crates/wqxemu-ui/src/code_skin/font.rs.
 # Rasterizes the label character set from system CJK fonts into
 # anti-aliased alpha bitmaps that are embedded as static data so the
 # code skin can print the real device labels without any image asset.
@@ -120,6 +120,6 @@ rows += ["];", "",
          "        .map(|index| &GLYPHS[index].2)",
          "}",
          ""]
-out = Path(__file__).resolve().parents[1] / "crates/wqxemu/src/keypad/code_skin/font.rs"
+out = Path(__file__).resolve().parents[1] / "crates/wqxemu-ui/src/code_skin/font.rs"
 out.write_text("\n".join(rows), encoding="utf-8", newline="\n")
 print(f"wrote {out}: {kept} glyphs, {total} alpha bytes")

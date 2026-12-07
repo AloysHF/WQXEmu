@@ -40,6 +40,7 @@ pub use emulator::Emulator;
 pub use input::key_ids;
 pub use keyboard::{
     key_id_for, key_id_for_host_key, layout_for, FrontendInputState, HostKey, KeyDef,
+    RetroPadButton,
 };
 pub use lcd::{LCD_HEIGHT, LCD_WIDTH};
 pub use machine::{Machine, MachineModel, RomFiles};
