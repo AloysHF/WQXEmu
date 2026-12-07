@@ -47,10 +47,11 @@ Encrypted download packages and BASIC files are currently unsupported.
    `wqx-emu --model pc1000 --system-dir play-system`. For RetroArch, place the
    prepared firmware set in its configured system directory while the core
    is stopped, select the model, and choose **Start Core**.
-4. Press **网络** on the device keypad and select the imported entry with
-   **输入**. The desktop keyboard shortcut is `F8` for NC3000 and `F11`
-   for the other models. On NC1020, NC2000 and NC3000, choose **应用程序**
-   when the firmware shows the network submenu.
+4. If the firmware asks whether to clear flash data on first boot, press
+   **N** to keep the imported files. Press **网络** on the device keypad and
+   select the imported entry with **输入**. The desktop keyboard shortcut is
+   `F8` for NC3000 and `F11` for the other models. On NC1020, NC2000 and
+   NC3000, choose **应用程序** when the firmware shows the network submenu.
 
 The tool refuses existing output files and paths inside the source system
 directory. Reuse the output image as the source for later imports by putting
