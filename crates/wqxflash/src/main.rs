@@ -1,5 +1,6 @@
 mod block;
 mod gffs;
+mod nand;
 
 use std::fs;
 use std::io::Write;
@@ -17,6 +18,8 @@ enum Model {
     Nc1020,
     Pc1000,
     Cc800,
+    Nc2000,
+    Nc3000,
 }
 
 impl From<Model> for MachineModel {
@@ -25,12 +28,14 @@ impl From<Model> for MachineModel {
             Model::Nc1020 => Self::Nc1020,
             Model::Pc1000 => Self::Pc1000,
             Model::Cc800 => Self::Cc800,
+            Model::Nc2000 => Self::Nc2000,
+            Model::Nc3000 => Self::Nc3000,
         }
     }
 }
 
 #[derive(Parser)]
-#[command(about = "Import WQX applications into a copy of a NOR flash image")]
+#[command(about = "Import WQX applications into a copy of a flash image")]
 struct Cli {
     #[arg(long, value_enum)]
     model: Model,
@@ -42,7 +47,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// List installed applications by name and starting bank or cluster.
+    /// List installed applications and their storage locations.
     Ls,
     /// Install a native application in a new flash image.
     Inject {
@@ -64,6 +69,10 @@ fn main() -> Result<()> {
     let files = RomFiles::for_model(&cli.system_dir, model)?;
     let nor = files.nor.context("The selected model has no NOR image")?;
     let mut image = fs::read(&nor).with_context(|| format!("Read {}", nor.display()))?;
+    let nand = files
+        .nand
+        .map(|path| fs::read(&path).with_context(|| format!("Read {}", path.display())))
+        .transpose()?;
     let swapped = match cli.model {
         Model::Nc1020 => {
             if image.len() != 0x100000 {
@@ -72,6 +81,7 @@ fn main() -> Result<()> {
             true
         }
         Model::Cc800 | Model::Pc1000 => block::is_swapped(cli.model, &image)?,
+        Model::Nc2000 | Model::Nc3000 => false,
     };
     if swapped {
         swap_bank_halves(&mut image);
@@ -81,6 +91,9 @@ fn main() -> Result<()> {
         Command::Ls => match cli.model {
             Model::Nc1020 => gffs::list(&image)?,
             Model::Cc800 | Model::Pc1000 => block::list(&image),
+            Model::Nc2000 | Model::Nc3000 => {
+                nand::list(cli.model, &image, &nand.context("Missing NAND image")?)?
+            }
         },
         Command::Inject {
             file,
@@ -94,8 +107,11 @@ fn main() -> Result<()> {
                 .context("Provide an ASCII application name with --name")?;
             let encoded = encode_name(name)?;
             let payload = fs::read(&file).with_context(|| format!("Read {}", file.display()))?;
-            match cli.model {
-                Model::Nc1020 => gffs::inject(&mut image, &encoded, &payload, replace.as_deref())?,
+            let mut output = match cli.model {
+                Model::Nc1020 => {
+                    gffs::inject(&mut image, &encoded, &payload, replace.as_deref())?;
+                    image
+                }
                 Model::Cc800 | Model::Pc1000 => {
                     block::inject(
                         &mut image,
@@ -104,12 +120,25 @@ fn main() -> Result<()> {
                         replace.as_deref(),
                         cli.model,
                     )?;
+                    image
                 }
-            }
+                Model::Nc2000 | Model::Nc3000 => {
+                    let mut nand = nand.context("Missing NAND image")?;
+                    nand::replace(
+                        cli.model,
+                        &image,
+                        &mut nand,
+                        &encoded,
+                        &payload,
+                        replace.as_deref(),
+                    )?;
+                    nand
+                }
+            };
             if swapped {
-                swap_bank_halves(&mut image);
+                swap_bank_halves(&mut output);
             }
-            write_new_image(&cli.system_dir, &out, &image)?;
+            write_new_image(&cli.system_dir, &out, &output)?;
             println!("Installed {name} in {}", out.display());
         }
     }

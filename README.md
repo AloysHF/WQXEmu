@@ -76,9 +76,10 @@ layout has to be reorganized.
 If your NC1020 firmware includes 黄金英雄坛说, press the Network hotkey
 (`F11` on a host keyboard), then confirm 应用程序 and select 黄金英雄坛说.
 
-Use `wqxflash` to install compatible native BIN applications on NC1020,
-PC1000, or CC800. The tool creates a new NOR image, and the original firmware
-menus launch the installed programs. See the [Flash Import](docs/Flash-Import.md) guide.
+Use `wqxflash` to install compatible native BIN applications into a copy of
+the firmware's flash image. NC1020, PC1000 and CC800 support NOR imports.
+NC2000 and NC3000 can replace an installed BIN in NAND. Run the imported
+programs from the original firmware menu. See the [Flash Import](docs/Flash-Import.md) guide.
 
 See the [Standalone Emulator](docs/Standalone-Emulator.md) guide for installation, keyboard controls, headless mode, screenshots, and all command-line options.
 

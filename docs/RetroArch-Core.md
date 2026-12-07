@@ -102,8 +102,8 @@ missing file.
 
 ## Importing Applications
 
-Use [wqxflash](Flash-Import.md) on a computer to prepare a new NOR image for
-NC1020, PC1000, or CC800. Copy the prepared firmware set into RetroArch's
+Use [wqxflash](Flash-Import.md) on a computer to prepare a NOR or NAND image
+with the imported application. Copy the prepared firmware set into RetroArch's
 system directory while the core is stopped. Start the core and open the
 application from the machine's own menu. A different firmware fingerprint
 selects a separate persistent device session.

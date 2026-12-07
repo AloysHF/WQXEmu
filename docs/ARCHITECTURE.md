@@ -592,6 +592,8 @@ pub struct RomFiles {
   (CKS=7). The frontend's logical power key (0,0) triggers a warm reset and is
   translated to the NC3000 hardware scan position (4,0), allowing the firmware
   to observe the held key during startup.
+- Network uses the separate switch at hardware position (0,0). The keypad
+  scan reads inactive Port 0 inputs low when no driven row reaches them.
 - RTC/UART register 0x3D exposes the prioritized 2 Hz, sample, and alarm
   interrupt vectors. RCR1 writes clear the selected vectors instead of leaving
   a permanently pending IRQ.
@@ -628,10 +630,17 @@ pub struct RomFiles {
 - Persistent sessions include NC2000 NOR, NAND, RAM, registers, timers and
   peripheral state, so a restored process resumes without rerunning first-boot
   recovery. Source Flash dumps remain unchanged.
-- UART data transfer / infrared and the NC2000-specific NAND file system are
-  not emulated yet; verified with the official NC2000 3.5 dump: the firmware
-  completes first-boot recovery, reaches the menu, enters standby and wakes
-  on key press.
+- The NC2000 3.5 firmware completes first-boot recovery, reaches the menu,
+  enters standby and wakes on key press. UART and infrared file transfer are
+  outside the current emulation scope.
+
+### Offline flash import
+
+`wqxflash` prepares flash image copies for the normal firmware loaders.
+On NC2000 and NC3000, the tool resolves directory slots and the target's
+existing block allocation through active NOR records. The NAND output
+updates the selected directory entry and its data pages, including their
+ECC and checksums. See [Flash Import](Flash-Import.md).
 
 ## `Emulator` shell (`emulator.rs`)
 
