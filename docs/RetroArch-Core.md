@@ -190,6 +190,7 @@ Screenshots can be taken through RetroArch:
 1. **"Missing firmware"** — Verify `<system>/wqxemu/<model>/` exists and contains exactly the file names listed above, including their case
 2. **The wrong machine starts** — Change **Core Options → Machine Model**, then restart the core
 3. **"Black screen"** — Check firmware file integrity
+4. **The game runs faster than real time** — Keep RetroArch audio output enabled (the default). The core submits one video frame's worth of audio on every `retro_run`, including silence, so the frontend can pace emulation with its audio clock. If audio is disabled deliberately, set the VSync swap interval to **Auto** or enable precise game-frame synchronization.
 
 ### Debug Logging
 
