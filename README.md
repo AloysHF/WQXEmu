@@ -24,7 +24,7 @@ A Wenquxing (文曲星) electronic dictionary emulator written in Rust, using Lo
 - **Bank-switched memory** — full memory map with NOR/NAND flash, RAM, and IO registers
 - **Multi-model architecture** — shared `Machine` trait with NC1020 / PC1000 / CC800 / NC2000 / NC3000 backends (PC1000 and CC800 boot to the main menu; NC2000/NC3000 boot to the clock screen with standby/wake)
 - **LCD display** — 160×80 pixel display with model-correct framebuffer placement, 4 grayscale levels, and ghosting effects
-- **Keyboard input** — complete QWERTY keyboard matrix emulation
+- **Keyboard and controller input** — complete QWERTY keyboard matrix emulation and shared RetroPad bindings in the standalone app and RetroArch
 - **Device skins and virtual keypad** — the standalone app and RetroArch share code-drawn devices with a live LCD, interactive keys, and pressed-key highlights. The standalone app also offers photo skins.
 - **Audio system** — SPDS104A DSP emulation with tone generation
 - **Timer system** — multiple timer sources with interrupt generation
@@ -46,7 +46,9 @@ wqx-emu --model nc1020 --system-dir tmp/system
 The code-drawn skin is used by default. Pass `--skin image` to use the
 original model photograph instead, retaining the same LCD placement and
 clickable key geometry. Pass `--dump-skin out.png` to export the selected
-skin bitmap to a PNG file. Use `--lcd-only` for a window with just the LCD.
+skin bitmap to a PNG file. Use `--lcd-only` to start in the LCD view. A connected
+gamepad uses the same default RetroPad controls as RetroArch, including **L3**
+to switch views.
 
 Firmware lives below the system directory in a fixed, case-sensitive layout.
 `--model` selects the folder read by the emulator:
@@ -116,10 +118,13 @@ Self-hosting instructions and the full archive rules are in the
 
 Requires [Rust](https://www.rust-lang.org/tools/install) (stable).
 
-### Standalone Mode (Default)
+### Standalone Mode
+
+Linux builds of the standalone app require `pkg-config` and the libudev
+development package (`libudev-dev` on Debian and Ubuntu).
 
 ```bash
-cargo build --release
+cargo build -p wqxemu --release
 cargo run -p wqxemu --release -- --model nc1020 --system-dir system
 ```
 

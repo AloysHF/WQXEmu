@@ -131,6 +131,8 @@ Controls remaps the RetroPad; it does not change the physical keyboard mapping.
 
 ## RetroPad Button Mapping
 
+The standalone app uses the same default bindings by button position.
+
 | RetroPad Button | WQX Key | Action |
 |-----------------|---------|--------|
 | D-Pad Up | Up | Navigate up |

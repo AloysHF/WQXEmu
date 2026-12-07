@@ -14,10 +14,13 @@ use std::path::{Path, PathBuf};
 use wqxemu_core::key_id_for_host_key;
 use wqxemu_core::save::{read_persistent_state_file, write_persistent_state_file};
 use wqxemu_core::{
-    Emulator, FrontendInputState, HostKey, MachineModel, RomFiles, LCD_HEIGHT, LCD_WIDTH,
+    Emulator, FrontendInputState, HostKey, MachineModel, RetroPadButton, RomFiles, LCD_HEIGHT,
+    LCD_WIDTH,
 };
 
 use wqxemu_ui::{DeviceSkin, SkinInput, DEFAULT_DEVICE_SCALE};
+
+mod gamepad;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, clap::ValueEnum)]
 enum SkinMode {
@@ -302,7 +305,7 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
-    let skin = (!args.lcd_only)
+    let mut skin = (!args.lcd_only)
         .then(|| args.skin.load(model, args.scale))
         .transpose()?;
     let (window_width, window_height) = if let Some(skin) = &skin {
@@ -336,6 +339,10 @@ fn main() -> Result<()> {
     let mut buffer = Vec::new();
     let mut input_state = FrontendInputState::default();
     let mut mouse_input: Option<SkinInput> = None;
+    let mut gamepads = gamepad::open();
+    let mut show_device = !args.lcd_only;
+    let mut l3_down = false;
+    let mut wait_for_mouse_release = false;
 
     while window.is_open() {
         // Process input
@@ -354,14 +361,33 @@ fn main() -> Result<()> {
             }
         });
 
+        let controller = gamepads.as_mut().and_then(gamepad::poll);
+        let active = window.is_active();
+        let pressed =
+            |button| controller.is_some_and(|pad| pad.is_pressed(gamepad::button(button)));
+        let next_l3_down = pressed(RetroPadButton::L3);
+        input_state.set_retropad(|button| active && pressed(button));
+
+        let mouse_down = window.get_mouse_down(minifb::MouseButton::Left);
+        if active && next_l3_down && !l3_down {
+            show_device = !show_device;
+            if show_device && skin.is_none() {
+                skin = Some(args.skin.load(model, args.scale)?);
+            }
+            wait_for_mouse_release = mouse_down;
+        }
+        l3_down = next_l3_down;
+        wait_for_mouse_release &= mouse_down;
+        let visible_skin = skin.as_ref().filter(|_| show_device);
+
         // Mouse: click the virtual keypad.
-        let next_input = skin.as_ref().and_then(|skin| {
-            if !window.get_mouse_down(minifb::MouseButton::Left) {
+        let next_input = visible_skin.and_then(|skin| {
+            if !mouse_down || wait_for_mouse_release {
                 return None;
             }
             let mouse = window.get_unscaled_mouse_pos(minifb::MouseMode::Discard)?;
             let (x, y) =
-                window_to_skin_pos(mouse, window.get_size(), (window_width, window_height))?;
+                window_to_skin_pos(mouse, window.get_size(), (skin.width(), skin.height()))?;
             skin.hit_test(x, y)
         });
         if mouse_input != next_input {
@@ -384,7 +410,7 @@ fn main() -> Result<()> {
         // Get framebuffer and render
         let pixels = emu.framebuffer();
 
-        let (frame, width, height) = if let Some(skin) = &skin {
+        let (frame, width, height) = if let Some(skin) = visible_skin {
             skin.render_into(&pixels, input_state.pressed(), &mut buffer);
             (buffer.as_slice(), skin.width(), skin.height())
         } else {

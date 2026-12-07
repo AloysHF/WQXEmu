@@ -26,7 +26,8 @@ use wqxemu_core::key_id_for_host_key;
 use wqxemu_core::save::{read_persistent_state_file, write_persistent_state_file};
 use wqxemu_core::{machine, machine::FIRMWARE_ROOT};
 use wqxemu_core::{
-    Emulator, FrontendInputState, HostKey, MachineModel, RomFiles, LCD_HEIGHT, LCD_WIDTH,
+    Emulator, FrontendInputState, HostKey, MachineModel, RetroPadButton, RomFiles, LCD_HEIGHT,
+    LCD_WIDTH,
 };
 
 #[cfg(not(target_os = "emscripten"))]
@@ -74,18 +75,6 @@ const SERIALIZATION_FORMAT_VERSION: u8 = 1;
 
 // Joypad constants
 const RETRO_DEVICE_JOYPAD: u32 = 1;
-const RETRO_DEVICE_ID_JOYPAD_B: u32 = 0;
-const RETRO_DEVICE_ID_JOYPAD_Y: u32 = 1;
-const RETRO_DEVICE_ID_JOYPAD_SELECT: u32 = 2;
-const RETRO_DEVICE_ID_JOYPAD_START: u32 = 3;
-const RETRO_DEVICE_ID_JOYPAD_UP: u32 = 4;
-const RETRO_DEVICE_ID_JOYPAD_DOWN: u32 = 5;
-const RETRO_DEVICE_ID_JOYPAD_LEFT: u32 = 6;
-const RETRO_DEVICE_ID_JOYPAD_RIGHT: u32 = 7;
-const RETRO_DEVICE_ID_JOYPAD_A: u32 = 8;
-const RETRO_DEVICE_ID_JOYPAD_X: u32 = 9;
-const RETRO_DEVICE_ID_JOYPAD_L: u32 = 10;
-const RETRO_DEVICE_ID_JOYPAD_R: u32 = 11;
 
 // Keyboard constants
 const RETROK_RETURN: u32 = 13;
@@ -575,32 +564,6 @@ fn map_keyboard_key(model: MachineModel, keycode: u32) -> Option<u8> {
     key_id_for_host_key(model, retro_host_key(keycode)?)
 }
 
-/// Map a RetroPad button to the active model's keypad matrix.
-fn retropad_host_key(button: u32) -> Option<HostKey> {
-    let host_key = match button {
-        RETRO_DEVICE_ID_JOYPAD_UP => HostKey::Up,
-        RETRO_DEVICE_ID_JOYPAD_DOWN => HostKey::Down,
-        RETRO_DEVICE_ID_JOYPAD_LEFT => HostKey::Left,
-        RETRO_DEVICE_ID_JOYPAD_RIGHT => HostKey::Right,
-        RETRO_DEVICE_ID_JOYPAD_A => HostKey::Return,
-        RETRO_DEVICE_ID_JOYPAD_B => HostKey::Escape,
-        RETRO_DEVICE_ID_JOYPAD_X => HostKey::Function(1),
-        RETRO_DEVICE_ID_JOYPAD_Y => HostKey::Function(4),
-        RETRO_DEVICE_ID_JOYPAD_L => HostKey::PageUp,
-        RETRO_DEVICE_ID_JOYPAD_R => HostKey::PageDown,
-        RETRO_DEVICE_ID_JOYPAD_START => HostKey::Function(10),
-        RETRO_DEVICE_ID_JOYPAD_SELECT => HostKey::Function(11),
-        _ => return None,
-    };
-    Some(host_key)
-}
-
-#[cfg(test)]
-fn map_joypad_button(model: MachineModel, button: u32) -> Option<u8> {
-    let host_key = retropad_host_key(button)?;
-    key_id_for_host_key(model, host_key)
-}
-
 unsafe extern "C" fn keyboard_event(
     down: bool,
     keycode: u32,
@@ -949,13 +912,11 @@ pub extern "C" fn retro_run() {
         }
 
         // Process RetroPad input.
-        if let (Some(get_state), Some(input)) = (INPUT_STATE_CB, FRONTEND_INPUT.as_mut()) {
-            for button in 0..12 {
-                let state = get_state(0, RETRO_DEVICE_JOYPAD, 0, button);
-                if let Some(host_key) = retropad_host_key(button) {
-                    input.set_controller_key(host_key, state != 0);
-                }
-            }
+        if let Some(input) = FRONTEND_INPUT.as_mut() {
+            input.set_retropad(|button| {
+                INPUT_STATE_CB
+                    .is_some_and(|read| read(0, RETRO_DEVICE_JOYPAD, 0, button as u32) != 0)
+            });
         }
 
         if let (Some(input), Some(emu)) = (FRONTEND_INPUT.as_mut(), EMULATOR.as_mut()) {
@@ -1124,12 +1085,15 @@ pub extern "C" fn retro_get_region() -> u32 {
 // ============================================================
 
 /// Set input descriptors for RetroArch
-const fn joypad_descriptor(id: u32, description: &'static CStr) -> RetroInputDescriptor {
+const fn joypad_descriptor(
+    button: RetroPadButton,
+    description: &'static CStr,
+) -> RetroInputDescriptor {
     RetroInputDescriptor {
         port: 0,
         device: RETRO_DEVICE_JOYPAD,
         index: 0,
-        id,
+        id: button as u32,
         description: description.as_ptr(),
     }
 }
@@ -1141,18 +1105,18 @@ const INPUT_DESCRIPTOR_COUNT: usize = 13;
 
 fn input_descriptors() -> [RetroInputDescriptor; INPUT_DESCRIPTOR_COUNT] {
     [
-        joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_B, c"Escape / Back"),
-        joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_Y, c"F4"),
-        joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_SELECT, c"F11 / Model Hotkey"),
-        joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_START, c"F10 / Model Hotkey"),
-        joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_UP, c"Up"),
-        joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_DOWN, c"Down"),
-        joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_LEFT, c"Left"),
-        joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_RIGHT, c"Right"),
-        joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_A, c"Enter / Confirm"),
-        joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_X, c"F1"),
-        joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_L, c"Page Up"),
-        joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_R, c"Page Down"),
+        joypad_descriptor(RetroPadButton::B, c"Escape / Back"),
+        joypad_descriptor(RetroPadButton::Y, c"F4"),
+        joypad_descriptor(RetroPadButton::Select, c"F11 / Model Hotkey"),
+        joypad_descriptor(RetroPadButton::Start, c"F10 / Model Hotkey"),
+        joypad_descriptor(RetroPadButton::Up, c"Up"),
+        joypad_descriptor(RetroPadButton::Down, c"Down"),
+        joypad_descriptor(RetroPadButton::Left, c"Left"),
+        joypad_descriptor(RetroPadButton::Right, c"Right"),
+        joypad_descriptor(RetroPadButton::A, c"Enter / Confirm"),
+        joypad_descriptor(RetroPadButton::X, c"F1"),
+        joypad_descriptor(RetroPadButton::L, c"Page Up"),
+        joypad_descriptor(RetroPadButton::R, c"Page Down"),
         #[cfg(not(target_os = "emscripten"))]
         presentation::DISPLAY_TOGGLE,
         RetroInputDescriptor {
@@ -1328,10 +1292,12 @@ mod tests {
 
         for (model, expected) in expectations {
             assert_eq!(map_keyboard_key(model, RETROK_UP), Some(expected));
-            assert_eq!(
-                map_joypad_button(model, RETRO_DEVICE_ID_JOYPAD_UP),
-                Some(expected)
-            );
+            let mut input = FrontendInputState::default();
+            input.set_retropad(|button| button == RetroPadButton::Up);
+            input.sync(model, |key, pressed| {
+                assert_eq!((key, pressed), (expected, true))
+            });
+            assert!(input.pressed()[expected as usize]);
         }
     }
 
@@ -1389,25 +1355,25 @@ mod tests {
     fn advertises_every_mapped_retropad_button() {
         let descriptors = input_descriptors();
         let expected = [
-            (RETRO_DEVICE_ID_JOYPAD_B, "Escape / Back"),
-            (RETRO_DEVICE_ID_JOYPAD_Y, "F4"),
-            (RETRO_DEVICE_ID_JOYPAD_SELECT, "F11 / Model Hotkey"),
-            (RETRO_DEVICE_ID_JOYPAD_START, "F10 / Model Hotkey"),
-            (RETRO_DEVICE_ID_JOYPAD_UP, "Up"),
-            (RETRO_DEVICE_ID_JOYPAD_DOWN, "Down"),
-            (RETRO_DEVICE_ID_JOYPAD_LEFT, "Left"),
-            (RETRO_DEVICE_ID_JOYPAD_RIGHT, "Right"),
-            (RETRO_DEVICE_ID_JOYPAD_A, "Enter / Confirm"),
-            (RETRO_DEVICE_ID_JOYPAD_X, "F1"),
-            (RETRO_DEVICE_ID_JOYPAD_L, "Page Up"),
-            (RETRO_DEVICE_ID_JOYPAD_R, "Page Down"),
+            (RetroPadButton::B, "Escape / Back"),
+            (RetroPadButton::Y, "F4"),
+            (RetroPadButton::Select, "F11 / Model Hotkey"),
+            (RetroPadButton::Start, "F10 / Model Hotkey"),
+            (RetroPadButton::Up, "Up"),
+            (RetroPadButton::Down, "Down"),
+            (RetroPadButton::Left, "Left"),
+            (RetroPadButton::Right, "Right"),
+            (RetroPadButton::A, "Enter / Confirm"),
+            (RetroPadButton::X, "F1"),
+            (RetroPadButton::L, "Page Up"),
+            (RetroPadButton::R, "Page Down"),
         ];
 
-        for (descriptor, (id, description)) in descriptors.iter().zip(expected) {
+        for (descriptor, (button, description)) in descriptors.iter().zip(expected) {
             assert_eq!(descriptor.port, 0);
             assert_eq!(descriptor.device, RETRO_DEVICE_JOYPAD);
             assert_eq!(descriptor.index, 0);
-            assert_eq!(descriptor.id, id);
+            assert_eq!(descriptor.id, button as u32);
             assert_eq!(
                 unsafe { CStr::from_ptr(descriptor.description) }
                     .to_str()

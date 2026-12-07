@@ -1,7 +1,7 @@
 # Standalone Emulator
 
 This guide covers the standalone WQXEmu desktop application: firmware layout,
-command-line options, keyboard controls, screenshots and persistent sessions.
+command-line options, keyboard and gamepad controls, screenshots, and persistent sessions.
 
 ## Installation
 
@@ -15,10 +15,12 @@ Download the latest release from the [Releases](https://github.com/AloysHF/WQXEm
 
 ### Build from Source
 
-Requires [Rust](https://www.rust-lang.org/tools/install) (stable).
+Requires [Rust](https://www.rust-lang.org/tools/install) (stable). On Linux,
+install `pkg-config` and the libudev development package (`libudev-dev` on
+Debian and Ubuntu) for Gilrs gamepad support.
 
 ```bash
-cargo build --release
+cargo build -p wqxemu --release
 ```
 
 The binary will be at `target/release/wqx-emu` (or `wqx-emu.exe` on Windows).
@@ -91,7 +93,7 @@ wqx-emu [OPTIONS]
 - `--skin <MODE>` — Device skin renderer (default: `code`)
   - `image` uses the original embedded model image
   - `code` draws the shell, controls, labels, speaker, and keyboard without reading a skin image
-- `--lcd-only` — Show the LCD at the selected scale and use the physical keyboard
+- `--lcd-only` — Start with the LCD at the selected scale
 - `--dump-skin <PATH>` — Export the selected skin bitmap to a PNG file and exit
   - Honors `--model`, `--scale`, and `--skin`; useful for previewing or comparing skins
 - `-S, --screenshot <PATH>` — Run some frames, save a PNG screenshot and exit
@@ -129,6 +131,15 @@ and model-specific mapping.
 
 Escape operates the Wenquxing Escape/Back key. Close the window or use the
 operating system's standard close shortcut to exit the emulator.
+
+## Gamepad Controls
+
+The standalone app uses the first connected gamepad recognized by Gilrs while
+the emulator window has focus. Controllers can be connected during play.
+The button positions use the same [RetroPad defaults](RetroArch-Core.md#retropad-button-mapping)
+as RetroArch. The right face button confirms, the bottom face button goes
+back, and pressing the left stick (**L3**) switches between the device and the
+LCD. Gamepad, physical keyboard, and on-screen keypad input can be combined.
 
 ## Screenshots
 

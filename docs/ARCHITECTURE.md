@@ -706,6 +706,9 @@ The core's `keyboard.rs` defines the model-specific key matrices.
 Each `KeyDef` carries a matrix position, a key-face label, and a PC key hint.
 `HostKey` and `FrontendInputState` merge physical keyboard, RetroPad, and pointer
 sources before updating the emulated matrix and pressed-key highlights.
+The standalone app translates Gilrs gamepad buttons to `RetroPadButton`.
+Both frontends sample the same RetroPad bindings through
+`FrontendInputState::set_retropad`.
 
 The standalone app and native libretro core both use `wqxemu-ui` to draw the
 model's device skin, composite the live LCD, and hit-test the pictured keys.

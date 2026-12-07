@@ -1,7 +1,7 @@
 use std::ffi::{c_void, CStr};
 use std::ptr;
 
-use wqxemu_core::{FrontendInputState, MachineModel, LCD_HEIGHT, LCD_WIDTH};
+use wqxemu_core::{FrontendInputState, MachineModel, RetroPadButton, LCD_HEIGHT, LCD_WIDTH};
 use wqxemu_ui::{DeviceSkin, SkinInput, DEFAULT_DEVICE_SCALE, DEFAULT_DEVICE_SIZE};
 
 use super::{
@@ -11,7 +11,6 @@ use super::{
 
 const RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE: u32 = 17;
 const RETRO_ENVIRONMENT_SET_GEOMETRY: u32 = 37;
-const RETRO_DEVICE_ID_JOYPAD_L3: u32 = 14;
 const RETRO_DEVICE_POINTER: u32 = 6;
 const POINTER_X: u32 = 0;
 const POINTER_Y: u32 = 1;
@@ -23,7 +22,7 @@ pub(super) const DISPLAY_OPTION: RetroVariable = RetroVariable {
     value: c"Display Mode; device|lcd".as_ptr(),
 };
 pub(super) const DISPLAY_TOGGLE: RetroInputDescriptor =
-    joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_L3, c"Toggle Device / LCD");
+    joypad_descriptor(RetroPadButton::L3, c"Toggle Device / LCD");
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub(super) enum DisplayMode {
@@ -111,7 +110,7 @@ impl Presentation {
         input: &mut FrontendInputState,
     ) -> bool {
         let toggle_down = get_state
-            .is_some_and(|read| read(0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_L3) != 0);
+            .is_some_and(|read| read(0, RETRO_DEVICE_JOYPAD, 0, RetroPadButton::L3 as u32) != 0);
         let mut next_mode = self.mode;
         if toggle_down && !self.toggle_down {
             next_mode = self.mode.toggled();

@@ -41,6 +41,40 @@ pub enum HostKey {
     Equals,
 }
 
+/// RetroPad buttons used by the frontends, with their libretro button IDs.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum RetroPadButton {
+    B = 0,
+    Y = 1,
+    Select = 2,
+    Start = 3,
+    Up = 4,
+    Down = 5,
+    Left = 6,
+    Right = 7,
+    A = 8,
+    X = 9,
+    L = 10,
+    R = 11,
+    L3 = 14,
+}
+
+const RETROPAD_KEYS: [(RetroPadButton, HostKey); 12] = [
+    (RetroPadButton::B, HostKey::Escape),
+    (RetroPadButton::Y, HostKey::Function(4)),
+    (RetroPadButton::Select, HostKey::Function(11)),
+    (RetroPadButton::Start, HostKey::Function(10)),
+    (RetroPadButton::Up, HostKey::Up),
+    (RetroPadButton::Down, HostKey::Down),
+    (RetroPadButton::Left, HostKey::Left),
+    (RetroPadButton::Right, HostKey::Right),
+    (RetroPadButton::A, HostKey::Return),
+    (RetroPadButton::X, HostKey::Function(1)),
+    (RetroPadButton::L, HostKey::PageUp),
+    (RetroPadButton::R, HostKey::PageDown),
+];
+
 /// Combined frontend input state for keyboard, controller, and pointer input.
 #[derive(Clone, Debug)]
 pub struct FrontendInputState {
@@ -75,6 +109,13 @@ impl FrontendInputState {
             self.controller.insert(key);
         } else {
             self.controller.remove(&key);
+        }
+    }
+
+    /// Sample the RetroPad bindings for this frame, releasing buttons that are up.
+    pub fn set_retropad(&mut self, mut pressed: impl FnMut(RetroPadButton) -> bool) {
+        for (button, key) in RETROPAD_KEYS {
+            self.set_controller_key(key, pressed(button));
         }
     }
 
@@ -1682,6 +1723,27 @@ mod tests {
                 key_id_for_host_key(model, HostKey::Space)
             );
         }
+    }
+
+    #[test]
+    fn retropad_snapshots_preserve_other_input_sources() {
+        let model = MachineModel::Pc1000;
+        let mut input = FrontendInputState::default();
+        let enter = key_id_for_host_key(model, HostKey::Return).unwrap() as usize;
+        let back = key_id_for_host_key(model, HostKey::Escape).unwrap() as usize;
+
+        input.set_keyboard_key(HostKey::Return, true);
+        input.set_retropad(|button| matches!(button, RetroPadButton::A | RetroPadButton::B));
+        input.sync(model, |_, _| {});
+        assert!(input.pressed()[enter]);
+        assert!(input.pressed()[back]);
+
+        input.set_retropad(|_| false);
+        input.sync(model, |key, down| {
+            assert_eq!((key as usize, down), (back, false))
+        });
+        assert!(input.pressed()[enter]);
+        assert!(!input.pressed()[back]);
     }
 
     #[test]

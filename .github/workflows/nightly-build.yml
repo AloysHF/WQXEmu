@@ -84,6 +84,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-multilib
 
+      - name: Install standalone gamepad build dependencies
+        if: ${{ runner.os == 'Linux' && !matrix.libretro_only }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libudev-dev
+
       - name: Build standalone
         # The standalone frontend needs a full set of 32-bit desktop dev
         # packages on the runner; the 32-bit targets exist for RetroArch, so
