@@ -98,10 +98,10 @@ const RETROK_EQUALS: u32 = 61;
 const RETROK_LEFTBRACKET: u32 = 91;
 const RETROK_BACKSLASH: u32 = 92;
 const RETROK_RIGHTBRACKET: u32 = 93;
-const RETROK_LEFT: u32 = 0x250;
-const RETROK_UP: u32 = 0x251;
-const RETROK_RIGHT: u32 = 0x252;
-const RETROK_DOWN: u32 = 0x253;
+const RETROK_LEFT: u32 = 276;
+const RETROK_UP: u32 = 273;
+const RETROK_RIGHT: u32 = 275;
+const RETROK_DOWN: u32 = 274;
 const RETROK_A: u32 = 97;
 const RETROK_Z: u32 = 122;
 const RETROK_0: u32 = 48;
@@ -110,8 +110,8 @@ const RETROK_F1: u32 = 282;
 const RETROK_F12: u32 = 293;
 const RETROK_BACKSPACE: u32 = 8;
 const RETROK_DELETE: u32 = 127;
-const RETROK_PAGEUP: u32 = 0x254;
-const RETROK_PAGEDOWN: u32 = 0x255;
+const RETROK_PAGEUP: u32 = 280;
+const RETROK_PAGEDOWN: u32 = 281;
 
 // ============================================================
 // libretro types
@@ -1332,6 +1332,20 @@ mod tests {
                 map_joypad_button(model, RETRO_DEVICE_ID_JOYPAD_UP),
                 Some(expected)
             );
+        }
+    }
+
+    #[test]
+    fn uses_standard_libretro_navigation_keycodes() {
+        for (keycode, host_key) in [
+            (273, HostKey::Up),
+            (274, HostKey::Down),
+            (275, HostKey::Right),
+            (276, HostKey::Left),
+            (280, HostKey::PageUp),
+            (281, HostKey::PageDown),
+        ] {
+            assert_eq!(retro_host_key(keycode), Some(host_key));
         }
     }
 
