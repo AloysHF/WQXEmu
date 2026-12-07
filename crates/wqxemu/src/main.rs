@@ -14,12 +14,28 @@ use std::path::{Path, PathBuf};
 use wqxemu_core::key_id_for_host_key;
 use wqxemu_core::save::{read_persistent_state_file, write_persistent_state_file};
 use wqxemu_core::{
-    layout_for, Emulator, FrontendInputState, HostKey, MachineModel, RomFiles, LCD_HEIGHT,
-    LCD_WIDTH,
+    Emulator, FrontendInputState, HostKey, MachineModel, RomFiles, LCD_HEIGHT, LCD_WIDTH,
 };
 
-mod keypad;
-use keypad::{DeviceSkin, SkinInput, SkinMode};
+use wqxemu_ui::{DeviceSkin, SkinInput, DEFAULT_DEVICE_SCALE};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, clap::ValueEnum)]
+enum SkinMode {
+    /// Use the embedded PNG for the selected model.
+    Image,
+    /// Draw the complete device with built-in raster primitives.
+    #[default]
+    Code,
+}
+
+impl SkinMode {
+    fn load(self, model: MachineModel, scale: u32) -> Result<DeviceSkin> {
+        match self {
+            Self::Image => DeviceSkin::image(model, scale),
+            Self::Code => DeviceSkin::code(model, scale),
+        }
+    }
+}
 
 /// WQXEmu - Wenquxing Emulator
 #[derive(Parser)]
@@ -45,7 +61,7 @@ struct Args {
     #[arg(
         short = 's',
         long,
-        default_value = "4",
+        default_value_t = DEFAULT_DEVICE_SCALE,
         help = "Device skin scale factor (4 = 600 pixels high)"
     )]
     scale: u32,
@@ -250,7 +266,7 @@ fn main() -> Result<()> {
 
     // If skin dump mode, export the skin bitmap and exit without emulating.
     if let Some(ref path) = args.dump_skin {
-        let skin = DeviceSkin::load(model, args.scale, args.skin)?;
+        let skin = args.skin.load(model, args.scale)?;
         skin.save_png(path)?;
         log::info!("Device skin saved to {}", path);
         return Ok(());
@@ -283,7 +299,7 @@ fn main() -> Result<()> {
     }
 
     // Create a normal resizable window whose client area is the device skin.
-    let skin = DeviceSkin::load(model, args.scale, args.skin)?;
+    let skin = args.skin.load(model, args.scale)?;
     let window_width = skin.width();
     let window_height = skin.height();
 
@@ -302,7 +318,7 @@ fn main() -> Result<()> {
     window.set_target_fps(emu.frame_rate() as usize);
 
     // Main event loop
-    let layout = layout_for(model);
+    let mut buffer = Vec::new();
     let mut input_state = FrontendInputState::default();
     let mut mouse_input: Option<SkinInput> = None;
 
@@ -331,7 +347,7 @@ fn main() -> Result<()> {
                 window_to_skin_pos(mouse, window.get_size(), (window_width, window_height))
             });
         let next_input = mouse_down
-            .then(|| mouse_pos.and_then(|(x, y)| skin.hit_test(x, y, layout)))
+            .then(|| mouse_pos.and_then(|(x, y)| skin.hit_test(x, y)))
             .flatten();
         if mouse_input != next_input {
             if next_input == Some(SkinInput::Reset) {
@@ -353,7 +369,7 @@ fn main() -> Result<()> {
         // Get framebuffer and render
         let pixels = emu.framebuffer();
 
-        let buffer = skin.render(&pixels, layout, input_state.pressed());
+        skin.render_into(&pixels, input_state.pressed(), &mut buffer);
 
         window
             .update_with_buffer(&buffer, window_width, window_height)

@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/wqxemu-core",
     "crates/wqxemu",
+    "crates/wqxemu-ui",
     "crates/wqxemu-libretro",
 ]
 default-members = ["crates/wqxemu-libretro"]
@@ -16,6 +17,7 @@ repository = "https://github.com/AloysHF/WQXEmu"
 
 [workspace.dependencies]
 wqxemu-core = { path = "crates/wqxemu-core" }
+wqxemu-ui = { path = "crates/wqxemu-ui" }
 anyhow = "1"
 thiserror = "2"
 log = "0.4"
@@ -23,7 +25,7 @@ env_logger = "0.11"
 serde = { version = "1", features = ["derive"] }
 serde-big-array = "0.5"
 bincode = "1"
-image = { version = "0.25", default-features = false, features = ["png"] }
+image = { version = "0.25", default-features = false }
 clap = { version = "4", features = ["derive"] }
 flate2 = "1"
 tempfile = "3"
