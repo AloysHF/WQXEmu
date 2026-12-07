@@ -74,6 +74,9 @@ The code-drawn skin is used by default.
 
 ## Command-Line Options
 
+To install a native application before starting the emulator, see
+[Flash Import](Flash-Import.md).
+
 ### Usage
 
 ```bash
