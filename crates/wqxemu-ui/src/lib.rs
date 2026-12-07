@@ -164,15 +164,6 @@ impl DeviceSkin {
             return Some(SkinInput::Key(key_id_for(self.model, def.row, def.col)));
         }
 
-        // NC3000 exposes the same matrix key as both ON/OFF and NETWORK.
-        if self.model == MachineModel::Nc3000
-            && Rect::centered(132, 964, 62, 58).contains(source_x, source_y)
-        {
-            return layout
-                .iter()
-                .find(|def| def.row == 0 && def.col == 0)
-                .map(|def| SkinInput::Key(key_id_for(self.model, def.row, def.col)));
-        }
         None
     }
 
@@ -384,6 +375,7 @@ fn nc3000_special_region(def: &KeyDef) -> Option<Rect> {
         (0, col @ 3..=5) => Some(Rect::centered(518 + (col as usize - 3) * 111, 968, 72, 46)),
         (1, col @ 2..=5) => Some(Rect::centered(518 + (col as usize - 2) * 84, 828, 50, 50)),
         (1, 8) => Some(Rect::centered(140, 828, 58, 58)),
+        (1, 9) => Some(Rect::centered(132, 956, 56, 56)),
         _ => None,
     }
 }

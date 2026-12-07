@@ -68,6 +68,9 @@ fn draw_device(canvas: &mut Canvas, model: MachineModel, screen: Rect, layout: &
 
 fn draw_keys(canvas: &mut Canvas, model: MachineModel, layout: &[KeyDef]) {
     for def in layout {
+        if model == MachineModel::Nc3000 && def.label == "NET" {
+            continue;
+        }
         if let Some(region) = key_region(model, def) {
             draw_key(canvas, model, region, def);
         }

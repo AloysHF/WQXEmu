@@ -100,7 +100,6 @@ mod ext_reg {
     pub const AR_H: usize = 0x07;
     pub const RTC_CTRL: usize = 0x0A;
     pub const INT_CLEAR: usize = 0x0B;
-    pub const P0_PU: usize = 0x24;
 }
 
 mod interrupt_source {
@@ -1110,9 +1109,7 @@ impl Nc3000Machine {
             | ((self.rw0f_b5_dir01 as u8) << 5)
             | ((self.rw0f_b6_dir023 as u8) << 6)
             | ((self.rw0f_b7_dir047 as u8) << 7);
-        let pull_high = (!self.ext_reg[ext_reg::P0_PU]) & 0x0F;
-
-        let mut tmpdest0 = pull_high;
+        let mut tmpdest0 = 0u8;
         let mut tmpdest1 = 0u8;
         let mut port1_control_bit = 0x01u8;
 
@@ -1132,14 +1129,8 @@ impl Nc3000Machine {
                 if ysend != xsend {
                     if ysend {
                         // port1 -> port0
-                        if self.keypad_matrix[y][x] {
-                            if self.w09_port1_ol & port1_control_bit != 0 {
-                                tmpdest0 |= xbit;
-                            } else if (xbit & 0x0F) != 0
-                                && (self.ext_reg[ext_reg::P0_PU] & xbit) == 0
-                            {
-                                tmpdest0 &= !xbit;
-                            }
+                        if self.keypad_matrix[y][x] && self.w09_port1_ol & port1_control_bit != 0 {
+                            tmpdest0 |= xbit;
                         }
                     } else {
                         // port0 -> port1
@@ -1437,12 +1428,11 @@ impl Machine for Nc3000Machine {
         // key_id encodes matrix position: row = key_id >> 3, col = key_id & 7
         let row = (key_id >> 3) as usize;
         let col = (key_id & 7) as usize;
-        // The frontend exposes power as logical (0,0), while the NC3000
-        // hardware scan matrix stores it at (4,0).
-        let (matrix_row, matrix_col) = if row == 0 && col == 0 {
-            (4, 0)
-        } else {
-            (row, col)
+        // Keep the logical power key at (0,0). Network uses its own switch.
+        let (matrix_row, matrix_col) = match (row, col) {
+            (0, 0) => (4, 0),
+            (4, 0) => (0, 0),
+            _ => (row, col),
         };
         if matrix_row < 8 && matrix_col < 8 {
             self.keypad_matrix[matrix_row][matrix_col] = pressed;
@@ -1761,6 +1751,18 @@ mod tests {
     }
 
     #[test]
+    fn network_key_uses_its_own_matrix_switch() {
+        let mut machine = empty_machine();
+        machine.set_key(4 << 3, true);
+        assert!(machine.keypad_matrix[0][0]);
+        assert!(!machine.keypad_matrix[4][0]);
+        assert!(!machine.power_off_requested);
+        assert!(!machine.do_warm_reset);
+        machine.set_key(4 << 3, false);
+        assert!(!machine.keypad_matrix[0][0]);
+    }
+
+    #[test]
     fn rtc_subsecond_register_tracks_the_reference_frame_position() {
         let mut machine = empty_machine();
         machine.ram[AUTO_SLEEP_COUNTER_ADDR] = 8;
@@ -2066,19 +2068,17 @@ mod tests {
         m.w09_port1_ol = 0xFF;
         m.rw0f_b7_dir047 = true; // P04-P07 output
         m.w08_port0_ol = 0x00;
-        // No pull-up on P00-P03 so idle input reads 0
-        m.ext_reg[ext_reg::P0_PU] = 0x0F;
 
         // Press key at matrix (row 2, col 0)
         m.set_key(2 << 3, true);
         m.update_keypad_registers();
         // Port0 input should reflect the pressed key: P00 bit set
-        assert_ne!(m.r08_port0_id & 0x01, 0);
+        assert_eq!(m.r08_port0_id & 0x0f, 1);
 
         // Release
         m.set_key(2 << 3, false);
         m.update_keypad_registers();
-        assert_eq!(m.r08_port0_id & 0x01, 0);
+        assert_eq!(m.r08_port0_id & 0x0f, 0);
     }
 
     #[test]
