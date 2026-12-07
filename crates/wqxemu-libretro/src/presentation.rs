@@ -183,20 +183,17 @@ impl Presentation {
         reset_pressed
     }
 
-    pub(super) fn render<'a>(
-        &'a mut self,
-        lcd: &'a [u32],
-        pressed: &[bool; 64],
-    ) -> (&'a [u32], usize, usize) {
+    pub(super) fn render(&mut self, lcd: &[u32], pressed: &[bool; 64]) -> (&[u32], usize, usize) {
         let (width, height) = self.mode.size();
-        let pixels = match self.mode {
-            DisplayMode::Device => {
-                self.skin.render_into(lcd, pressed, &mut self.frame);
-                &self.frame
+        match self.mode {
+            DisplayMode::Device => self.skin.render_into(lcd, pressed, &mut self.frame),
+            DisplayMode::Lcd => {
+                // RetroArch can reuse the last frame after the video callback returns.
+                self.frame.clear();
+                self.frame.extend_from_slice(lcd);
             }
-            DisplayMode::Lcd => lcd,
-        };
-        (pixels, width, height)
+        }
+        (&self.frame, width, height)
     }
 }
 
@@ -283,6 +280,7 @@ mod tests {
             assert!(geometry.max_width as usize >= width && geometry.max_height as usize >= height);
             if mode == DisplayMode::Lcd {
                 assert_eq!(pixels, &lcd);
+                assert_eq!(presentation.frame.len(), lcd.len());
             }
         }
     }
