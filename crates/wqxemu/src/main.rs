@@ -70,6 +70,10 @@ struct Args {
     #[arg(long, value_enum, default_value_t = SkinMode::Code)]
     skin: SkinMode,
 
+    /// Display the LCD at the selected scale
+    #[arg(long)]
+    lcd_only: bool,
+
     /// Export the device skin bitmap to a PNG file and exit
     #[arg(long = "dump-skin", value_name = "PATH")]
     dump_skin: Option<String>,
@@ -298,10 +302,21 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
-    // Create a normal resizable window whose client area is the device skin.
-    let skin = args.skin.load(model, args.scale)?;
-    let window_width = skin.width();
-    let window_height = skin.height();
+    let skin = (!args.lcd_only)
+        .then(|| args.skin.load(model, args.scale))
+        .transpose()?;
+    let (window_width, window_height) = if let Some(skin) = &skin {
+        (skin.width(), skin.height())
+    } else {
+        anyhow::ensure!(args.scale > 0, "LCD scale must be greater than zero");
+        let scale = args.scale as usize;
+        (
+            LCD_WIDTH.checked_mul(scale).context("LCD width overflow")?,
+            LCD_HEIGHT
+                .checked_mul(scale)
+                .context("LCD height overflow")?,
+        )
+    };
 
     let mut window = Window::new(
         &format!("WQXEmu - {}", model.name().to_uppercase()),
@@ -340,15 +355,15 @@ fn main() -> Result<()> {
         });
 
         // Mouse: click the virtual keypad.
-        let mouse_down = window.get_mouse_down(minifb::MouseButton::Left);
-        let mouse_pos = window
-            .get_unscaled_mouse_pos(minifb::MouseMode::Discard)
-            .and_then(|mouse| {
-                window_to_skin_pos(mouse, window.get_size(), (window_width, window_height))
-            });
-        let next_input = mouse_down
-            .then(|| mouse_pos.and_then(|(x, y)| skin.hit_test(x, y)))
-            .flatten();
+        let next_input = skin.as_ref().and_then(|skin| {
+            if !window.get_mouse_down(minifb::MouseButton::Left) {
+                return None;
+            }
+            let mouse = window.get_unscaled_mouse_pos(minifb::MouseMode::Discard)?;
+            let (x, y) =
+                window_to_skin_pos(mouse, window.get_size(), (window_width, window_height))?;
+            skin.hit_test(x, y)
+        });
         if mouse_input != next_input {
             if next_input == Some(SkinInput::Reset) {
                 emu.reset();
@@ -369,10 +384,15 @@ fn main() -> Result<()> {
         // Get framebuffer and render
         let pixels = emu.framebuffer();
 
-        skin.render_into(&pixels, input_state.pressed(), &mut buffer);
+        let (frame, width, height) = if let Some(skin) = &skin {
+            skin.render_into(&pixels, input_state.pressed(), &mut buffer);
+            (buffer.as_slice(), skin.width(), skin.height())
+        } else {
+            (pixels.as_slice(), LCD_WIDTH, LCD_HEIGHT)
+        };
 
         window
-            .update_with_buffer(&buffer, window_width, window_height)
+            .update_with_buffer(frame, width, height)
             .expect("Failed to update window");
     }
 

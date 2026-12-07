@@ -25,7 +25,7 @@ A Wenquxing (文曲星) electronic dictionary emulator written in Rust, using Lo
 - **Multi-model architecture** — shared `Machine` trait with NC1020 / PC1000 / CC800 / NC2000 / NC3000 backends (PC1000 and CC800 boot to the main menu; NC2000/NC3000 boot to the clock screen with standby/wake)
 - **LCD display** — 160×80 pixel display with model-correct framebuffer placement, 4 grayscale levels, and ghosting effects
 - **Keyboard input** — complete QWERTY keyboard matrix emulation
-- **Device skins and virtual keypad** — choose the original model-specific image or a fully code-drawn skin; both embed the live LCD and support clickable keys, PC keyboard input, and pressed-key highlighting
+- **Device skins and virtual keypad** — the standalone app and RetroArch share code-drawn devices with a live LCD, interactive keys, and pressed-key highlights. The standalone app also offers photo skins.
 - **Audio system** — SPDS104A DSP emulation with tone generation
 - **Timer system** — multiple timer sources with interrupt generation
 - **Persistent sessions** — optional compressed state files resume any supported model without modifying source dumps
@@ -46,7 +46,7 @@ wqx-emu --model nc1020 --system-dir tmp/system
 The code-drawn skin is used by default. Pass `--skin image` to use the
 original model photograph instead, retaining the same LCD placement and
 clickable key geometry. Pass `--dump-skin out.png` to export the selected
-skin bitmap to a PNG file.
+skin bitmap to a PNG file. Use `--lcd-only` for a window with just the LCD.
 
 Firmware lives below the system directory in a fixed, case-sensitive layout.
 `--model` selects the folder read by the emulator:
@@ -83,6 +83,10 @@ Install the core, place each model's firmware under RetroArch's
 machine in **Core Options**, and use **Start Core**. Firmware is system data
 rather than game content, so the core intentionally does not accept files
 through **Load Content**.
+
+Click or tap the device keys in the default `device` display mode. Use **Quick
+Menu → Core Options → Display Mode** or press **L3** to switch to the LCD-only
+view.
 
 See the [RetroArch Core](docs/RetroArch-Core.md) guide for installation, supported platforms, RetroPad mapping, and features.
 
@@ -188,6 +192,7 @@ crates/
 ├── wqxemu/                    # Standalone binary (→ wqx-emu)
 │   └── src/
 │       └── main.rs            # Window loop and CLI frontend
+├── wqxemu-ui/                 # Shared device skin, LCD composition, and keypad
 └── wqxemu-libretro/           # libretro cdylib/staticlib (→ wqxemu.{dll,so,dylib},
                                #   or the EmulatorJS wasm staticlib)
     └── src/

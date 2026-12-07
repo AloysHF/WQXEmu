@@ -91,6 +91,7 @@ wqx-emu [OPTIONS]
 - `--skin <MODE>` — Device skin renderer (default: `code`)
   - `image` uses the original embedded model image
   - `code` draws the shell, controls, labels, speaker, and keyboard without reading a skin image
+- `--lcd-only` — Show the LCD at the selected scale and use the physical keyboard
 - `--dump-skin <PATH>` — Export the selected skin bitmap to a PNG file and exit
   - Honors `--model`, `--scale`, and `--skin`; useful for previewing or comparing skins
 - `-S, --screenshot <PATH>` — Run some frames, save a PNG screenshot and exit
@@ -119,9 +120,9 @@ the device layout with model-specific colors and raster-drawn controls.
 
 ## Keyboard Controls
 
-The standalone frontend uses the same physical keyboard mapping as the
-RetroArch core. It also displays the complete device and accepts mouse clicks on
-the pictured keys.
+The standalone frontend shares the default code-drawn device and physical
+keyboard mapping with RetroArch. Click the pictured keys to use the virtual
+keypad.
 
 See [Physical Keyboard Controls](Keyboard-Controls.md) for the complete common
 and model-specific mapping.
