@@ -58,11 +58,11 @@ enum Command {
         /// Target model: nc1020, pc1000, cc800, nc2000, nc3000.
         #[arg(long)]
         model: String,
-        /// Directory containing the firmware ROM/NOR/NAND dumps (read-only).
+        /// System directory containing wqxemu/<model> (read-only).
         #[arg(long)]
-        rom_dir: PathBuf,
+        system_dir: PathBuf,
         /// Path to write the modified flash image to (must not be inside
-        /// `rom_dir`).
+        /// `system_dir`).
         #[arg(long)]
         out: PathBuf,
         /// Override the stored file name (only meaningful with a single file).
@@ -77,9 +77,9 @@ enum Command {
         /// Target model.
         #[arg(long)]
         model: String,
-        /// Directory containing the firmware dumps (read-only).
+        /// System directory containing wqxemu/<model> (read-only).
         #[arg(long)]
-        rom_dir: PathBuf,
+        system_dir: PathBuf,
     },
     /// Remove a file from the PC1000 / CC800 file area (banks 2..=13) and write
     /// the image out again.  Freeing a low bank is what makes room for a new
@@ -89,10 +89,10 @@ enum Command {
         /// Target model: pc1000 or cc800.
         #[arg(long)]
         model: String,
-        /// Directory containing the firmware dumps (read-only).
+        /// System directory containing wqxemu/<model> (read-only).
         #[arg(long)]
-        rom_dir: PathBuf,
-        /// Path to write the modified image to (must not be inside `rom_dir`).
+        system_dir: PathBuf,
+        /// Path to write the modified image to (must not be inside `system_dir`).
         #[arg(long)]
         out: PathBuf,
         /// File to remove (ASCII names only; use --bank otherwise).
@@ -109,9 +109,9 @@ enum Command {
         /// Target model (currently nc1020; others use the same GFFS layout).
         #[arg(long)]
         model: String,
-        /// Directory containing the firmware dumps (read-only).
+        /// System directory containing wqxemu/<model> (read-only).
         #[arg(long)]
-        rom_dir: PathBuf,
+        system_dir: PathBuf,
         /// Output path for the modified NOR image.
         #[arg(long)]
         out: PathBuf,
@@ -134,7 +134,7 @@ enum Command {
         #[arg(long)]
         model: String,
         #[arg(long)]
-        rom_dir: PathBuf,
+        system_dir: PathBuf,
         #[arg(long, default_value_t = 600)]
         frames: u32,
     },
@@ -144,7 +144,7 @@ enum Command {
         #[arg(long)]
         model: String,
         #[arg(long)]
-        rom_dir: PathBuf,
+        system_dir: PathBuf,
         /// Total CPU cycles to trace (ignored when --keys is given).
         #[arg(long, default_value_t = 20_000_000)]
         cycles: u64,
@@ -164,7 +164,7 @@ enum Command {
         #[arg(long)]
         model: String,
         #[arg(long)]
-        rom_dir: PathBuf,
+        system_dir: PathBuf,
         /// Number of frames to boot before sampling.
         #[arg(long, default_value_t = 400)]
         frames: u32,
@@ -205,9 +205,9 @@ fn resolve_model(s: &str) -> Result<MachineModel> {
         .with_context(|| format!("Unknown model `{s}` (use nc1020/pc1000/cc800/nc2000/nc3000)"))
 }
 
-fn build_emulator(model: MachineModel, rom_dir: &Path) -> Result<Emulator> {
-    let files = RomFiles::from_dir(rom_dir)
-        .with_context(|| format!("Failed to discover firmware in {}", rom_dir.display()))?;
+fn build_emulator(model: MachineModel, system_dir: &Path) -> Result<Emulator> {
+    let files = RomFiles::for_model(system_dir, model)
+        .with_context(|| format!("Failed to discover firmware in {}", system_dir.display()))?;
     files
         .validate_for_model(model)
         .with_context(|| format!("Firmware files do not match model `{}`", model.name()))?;
@@ -218,18 +218,18 @@ fn build_emulator(model: MachineModel, rom_dir: &Path) -> Result<Emulator> {
     Ok(emu)
 }
 
-/// Ensure `out` is not inside `rom_dir` (we must never write back to the
+/// Ensure `out` is not inside `system_dir` (we must never write back to the
 /// read-only source firmware).
-fn guard_outside_rom_dir(rom_dir: &Path, out: &Path) -> Result<()> {
-    let rom_dir = rom_dir
+fn guard_outside_system_dir(system_dir: &Path, out: &Path) -> Result<()> {
+    let system_dir = system_dir
         .canonicalize()
-        .unwrap_or_else(|_| rom_dir.to_path_buf());
+        .unwrap_or_else(|_| system_dir.to_path_buf());
     let out = out.canonicalize().unwrap_or_else(|_| out.to_path_buf());
-    if out.starts_with(&rom_dir) {
+    if out.starts_with(&system_dir) {
         bail!(
             "`--out` ({}) must not be inside the read-only firmware directory ({})",
             out.display(),
-            rom_dir.display()
+            system_dir.display()
         );
     }
     Ok(())
@@ -645,7 +645,7 @@ fn main() -> Result<()> {
     match cli.command {
         Command::Put {
             model,
-            rom_dir,
+            system_dir,
             out,
             name,
             files,
@@ -653,10 +653,10 @@ fn main() -> Result<()> {
             if files.is_empty() {
                 bail!("No input file given");
             }
-            guard_outside_rom_dir(&rom_dir, &out)?;
+            guard_outside_system_dir(&system_dir, &out)?;
 
             let model = resolve_model(&model)?;
-            let mut emu = build_emulator(model, &rom_dir)?;
+            let mut emu = build_emulator(model, &system_dir)?;
 
             for file in &files {
                 let data = std::fs::read(file)
@@ -724,7 +724,7 @@ fn main() -> Result<()> {
         }
         Command::Inject {
             model,
-            rom_dir,
+            system_dir,
             out: out_path,
             file,
             name,
@@ -732,9 +732,9 @@ fn main() -> Result<()> {
             replace,
         } => {
             let model = resolve_model(&model)?;
-            guard_outside_rom_dir(&rom_dir, &out_path)?;
-            let rom_files = RomFiles::from_dir(&rom_dir)?;
-            let nor_path = rom_files.nor.context("no NOR dump found in --rom-dir")?;
+            guard_outside_system_dir(&system_dir, &out_path)?;
+            let rom_files = RomFiles::for_model(&system_dir, model)?;
+            let nor_path = rom_files.nor.context("no NOR dump found in --system-dir")?;
             let raw = std::fs::read(&nor_path)
                 .with_context(|| format!("cannot read {}", nor_path.display()))?;
 
@@ -817,7 +817,9 @@ fn main() -> Result<()> {
                     // NC2000 / NC3000 keep the file system in NAND.  The
                     // firmware-driven pump cannot register files in WQXEmu, so
                     // we edit the NAND image directly (offline).
-                    let nand_path = rom_files.nand.context("no NAND dump found in --rom-dir")?;
+                    let nand_path = rom_files
+                        .nand
+                        .context("no NAND dump found in --system-dir")?;
                     let mut nand = std::fs::read(&nand_path)
                         .with_context(|| format!("cannot read {}", nand_path.display()))?;
                     // Prefer the constants read from the dump itself: dumps of
@@ -852,7 +854,7 @@ fn main() -> Result<()> {
         }
         Command::Delete {
             model,
-            rom_dir,
+            system_dir,
             out,
             name,
             bank,
@@ -864,8 +866,8 @@ fn main() -> Result<()> {
             if name.is_none() && bank.is_none() {
                 anyhow::bail!("give either --name <file> or --bank <n>");
             }
-            let files = RomFiles::from_dir(&rom_dir)?;
-            let nor_path = files.nor.context("no NOR dump found in --rom-dir")?;
+            let files = RomFiles::for_model(&system_dir, model)?;
+            let nor_path = files.nor.context("no NOR dump found in --system-dir")?;
             let raw = std::fs::read(&nor_path)
                 .with_context(|| format!("cannot read {}", nor_path.display()))?;
             let swapped = block_fs_swapped(&raw);
@@ -892,12 +894,12 @@ fn main() -> Result<()> {
             );
             Ok(())
         }
-        Command::Ls { model, rom_dir } => {
+        Command::Ls { model, system_dir } => {
             let model = resolve_model(&model)?;
             match model {
                 MachineModel::Pc1000 | MachineModel::Cc800 => {
-                    let files = RomFiles::from_dir(&rom_dir)?;
-                    let nor_path = files.nor.context("no NOR dump found in --rom-dir")?;
+                    let files = RomFiles::for_model(&system_dir, model)?;
+                    let nor_path = files.nor.context("no NOR dump found in --system-dir")?;
                     let raw = std::fs::read(&nor_path)?;
                     let logical = if block_fs_swapped(&raw) {
                         nc1020_swap(&raw)
@@ -927,8 +929,8 @@ fn main() -> Result<()> {
                     Ok(())
                 }
                 MachineModel::Nc1020 => {
-                    let files = RomFiles::from_dir(&rom_dir)?;
-                    let nor_path = files.nor.context("no NOR dump found in --rom-dir")?;
+                    let files = RomFiles::for_model(&system_dir, model)?;
+                    let nor_path = files.nor.context("no NOR dump found in --system-dir")?;
                     let raw = std::fs::read(&nor_path)?;
                     let logical = nc1020_swap(&raw);
                     let entries = gffs_list_nc1020(&logical);
@@ -942,8 +944,8 @@ fn main() -> Result<()> {
                     Ok(())
                 }
                 MachineModel::Nc2000 | MachineModel::Nc3000 => {
-                    let files = RomFiles::from_dir(&rom_dir)?;
-                    let nand_path = files.nand.context("no NAND dump found in --rom-dir")?;
+                    let files = RomFiles::for_model(&system_dir, model)?;
+                    let nand_path = files.nand.context("no NAND dump found in --system-dir")?;
                     let raw = std::fs::read(&nand_path)?;
                     let params = nand_params_for(model, &raw)
                         .context("model does not use the NC2000/NC3000 NAND layout")?;
@@ -999,11 +1001,11 @@ fn main() -> Result<()> {
         }
         Command::Keysweep {
             model,
-            rom_dir,
+            system_dir,
             frames,
         } => {
             let model = resolve_model(&model)?;
-            let mut emu = build_emulator(model, &rom_dir)?;
+            let mut emu = build_emulator(model, &system_dir)?;
             for _ in 0..frames {
                 emu.run_frame();
             }
@@ -1040,14 +1042,14 @@ fn main() -> Result<()> {
         }
         Command::Syscalls {
             model,
-            rom_dir,
+            system_dir,
             cycles,
             boot_frames,
             post_frames,
             keys,
         } => {
             let model = resolve_model(&model)?;
-            let mut emu = build_emulator(model, &rom_dir)?;
+            let mut emu = build_emulator(model, &system_dir)?;
             let seen = if let Some(keys) = keys {
                 let ids: Vec<u8> = keys
                     .split(',')
@@ -1076,7 +1078,7 @@ fn main() -> Result<()> {
         }
         Command::Trace {
             model,
-            rom_dir,
+            system_dir,
             frames,
             blank_nor,
             keys,
@@ -1088,7 +1090,7 @@ fn main() -> Result<()> {
             save_nand_out,
         } => {
             let model = resolve_model(&model)?;
-            let mut emu = build_emulator(model, &rom_dir)?;
+            let mut emu = build_emulator(model, &system_dir)?;
             if blank_nor {
                 emu.debug_fill_nor(0xFF);
             }
