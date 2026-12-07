@@ -46,7 +46,7 @@ pub enum HostKey {
 pub struct FrontendInputState {
     keyboard: HashSet<HostKey>,
     controller: HashSet<HostKey>,
-    pointer: Option<u8>,
+    pointer: [bool; KEY_COUNT],
     applied: [bool; KEY_COUNT],
 }
 
@@ -55,7 +55,7 @@ impl Default for FrontendInputState {
         Self {
             keyboard: HashSet::new(),
             controller: HashSet::new(),
-            pointer: None,
+            pointer: [false; KEY_COUNT],
             applied: [false; KEY_COUNT],
         }
     }
@@ -79,7 +79,16 @@ impl FrontendInputState {
     }
 
     pub fn set_pointer_key(&mut self, key_id: Option<u8>) {
-        self.pointer = key_id.filter(|key_id| (*key_id as usize) < KEY_COUNT);
+        self.set_pointer_keys(key_id);
+    }
+
+    pub fn set_pointer_keys(&mut self, keys: impl IntoIterator<Item = u8>) {
+        self.pointer.fill(false);
+        for key in keys {
+            if let Some(pressed) = self.pointer.get_mut(key as usize) {
+                *pressed = true;
+            }
+        }
     }
 
     /// Forget the previously applied matrix after the emulated machine resets.
@@ -99,7 +108,7 @@ impl FrontendInputState {
     pub fn clear(&mut self) {
         self.keyboard.clear();
         self.controller.clear();
-        self.pointer = None;
+        self.pointer.fill(false);
         self.reset_applied();
     }
 
@@ -109,14 +118,11 @@ impl FrontendInputState {
 
     /// Merge every input source and emit only keypad matrix changes.
     pub fn sync(&mut self, model: MachineModel, mut set_key: impl FnMut(u8, bool)) {
-        let mut desired = [false; KEY_COUNT];
+        let mut desired = self.pointer;
         for host_key in self.keyboard.iter().chain(&self.controller) {
             if let Some(key_id) = key_id_for_host_key(model, *host_key) {
                 desired[key_id as usize] = true;
             }
-        }
-        if let Some(key_id) = self.pointer {
-            desired[key_id as usize] = true;
         }
 
         for (key_id, (&next, &current)) in desired.iter().zip(&self.applied).enumerate() {

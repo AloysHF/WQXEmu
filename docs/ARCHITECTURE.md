@@ -702,16 +702,18 @@ There is no auto-detection from dump sizes or file names in any frontend.
 
 ## Keyboard layouts (`keyboard.rs`)
 
-The frontend can embed the live LCD in the matching model image from `res/`
-(one module per model under `keypad/image_skin/`) or draw the full device
-with the raster primitives in `keypad/code_skin/` (one module per model).
-`keyboard.rs` is the single source of truth for the model-specific key
-matrices: each `KeyDef` carries the matrix position (`row << 3 | col`), the
-key-face label and the PC key hint. Both skin modes share the model-specific
-LCD and key rectangles, so the desktop frontend (`wqxemu`) maps mouse clicks
-and pressed-key highlights identically. `HostKey` and `FrontendInputState`
-provide the shared physical keyboard mapping and merge keyboard, RetroPad, and
-pointer sources before updating the same highlight and emulated matrix state.
+The core's `keyboard.rs` defines the model-specific key matrices.
+Each `KeyDef` carries a matrix position, a key-face label, and a PC key hint.
+`HostKey` and `FrontendInputState` merge physical keyboard, RetroPad, and pointer
+sources before updating the emulated matrix and pressed-key highlights.
+
+The standalone app and native libretro core both use `wqxemu-ui` to draw the
+model's device skin, composite the live LCD, and hit-test the pictured keys.
+The standalone app also enables the embedded photo skins from `res/` through
+the `image-skins` feature. The native libretro core converts normalized
+`RETRO_DEVICE_POINTER` coordinates to the shared canvas and switches between
+the device framebuffer and the raw LCD using libretro video geometry. The
+EmulatorJS build outputs the raw LCD for its own controls and player layout.
 
 ## Adding a new model
 

@@ -29,6 +29,12 @@ use wqxemu_core::{
     Emulator, FrontendInputState, HostKey, MachineModel, RomFiles, LCD_HEIGHT, LCD_WIDTH,
 };
 
+#[cfg(not(target_os = "emscripten"))]
+mod presentation;
+
+#[cfg(not(target_os = "emscripten"))]
+use presentation::{DisplayMode, Presentation};
+
 // ============================================================
 // libretro constants
 // ============================================================
@@ -161,6 +167,18 @@ struct RetroGameGeometry {
     aspect_ratio: f32,
 }
 
+impl RetroGameGeometry {
+    fn new(width: usize, height: usize, (max_width, max_height): (usize, usize)) -> Self {
+        Self {
+            base_width: width as u32,
+            base_height: height as u32,
+            max_width: max_width as u32,
+            max_height: max_height as u32,
+            aspect_ratio: width as f32 / height as f32,
+        }
+    }
+}
+
 #[repr(C)]
 struct RetroSystemTiming {
     fps: f64,
@@ -218,6 +236,8 @@ static mut SYSTEM_DIR: Option<String> = None;
 static mut SAVE_DIR: Option<String> = None;
 static mut PERSISTENT_STATE_PATH: Option<PathBuf> = None;
 static mut FRONTEND_INPUT: Option<FrontendInputState> = None;
+#[cfg(not(target_os = "emscripten"))]
+static mut PRESENTATION: Option<Presentation> = None;
 #[cfg(not(target_os = "emscripten"))]
 static mut LOG_CB: RetroLogT = None;
 
@@ -675,6 +695,10 @@ pub extern "C" fn retro_init() {
         SAVE_DIR = None;
         PERSISTENT_STATE_PATH = None;
         FRONTEND_INPUT = None;
+        #[cfg(not(target_os = "emscripten"))]
+        {
+            PRESENTATION = None;
+        }
         let mut sys_dir: *const c_char = ptr::null();
         if environment(
             RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY,
@@ -717,6 +741,10 @@ pub extern "C" fn retro_deinit() {
         persist_active_emulator();
         EMULATOR = None;
         FRONTEND_INPUT = None;
+        #[cfg(not(target_os = "emscripten"))]
+        {
+            PRESENTATION = None;
+        }
         SYSTEM_DIR = None;
         SAVE_DIR = None;
         PERSISTENT_STATE_PATH = None;
@@ -751,13 +779,12 @@ pub extern "C" fn retro_get_system_av_info(info: *mut RetroSystemAvInfo) {
             .map(|emulator| emulator.frame_rate() as f64)
             .unwrap_or(30.0);
         (*info) = RetroSystemAvInfo {
-            geometry: RetroGameGeometry {
-                base_width: LCD_WIDTH as u32,
-                base_height: LCD_HEIGHT as u32,
-                max_width: LCD_WIDTH as u32,
-                max_height: LCD_HEIGHT as u32,
-                aspect_ratio: LCD_WIDTH as f32 / LCD_HEIGHT as f32,
-            },
+            #[cfg(not(target_os = "emscripten"))]
+            geometry: PRESENTATION
+                .as_ref()
+                .map_or_else(|| DisplayMode::default().geometry(), Presentation::geometry),
+            #[cfg(target_os = "emscripten")]
+            geometry: RetroGameGeometry::new(LCD_WIDTH, LCD_HEIGHT, (LCD_WIDTH, LCD_HEIGHT)),
             timing: RetroSystemTiming {
                 fps,
                 sample_rate: 44100.0,
@@ -811,6 +838,15 @@ pub extern "C" fn retro_load_game(_info: *const RetroGameInfo) -> bool {
             }
         };
 
+        #[cfg(not(target_os = "emscripten"))]
+        let presentation = match Presentation::new(model) {
+            Ok(presentation) => presentation,
+            Err(error) => {
+                report_error(&format!("Failed to draw {}: {error}", model.name()));
+                return false;
+            }
+        };
+
         emu.reset();
         #[cfg(not(target_os = "emscripten"))]
         let persistent_path: Option<PathBuf> = {
@@ -840,6 +876,10 @@ pub extern "C" fn retro_load_game(_info: *const RetroGameInfo) -> bool {
         PERSISTENT_STATE_PATH = persistent_path;
         EMULATOR = Some(emu);
         FRONTEND_INPUT = Some(frontend_input);
+        #[cfg(not(target_os = "emscripten"))]
+        {
+            PRESENTATION = Some(presentation);
+        }
 
         log::info!("Started {}", model.name());
         if cfg!(target_os = "emscripten") {
@@ -864,6 +904,10 @@ pub extern "C" fn retro_unload_game() {
         persist_active_emulator();
         EMULATOR = None;
         FRONTEND_INPUT = None;
+        #[cfg(not(target_os = "emscripten"))]
+        {
+            PRESENTATION = None;
+        }
         PERSISTENT_STATE_PATH = None;
     });
 }
@@ -915,6 +959,13 @@ pub extern "C" fn retro_run() {
         }
 
         if let (Some(input), Some(emu)) = (FRONTEND_INPUT.as_mut(), EMULATOR.as_mut()) {
+            #[cfg(not(target_os = "emscripten"))]
+            if let Some(presentation) = PRESENTATION.as_mut() {
+                if presentation.poll(INPUT_STATE_CB, input) {
+                    emu.reset();
+                    input.reset_applied();
+                }
+            }
             input.sync(emu.model(), |key_id, down| emu.set_key(key_id, down));
         }
 
@@ -925,11 +976,20 @@ pub extern "C" fn retro_run() {
             // Video output
             if let Some(video_cb) = VIDEO_CB {
                 let pixels = emu.framebuffer();
+                let (frame, width, height) = (pixels.as_slice(), LCD_WIDTH, LCD_HEIGHT);
+                #[cfg(not(target_os = "emscripten"))]
+                let (frame, width, height) = match (PRESENTATION.as_mut(), FRONTEND_INPUT.as_ref())
+                {
+                    (Some(presentation), Some(input)) => {
+                        presentation.render(frame, input.pressed())
+                    }
+                    _ => (frame, width, height),
+                };
                 video_cb(
-                    pixels.as_ptr() as *const c_void,
-                    LCD_WIDTH as u32,
-                    LCD_HEIGHT as u32,
-                    LCD_WIDTH * 4, // pitch in bytes
+                    frame.as_ptr().cast(),
+                    width as u32,
+                    height as u32,
+                    width * 4,
                 );
             }
 
@@ -1064,7 +1124,7 @@ pub extern "C" fn retro_get_region() -> u32 {
 // ============================================================
 
 /// Set input descriptors for RetroArch
-fn joypad_descriptor(id: u32, description: &'static CStr) -> RetroInputDescriptor {
+const fn joypad_descriptor(id: u32, description: &'static CStr) -> RetroInputDescriptor {
     RetroInputDescriptor {
         port: 0,
         device: RETRO_DEVICE_JOYPAD,
@@ -1074,7 +1134,12 @@ fn joypad_descriptor(id: u32, description: &'static CStr) -> RetroInputDescripto
     }
 }
 
-fn input_descriptors() -> [RetroInputDescriptor; 13] {
+#[cfg(not(target_os = "emscripten"))]
+const INPUT_DESCRIPTOR_COUNT: usize = 14;
+#[cfg(target_os = "emscripten")]
+const INPUT_DESCRIPTOR_COUNT: usize = 13;
+
+fn input_descriptors() -> [RetroInputDescriptor; INPUT_DESCRIPTOR_COUNT] {
     [
         joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_B, c"Escape / Back"),
         joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_Y, c"F4"),
@@ -1088,6 +1153,8 @@ fn input_descriptors() -> [RetroInputDescriptor; 13] {
         joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_X, c"F1"),
         joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_L, c"Page Up"),
         joypad_descriptor(RETRO_DEVICE_ID_JOYPAD_R, c"Page Down"),
+        #[cfg(not(target_os = "emscripten"))]
+        presentation::DISPLAY_TOGGLE,
         RetroInputDescriptor {
             port: 0,
             device: 0,
@@ -1115,6 +1182,8 @@ fn set_core_variables() {
             key: c"wqxemu_model".as_ptr(),
             value: c"Machine Model (Restart); nc1020|pc1000|cc800|nc2000|nc3000".as_ptr(),
         },
+        #[cfg(not(target_os = "emscripten"))]
+        presentation::DISPLAY_OPTION,
         RetroVariable {
             key: ptr::null(),
             value: ptr::null(),

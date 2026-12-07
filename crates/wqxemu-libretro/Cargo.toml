@@ -14,5 +14,8 @@ wqxemu-core.workspace = true
 anyhow.workspace = true
 log.workspace = true
 
+[target.'cfg(not(target_os = "emscripten"))'.dependencies]
+wqxemu-ui.workspace = true
+
 [dev-dependencies]
 tempfile.workspace = true
