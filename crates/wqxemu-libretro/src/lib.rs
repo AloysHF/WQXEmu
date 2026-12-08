@@ -1,12 +1,3 @@
-#[cfg(feature = "libnx")]
-mod newlib;
-mod switch_dirent;
-#[cfg(all(
-    feature = "libnx",
-    not(all(target_arch = "aarch64", target_os = "linux"))
-))]
-compile_error!("the libnx feature is only for the Switch build (aarch64-unknown-linux-gnu, see .gitlab-ci.yml)");
-
 // WQXEmu libretro core - RetroArch integration for Wenquxing emulators.
 //
 // This crate implements the libretro C API, allowing WQXEmu to be loaded
@@ -21,6 +12,17 @@ compile_error!("the libnx feature is only for the Switch build (aarch64-unknown-
 #![allow(private_interfaces)]
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 #![allow(clippy::manual_range_contains)]
+
+#[cfg(feature = "libnx")]
+mod newlib;
+// Used by newlib.rs, and tested on the host
+#[cfg_attr(not(feature = "libnx"), allow(dead_code))]
+mod switch_dirent;
+#[cfg(all(
+    feature = "libnx",
+    not(all(target_arch = "aarch64", target_os = "linux"))
+))]
+compile_error!("the libnx feature is only for the Switch build (aarch64-unknown-linux-gnu, see .gitlab-ci.yml)");
 
 use anyhow::Context as _;
 use std::collections::VecDeque;
