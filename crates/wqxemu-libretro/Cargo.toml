@@ -9,6 +9,11 @@ license.workspace = true
 name = "wqxemu"
 crate-type = ["cdylib", "staticlib"]
 
+[features]
+# Nintendo Switch 1: glibc functions std needs, on top of libnx (src/newlib.rs).
+# Switch 2 (libounce) needs none: its build image links the same shims.
+libnx = []
+
 [dependencies]
 wqxemu-core.workspace = true
 anyhow.workspace = true
