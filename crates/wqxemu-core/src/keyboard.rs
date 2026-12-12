@@ -746,7 +746,7 @@ const LAYOUT_NC3000: &[KeyDef] = &[
         label: "STUDY",
         hint: "F11",
     },
-    // Function keys + power (网络/电源).
+    // Function keys, power, and network.
     KeyDef {
         drow: 1,
         dcol: 2,
@@ -786,6 +786,14 @@ const LAYOUT_NC3000: &[KeyDef] = &[
         col: 0,
         label: "PWR",
         hint: "F12",
+    },
+    KeyDef {
+        drow: 1,
+        dcol: 9,
+        row: 4,
+        col: 0,
+        label: "NET",
+        hint: "F8",
     },
     // QWERTY rows (matrix columns 4,5,6 and 3).
     KeyDef {

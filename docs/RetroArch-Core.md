@@ -102,6 +102,15 @@ entries are conditional: a complete set is required only for the model selected 
 Core Options. The core validates the selected set at startup and reports every
 missing file.
 
+## Importing Applications
+
+Select a compatible model and use **Load Content** to open a native BIN.
+NC1020, PC1000 and CC800 can import it when a visible free slot is available.
+Open the new application from the firmware menu. The core saves this device
+session under the frontend's save directory, separately from **Start Core**
+and other BIN files. For replacements and NAND models, use the standalone
+import options in the [Application Import](Flash-Import.md) guide.
+
 ## Virtual Keypad
 
 The default `device` display shows the same code-drawn device and live LCD as

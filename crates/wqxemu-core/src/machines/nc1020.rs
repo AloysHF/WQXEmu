@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::audio::Audio;
 use crate::cpu::{Cpu, CpuBus, RESET_VECTOR};
-use crate::flash::{Flash, FlashStep};
+use crate::flash::Flash;
 use crate::input::Input;
 use crate::io::IoHandler;
 use crate::lcd::Lcd;
@@ -157,6 +157,19 @@ impl Machine for Nc1020Machine {
 
         let reset_vec = self.peek_u16(RESET_VECTOR);
         log::info!("Emulator reset, PC=0x{:04X}", reset_vec);
+    }
+
+    fn installed_applications(&self) -> Result<Vec<String>> {
+        crate::application::list(self.model(), &self.nor, None)
+    }
+
+    fn install_application(
+        &mut self,
+        name: &str,
+        payload: &[u8],
+        replace: Option<&str>,
+    ) -> Result<()> {
+        crate::application::install(self.model(), &mut self.nor, None, name, payload, replace)
     }
 
     fn load_rom(&mut self, files: &RomFiles) -> Result<()> {
@@ -497,8 +510,8 @@ impl<'a> CpuBus for Nc1020Bus<'a> {
             return;
         }
 
-        // Banked region writes (0x4000-0x7FFF)
-        if addr < 0x8000 {
+        // Flash unlock commands also address the upper half of the NOR bank.
+        if addr < 0xc000 {
             let (region, offset) = self.memory.map_address(addr);
             match region {
                 MemRegion::Ram if offset < RAM_SIZE => {
@@ -511,13 +524,32 @@ impl<'a> CpuBus for Nc1020Bus<'a> {
                 }
                 _ => {} // ROM/BBS are read-only
             }
-            return;
         }
+    }
+}
 
-        // 0x8000+: Read-only (ROM/BBS)
-        // But flash reset command can be sent here
-        if addr == 0x8000 && value == 0xF0 {
-            self.flash.step = FlashStep::Idle;
-        }
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nor_programming_unlocks_through_the_upper_half_of_the_bank() {
+        let mut machine = Nc1020Machine::new(&RomFiles::new(None, None, None, None)).unwrap();
+        machine.nor.fill(0xff);
+        let mut bus = Nc1020Bus {
+            memory: &mut machine.memory,
+            input: &mut machine.input,
+            timer: &mut machine.timer,
+            audio: &mut machine.audio,
+            lcd: &mut machine.lcd,
+            flash: &mut machine.flash,
+            rom: &machine.rom,
+            nor: &mut machine.nor,
+        };
+        bus.write(0x5555, 0xaa);
+        bus.write(0xaaaa, 0x55);
+        bus.write(0x5555, 0xa0);
+        bus.write(0x8471, 0x3c);
+        assert_eq!(bus.read(0x8471), 0x3c);
     }
 }
