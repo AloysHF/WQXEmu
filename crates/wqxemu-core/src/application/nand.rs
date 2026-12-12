@@ -1,6 +1,6 @@
 use anyhow::{bail, Context, Result};
 
-use crate::{display_name, Model};
+use super::{display_name, Model};
 
 const DATA_SIZE: usize = 512;
 const PAGE_SIZE: usize = 528;
@@ -144,15 +144,13 @@ fn layout<'a>(model: Model, nor: &'a [u8], nand: &[u8]) -> Result<Layout<'a>> {
     Ok(Layout { journal, directory })
 }
 
-pub fn list(model: Model, nor: &[u8], nand: &[u8]) -> Result<()> {
+pub fn list(model: Model, nor: &[u8], nand: &[u8]) -> Result<Vec<String>> {
     let layout = layout(model, nor, nand)?;
-    for entry in directory_entries(nand, layout.directory)?
+    Ok(directory_entries(nand, layout.directory)?
         .into_iter()
         .filter(|entry| entry.name.ends_with(b".bin"))
-    {
-        println!("file {:3}  {}", entry.slot, display_name(entry.name));
-    }
-    Ok(())
+        .map(|entry| display_name(entry.name))
+        .collect())
 }
 
 fn native_program(bytes: &[u8]) -> bool {
@@ -357,7 +355,7 @@ mod tests {
         }
         nand[last + 2] = 0x9a;
         write_spare(&mut nand[last..last + PAGE_SIZE]);
-        let name = crate::encode_name("NEW.BIN").unwrap();
+        let name = super::super::encode_name("NEW.BIN").unwrap();
 
         let entry = &mut nand[dir + 2];
         *entry ^= 1;

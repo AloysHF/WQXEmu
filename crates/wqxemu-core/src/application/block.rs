@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use anyhow::{bail, Context, Result};
 
-use crate::{display_name, swap_bank_halves, Model, BANK_SIZE};
+use super::{display_name, swap_bank_halves, Model, BANK_SIZE};
 
 const FIRST_BANK: usize = 2;
 const LAST_BANK: usize = 13;
@@ -15,23 +15,15 @@ struct Entry {
     banks: Range<usize>,
 }
 
-pub fn is_swapped(model: Model, image: &[u8]) -> Result<bool> {
-    if image.len() != NOR_SIZE {
-        bail!("Expected a 512 KiB NOR image");
-    }
-    let logical = image.starts_with(&INFO_SIGNATURE);
-    let swapped = image[BANK_SIZE / 2..].starts_with(&INFO_SIGNATURE);
-    match (model, logical, swapped) {
-        (_, false, true) => Ok(true),
-        (Model::Pc1000, true, false) => Ok(false),
-        _ => bail!("Unrecognized NOR image layout for this model"),
-    }
+pub fn list(image: &[u8]) -> Vec<String> {
+    entries(image).into_iter().map(|entry| entry.name).collect()
 }
 
-pub fn list(image: &[u8]) {
-    for entry in entries(image) {
-        println!("bank {:2}  {}", entry.banks.start, entry.name);
+pub fn validate(image: &[u8]) -> Result<()> {
+    if image.len() != NOR_SIZE || !image.starts_with(&INFO_SIGNATURE) {
+        bail!("Unrecognized NOR application layout");
     }
+    Ok(())
 }
 
 fn block_header(bank: &[u8]) -> bool {
@@ -123,6 +115,7 @@ pub fn inject(
     replace: Option<&str>,
     model: Model,
 ) -> Result<()> {
+    validate(image)?;
     let application = application_image(name, payload)?;
     let count = application.len() / BANK_SIZE;
     let entries = entries(image);
@@ -180,14 +173,15 @@ pub fn inject(
 
 #[cfg(test)]
 mod tests {
+    use super::super::encode_name;
     use super::*;
-    use crate::encode_name;
 
     const PROGRAM: [u8; 7] = [0x4c, 0x1e, 0x40, 0xa5, 0xaa, 0x55, 0x60];
 
     #[test]
     fn injection_keeps_unknown_banks_and_requires_exact_replacement() {
         let mut nor = vec![0xff; NOR_SIZE];
+        nor[..INFO_SIGNATURE.len()].copy_from_slice(&INFO_SIGNATURE);
         nor[FIRST_BANK * BANK_SIZE] = 0x7e;
         let old = encode_name("OLD.BIN").unwrap();
         inject(&mut nor, &old, &PROGRAM, None, Model::Pc1000).unwrap();

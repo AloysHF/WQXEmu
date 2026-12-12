@@ -636,7 +636,9 @@ pub struct RomFiles {
 
 ### Offline flash import
 
-`wqxflash` prepares flash image copies for the normal firmware loaders.
+Both frontends use the core's application installer to update the device's
+writable flash before the firmware boots. Device sessions persist the
+modified flash, and source firmware files are opened read-only.
 On NC2000 and NC3000, the tool resolves directory slots and the target's
 existing block allocation through active NOR records. The NAND output
 updates the selected directory entry and its data pages, including their

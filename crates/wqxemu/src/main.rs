@@ -10,6 +10,7 @@ use minifb::{Key, Window, WindowOptions};
 
 use std::path::{Path, PathBuf};
 
+use wqxemu_core::application;
 #[cfg(test)]
 use wqxemu_core::key_id_for_host_key;
 use wqxemu_core::save::{read_persistent_state_file, write_persistent_state_file};
@@ -26,6 +27,22 @@ mod gamepad;
 #[derive(Parser)]
 #[command(name = "wqxemu", version, about)]
 struct Args {
+    /// Install a native BIN and boot the device.
+    #[arg(value_name = "APP.BIN", conflicts_with_all = ["list_apps", "dump_skin"])]
+    application: Option<PathBuf>,
+
+    /// Device filename to use for the imported application.
+    #[arg(long, requires = "application")]
+    name: Option<String>,
+
+    /// Replace the exact installed filename shown by --list-apps.
+    #[arg(long, requires = "application")]
+    replace: Option<String>,
+
+    /// List installed application filenames in the current device session.
+    #[arg(long, conflicts_with_all = ["dump_skin", "screenshot"])]
+    list_apps: bool,
+
     /// Directory that contains the wqxemu/<model>/ firmware folders
     #[arg(long, value_name = "DIR", default_value = "system")]
     system_dir: PathBuf,
@@ -264,6 +281,25 @@ fn main() -> Result<()> {
     emu.reset();
     load_persistent_state_if_present(&mut emu, args.state_file.as_deref())?;
 
+    if args.list_apps {
+        for name in emu.installed_applications()? {
+            println!("{name}");
+        }
+        return Ok(());
+    }
+
+    if let Some(path) = &args.application {
+        let name = args
+            .name
+            .as_deref()
+            .or_else(|| path.file_name()?.to_str())
+            .context("Provide an ASCII device filename with --name")?;
+        let payload = application::read_program(path)?;
+        emu.install_application(name, &payload, args.replace.as_deref())
+            .with_context(|| format!("Install {} on {}", path.display(), model.name()))?;
+        log::info!("Installed {name}. Open it from the device application menu.");
+    }
+
     log::info!("Emulator initialized, PC=0x{:04X}", emu.pc());
 
     // If screenshot mode, run N frames and save screenshot to the
@@ -465,7 +501,15 @@ mod tests {
             Args::try_parse_from(["wqxemu", "--system-dir", "roms", "--nand0", "flash.nand0"])
                 .is_err()
         );
-        assert!(Args::try_parse_from(["wqxemu", "system.bin"]).is_err());
+    }
+
+    #[test]
+    fn replacement_requires_an_application_and_listing_is_read_only() {
+        assert!(Args::try_parse_from(["wqxemu", "--replace", "OLD.BIN"]).is_err());
+        assert!(Args::try_parse_from(["wqxemu", "--list-apps", "APP.BIN"]).is_err());
+        let args = Args::try_parse_from(["wqxemu", "APP.BIN", "--replace", "OLD.BIN"]).unwrap();
+        assert_eq!(args.application.as_deref(), Some(Path::new("APP.BIN")));
+        assert_eq!(args.replace.as_deref(), Some("OLD.BIN"));
     }
 
     #[test]

@@ -276,7 +276,7 @@ impl RomFiles {
     }
 }
 
-fn fnv1a(mut hash: u64, bytes: &[u8]) -> u64 {
+pub(crate) fn fnv1a(mut hash: u64, bytes: &[u8]) -> u64 {
     for byte in bytes {
         hash = (hash ^ u64::from(*byte)).wrapping_mul(0x0000_0100_0000_01b3);
     }
@@ -298,6 +298,17 @@ pub trait Machine: Send {
 
     /// Load system ROM / Flash files.
     fn load_rom(&mut self, files: &RomFiles) -> Result<()>;
+
+    /// Applications already installed in the device's writable Flash.
+    fn installed_applications(&self) -> Result<Vec<String>>;
+
+    /// Install an application in the device's writable Flash.
+    fn install_application(
+        &mut self,
+        name: &str,
+        payload: &[u8],
+        replace: Option<&str>,
+    ) -> Result<()>;
 
     /// Set a keyboard key state (pressed or released).
     fn set_key(&mut self, key_id: u8, pressed: bool);

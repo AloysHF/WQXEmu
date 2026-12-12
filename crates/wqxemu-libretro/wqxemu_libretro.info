@@ -1,7 +1,7 @@
 # Software Information
 display_name = "Wenquxing (WQXEmu)"
 authors = "Aloys"
-supported_extensions = ""
+supported_extensions = "bin"
 corename = "wqxemu"
 categories = "Emulator"
 license = "GPL-3.0-or-later"

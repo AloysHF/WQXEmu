@@ -159,6 +159,19 @@ impl Machine for Nc1020Machine {
         log::info!("Emulator reset, PC=0x{:04X}", reset_vec);
     }
 
+    fn installed_applications(&self) -> Result<Vec<String>> {
+        crate::application::list(self.model(), &self.nor, None)
+    }
+
+    fn install_application(
+        &mut self,
+        name: &str,
+        payload: &[u8],
+        replace: Option<&str>,
+    ) -> Result<()> {
+        crate::application::install(self.model(), &mut self.nor, None, name, payload, replace)
+    }
+
     fn load_rom(&mut self, files: &RomFiles) -> Result<()> {
         if let Some(rom_path) = &files.rom {
             self.load_rom_path(rom_path)?;
