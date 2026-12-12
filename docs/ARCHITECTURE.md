@@ -720,9 +720,8 @@ Both frontends sample the same RetroPad bindings through
 `FrontendInputState::set_retropad`.
 
 The standalone app and native libretro core both use `wqxemu-ui` to draw the
-model's device skin, composite the live LCD, and hit-test the pictured keys.
-The standalone app also enables the embedded photo skins from `res/` through
-the `image-skins` feature. The native libretro core converts normalized
+model's code skin, composite the live LCD, and hit-test the pictured keys.
+The native libretro core converts normalized
 `RETRO_DEVICE_POINTER` coordinates to the shared canvas and switches between
 the device framebuffer and the raw LCD using libretro video geometry. The
 EmulatorJS build outputs the raw LCD for its own controls and player layout.

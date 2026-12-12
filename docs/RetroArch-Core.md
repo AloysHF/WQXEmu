@@ -41,6 +41,8 @@ Rename to `wqxemu_libretro.<ext>` before placing in RetroArch's `cores/` directo
 - Android (arm64-v8a, armeabi-v7a)
 - iOS (arm64)
 - webOS
+- Nintendo Switch 1 (libnx) and Switch 2 (libounce), see
+  [Switch Libretro Core](Switch-Libretro-Core.md)
 
 ## Starting a Machine
 
