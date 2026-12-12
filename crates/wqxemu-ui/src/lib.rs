@@ -4,8 +4,6 @@ use anyhow::{Context, Result};
 use wqxemu_core::{key_id_for, key_ids, layout_for, KeyDef, MachineModel, LCD_HEIGHT, LCD_WIDTH};
 
 mod code_skin;
-#[cfg(feature = "image-skins")]
-mod image_skin;
 
 const SOURCE_WIDTH: usize = 1086;
 const SOURCE_HEIGHT: usize = 1448;
@@ -74,14 +72,6 @@ impl DeviceSkin {
                 spec.screen,
                 layout_for(model),
             ))
-        })
-    }
-
-    /// Decode the embedded PNG skin for the model.
-    #[cfg(feature = "image-skins")]
-    pub fn image(model: MachineModel, display_scale: u32) -> Result<Self> {
-        Self::load(model, display_scale, |width, height, _| {
-            image_skin::render(model, width, height)
         })
     }
 
@@ -187,7 +177,6 @@ impl DeviceSkin {
     }
 
     /// Save the skin bitmap, without the live LCD overlay, as a PNG file.
-    #[cfg(feature = "image-skins")]
     pub fn save_png(&self, path: &str) -> Result<()> {
         let img = image::ImageBuffer::from_fn(self.width as u32, self.height as u32, |x, y| {
             let pixel = self.pixels[y as usize * self.width + x as usize];
@@ -404,12 +393,12 @@ mod tests {
     use super::*;
     use wqxemu_core::layout_for;
 
-    type SkinLoader = fn(MachineModel, u32) -> Result<DeviceSkin>;
-
-    const SKIN_LOADERS: &[SkinLoader] = &[
-        DeviceSkin::code,
-        #[cfg(feature = "image-skins")]
-        DeviceSkin::image,
+    const MODELS: [MachineModel; 5] = [
+        MachineModel::Nc1020,
+        MachineModel::Nc2000,
+        MachineModel::Nc3000,
+        MachineModel::Pc1000,
+        MachineModel::Cc800,
     ];
 
     fn render(skin: &DeviceSkin, lcd: &[u32], pressed: &[bool; 64]) -> Vec<u32> {
@@ -418,7 +407,6 @@ mod tests {
         output
     }
 
-    #[cfg(feature = "image-skins")]
     #[test]
     fn save_png_writes_the_skin_bitmap_at_skin_size() {
         let skin = DeviceSkin::code(MachineModel::Nc1020, 1).unwrap();
@@ -434,94 +422,127 @@ mod tests {
     }
 
     #[test]
-    fn all_skin_modes_render_every_model_at_desktop_size() {
-        for model in [
-            MachineModel::Nc1020,
-            MachineModel::Nc2000,
-            MachineModel::Nc3000,
-            MachineModel::Pc1000,
-            MachineModel::Cc800,
-        ] {
-            for load in SKIN_LOADERS {
-                let skin = load(model, 4).unwrap();
-                assert_eq!(skin.width(), 450);
-                assert_eq!(skin.height(), 600);
-                assert_eq!(skin.pixels.len(), 450 * 600);
-                assert!(skin.pixels.iter().any(|pixel| *pixel != 0xF0F0F0));
-            }
+    fn code_skin_renders_every_model_at_desktop_size() {
+        for model in MODELS {
+            let skin = DeviceSkin::code(model, 4).unwrap();
+            assert_eq!(skin.width(), 450);
+            assert_eq!(skin.height(), 600);
+            assert_eq!(skin.pixels.len(), 450 * 600);
+            assert!(skin.pixels.iter().any(|pixel| *pixel != 0xF0F0F0));
         }
     }
 
     #[test]
     fn every_visible_layout_key_can_be_clicked() {
-        for model in [
-            MachineModel::Nc1020,
-            MachineModel::Nc2000,
-            MachineModel::Nc3000,
-            MachineModel::Pc1000,
-            MachineModel::Cc800,
-        ] {
-            for load in SKIN_LOADERS {
-                let skin = load(model, 4).unwrap();
-                let layout = layout_for(model);
-                for def in layout {
-                    let region = key_region(model, def).unwrap_or_else(|| {
-                        panic!(
-                            "{} has no image region for display key ({}, {})",
-                            model.name(),
-                            def.drow,
-                            def.dcol
-                        )
-                    });
-                    let x = (region.x + region.width / 2) * skin.width() / SOURCE_WIDTH;
-                    let y = (region.y + region.height / 2) * skin.height() / SOURCE_HEIGHT;
-                    assert_eq!(
-                        skin.hit_test(x, y),
-                        Some(SkinInput::Key(key_id_for(model, def.row, def.col))),
-                        "{} key {}",
+        for model in MODELS {
+            let skin = DeviceSkin::code(model, 4).unwrap();
+            let layout = layout_for(model);
+            for def in layout {
+                let region = key_region(model, def).unwrap_or_else(|| {
+                    panic!(
+                        "{} has no skin region for display key ({}, {})",
                         model.name(),
-                        def.label
-                    );
-                }
+                        def.drow,
+                        def.dcol
+                    )
+                });
+                let x = (region.x + region.width / 2) * skin.width() / SOURCE_WIDTH;
+                let y = (region.y + region.height / 2) * skin.height() / SOURCE_HEIGHT;
+                assert_eq!(
+                    skin.hit_test(x, y),
+                    Some(SkinInput::Key(key_id_for(model, def.row, def.col))),
+                    "{} key {}",
+                    model.name(),
+                    def.label
+                );
             }
         }
     }
 
     #[test]
-    fn lcd_replaces_the_static_screen_in_both_modes() {
+    fn lcd_replaces_the_static_screen() {
         let lcd = vec![0xFFFF_FFFF; LCD_WIDTH * LCD_HEIGHT];
-        for load in SKIN_LOADERS {
-            let skin = load(MachineModel::Pc1000, 4).unwrap();
-            let output = render(&skin, &lcd, &[false; 64]);
-            let screen_x = skin.scale_x(skin.spec.screen.x + skin.spec.screen.width / 2);
-            let screen_y = skin.scale_y(skin.spec.screen.y + skin.spec.screen.height / 2);
-            assert_eq!(
-                output[screen_y * skin.width() + screen_x],
-                skin.spec.lcd_background
+        let skin = DeviceSkin::code(MachineModel::Pc1000, 4).unwrap();
+        let output = render(&skin, &lcd, &[false; 64]);
+        let screen_x = skin.scale_x(skin.spec.screen.x + skin.spec.screen.width / 2);
+        let screen_y = skin.scale_y(skin.spec.screen.y + skin.spec.screen.height / 2);
+        assert_eq!(
+            output[screen_y * skin.width() + screen_x],
+            skin.spec.lcd_background
+        );
+    }
+
+    /// The code skin is the only renderer, so every keycap it advertises in
+    /// the hit-test layout must also be drawn. A keycap is a bordered,
+    /// graded face with a legend, so its inner area holds several colors;
+    /// an undrawn button would leave a flat patch of shell.
+    #[test]
+    fn every_layout_keycap_is_drawn() {
+        for model in MODELS {
+            let skin = DeviceSkin::code(model, 4).unwrap();
+            for def in layout_for(model) {
+                let region = key_region(model, def).unwrap();
+                let x0 = (region.x + region.width / 4) * skin.width() / SOURCE_WIDTH;
+                let x1 = (region.x + region.width * 3 / 4) * skin.width() / SOURCE_WIDTH;
+                let y0 = (region.y + region.height / 4) * skin.height() / SOURCE_HEIGHT;
+                let y1 = (region.y + region.height * 3 / 4) * skin.height() / SOURCE_HEIGHT;
+                let mut colors = Vec::new();
+                for y in y0..y1.max(y0 + 1) {
+                    for x in x0..x1.max(x0 + 1) {
+                        let pixel = skin.pixels[y * skin.width() + x];
+                        if !colors.contains(&pixel) {
+                            colors.push(pixel);
+                        }
+                    }
+                }
+                assert!(
+                    colors.len() >= 3,
+                    "{} key {} is not drawn ({} colors in its face)",
+                    model.name(),
+                    def.label,
+                    colors.len()
+                );
+            }
+        }
+    }
+
+    /// A device body must cover most of the canvas; a partially drawn skin
+    /// would leave the window background visible across the shell.
+    #[test]
+    fn code_skin_paints_most_of_the_canvas() {
+        for model in MODELS {
+            let skin = DeviceSkin::code(model, 2).unwrap();
+            let painted = skin
+                .pixels
+                .iter()
+                .filter(|pixel| **pixel != code_skin::WINDOW_BACKGROUND)
+                .count();
+            let percent = painted * 100 / skin.pixels.len();
+            assert!(
+                percent > 50,
+                "{} skin covers only {percent}% of the canvas",
+                model.name()
             );
         }
     }
 
     #[test]
-    fn pressed_key_feedback_works_in_both_modes() {
+    fn pressed_key_feedback_is_visible() {
         let model = MachineModel::Nc3000;
         let layout = layout_for(model);
         let key = &layout[0];
         let key_id = key_id_for(model, key.row, key.col);
-        for load in SKIN_LOADERS {
-            let skin = load(model, 2).unwrap();
-            let lcd = vec![0xFFFF_FFFF; LCD_WIDTH * LCD_HEIGHT];
-            let normal = render(&skin, &lcd, &[false; 64]);
-            let mut pressed = [false; 64];
-            pressed[key_id as usize] = true;
-            let highlighted = render(&skin, &lcd, &pressed);
-            assert_ne!(normal, highlighted);
-        }
+        let skin = DeviceSkin::code(model, 2).unwrap();
+        let lcd = vec![0xFFFF_FFFF; LCD_WIDTH * LCD_HEIGHT];
+        let normal = render(&skin, &lcd, &[false; 64]);
+        let mut pressed = [false; 64];
+        pressed[key_id as usize] = true;
+        let highlighted = render(&skin, &lcd, &pressed);
+        assert_ne!(normal, highlighted);
     }
 
-    /// Dump code-skin previews to preview/ for visual comparison.
-    /// Run with: cargo test -p wqxemu-ui --features image-skins dump_code_skin_previews -- --ignored
-    #[cfg(feature = "image-skins")]
+    /// Dump code-skin previews to preview/ for visual inspection.
+    /// Run with: cargo test -p wqxemu-ui dump_code_skin_previews -- --ignored
     #[test]
     #[ignore = "writes preview PNGs on demand"]
     fn dump_code_skin_previews() {
@@ -561,21 +582,19 @@ mod tests {
 
     #[test]
     fn nc1020_auxiliary_buttons_have_actions() {
-        for load in SKIN_LOADERS {
-            let skin = load(MachineModel::Nc1020, 4).unwrap();
-            let point = |source_x, source_y| {
-                (
-                    source_x * skin.width() / SOURCE_WIDTH,
-                    source_y * skin.height() / SOURCE_HEIGHT,
-                )
-            };
+        let skin = DeviceSkin::code(MachineModel::Nc1020, 4).unwrap();
+        let point = |source_x, source_y| {
+            (
+                source_x * skin.width() / SOURCE_WIDTH,
+                source_y * skin.height() / SOURCE_HEIGHT,
+            )
+        };
 
-            let (x, y) = point(105, 950);
-            assert_eq!(skin.hit_test(x, y), Some(SkinInput::Key(key_ids::F10)));
-            let (x, y) = point(203, 950);
-            assert_eq!(skin.hit_test(x, y), Some(SkinInput::Key(key_ids::F11)));
-            let (x, y) = point(295, 970);
-            assert_eq!(skin.hit_test(x, y), Some(SkinInput::Reset));
-        }
+        let (x, y) = point(105, 950);
+        assert_eq!(skin.hit_test(x, y), Some(SkinInput::Key(key_ids::F10)));
+        let (x, y) = point(203, 950);
+        assert_eq!(skin.hit_test(x, y), Some(SkinInput::Key(key_ids::F11)));
+        let (x, y) = point(295, 970);
+        assert_eq!(skin.hit_test(x, y), Some(SkinInput::Reset));
     }
 }
