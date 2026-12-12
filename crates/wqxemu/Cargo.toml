@@ -11,7 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 wqxemu-core.workspace = true
-wqxemu-ui = { workspace = true, features = ["image-skins"] }
+wqxemu-ui.workspace = true
 anyhow.workspace = true
 log.workspace = true
 env_logger.workspace = true

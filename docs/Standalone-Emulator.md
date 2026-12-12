@@ -70,7 +70,7 @@ and `obj_lu.bin` are. Other files in the folder are ignored.
 wqx-emu --model nc1020 --system-dir system
 ```
 
-The code-drawn skin is used by default.
+The device shell is drawn by the shared code skin.
 
 ## Command-Line Options
 
@@ -90,24 +90,22 @@ wqx-emu [OPTIONS]
 ### Display Options
 
 - `-s, --scale <N>` — Window scale factor (default: 4)
-- `--skin <MODE>` — Device skin renderer (default: `code`)
-  - `image` uses the original embedded model image
-  - `code` draws the shell, controls, labels, speaker, and keyboard without reading a skin image
 - `--lcd-only` — Start with the LCD at the selected scale
-- `--dump-skin <PATH>` — Export the selected skin bitmap to a PNG file and exit
-  - Honors `--model`, `--scale`, and `--skin`; useful for previewing or comparing skins
+- `--dump-skin <PATH>` — Export the device skin bitmap to a PNG file and exit
+  - Honors `--model` and `--scale`; useful for previewing or documenting the skin
 - `-S, --screenshot <PATH>` — Run some frames, save a PNG screenshot and exit
 - `--screenshot-frames <N>` — Frames to run before the screenshot (default: 30)
 
-For example, start the NC1020 with the original photograph-like image skin:
+For example, export the NC1020 device bitmap at the default scale:
 
 ```bash
-wqx-emu --model nc1020 --system-dir system --skin image
+wqx-emu --model nc1020 --system-dir system --dump-skin nc1020.png
 ```
 
-Both modes use the same LCD rectangle and clickable key geometry. The image
-mode provides the original photographic appearance; the code mode recreates
-the device layout with model-specific colors and raster-drawn controls.
+The standalone app and the native libretro core use the same code skin, so a
+device window has the same LCD rectangle and clickable key geometry in both
+frontends. The code skin redraws the shell, controls, labels, speaker, and
+keyboard with model-specific colors and raster primitives.
 
 ### State Management
 
@@ -196,8 +194,8 @@ wqx-emu --model nc2000 --system-dir system
 # NC3000 with NOR and NAND (NAND0 optional)
 wqx-emu --model nc3000 --system-dir system
 
-# 2x scale, original image skin
-wqx-emu --model nc1020 --system-dir system --scale 2 --skin image
+# 2x scale device window
+wqx-emu --model nc1020 --system-dir system --scale 2
 
 # Persistent session
 wqx-emu --model nc2000 --system-dir system --state-file nc2000.wqxs

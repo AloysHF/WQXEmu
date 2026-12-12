@@ -22,24 +22,6 @@ use wqxemu_ui::{DeviceSkin, SkinInput, DEFAULT_DEVICE_SCALE};
 
 mod gamepad;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, clap::ValueEnum)]
-enum SkinMode {
-    /// Use the embedded PNG for the selected model.
-    Image,
-    /// Draw the complete device with built-in raster primitives.
-    #[default]
-    Code,
-}
-
-impl SkinMode {
-    fn load(self, model: MachineModel, scale: u32) -> Result<DeviceSkin> {
-        match self {
-            Self::Image => DeviceSkin::image(model, scale),
-            Self::Code => DeviceSkin::code(model, scale),
-        }
-    }
-}
-
 /// WQXEmu - Wenquxing Emulator
 #[derive(Parser)]
 #[command(name = "wqxemu", version, about)]
@@ -68,10 +50,6 @@ struct Args {
         help = "Device skin scale factor (4 = 600 pixels high)"
     )]
     scale: u32,
-
-    /// Device skin source: embedded image or code-drawn graphics
-    #[arg(long, value_enum, default_value_t = SkinMode::Code)]
-    skin: SkinMode,
 
     /// Display the LCD at the selected scale
     #[arg(long)]
@@ -273,7 +251,7 @@ fn main() -> Result<()> {
 
     // If skin dump mode, export the skin bitmap and exit without emulating.
     if let Some(ref path) = args.dump_skin {
-        let skin = args.skin.load(model, args.scale)?;
+        let skin = DeviceSkin::code(model, args.scale)?;
         skin.save_png(path)?;
         log::info!("Device skin saved to {}", path);
         return Ok(());
@@ -306,7 +284,7 @@ fn main() -> Result<()> {
     }
 
     let mut skin = (!args.lcd_only)
-        .then(|| args.skin.load(model, args.scale))
+        .then(|| DeviceSkin::code(model, args.scale))
         .transpose()?;
     let (window_width, window_height) = if let Some(skin) = &skin {
         (skin.width(), skin.height())
@@ -372,7 +350,7 @@ fn main() -> Result<()> {
         if active && next_l3_down && !l3_down {
             show_device = !show_device;
             if show_device && skin.is_none() {
-                skin = Some(args.skin.load(model, args.scale)?);
+                skin = Some(DeviceSkin::code(model, args.scale)?);
             }
             wait_for_mouse_release = mouse_down;
         }
@@ -450,7 +428,7 @@ fn save_screenshot(pixels: &[u32], path: &str) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{map_key, validate_state_file_path, window_to_skin_pos, Args, SkinMode};
+    use super::{map_key, validate_state_file_path, window_to_skin_pos, Args};
     use clap::Parser;
     use minifb::Key;
     use std::path::{Path, PathBuf};
@@ -500,22 +478,20 @@ mod tests {
     }
 
     #[test]
-    fn skin_mode_defaults_to_code_and_accepts_image() {
-        let default_args = Args::try_parse_from(["wqxemu"]).unwrap();
-        assert_eq!(default_args.skin, SkinMode::Code);
-
-        let image_args = Args::try_parse_from(["wqxemu", "--skin", "image"]).unwrap();
-        assert_eq!(image_args.skin, SkinMode::Image);
-        assert!(Args::try_parse_from(["wqxemu", "--skin", "unknown"]).is_err());
-    }
-
-    #[test]
     fn dump_skin_takes_an_output_path() {
         let args = Args::try_parse_from(["wqxemu", "--dump-skin", "skin.png"]).unwrap();
         assert_eq!(args.dump_skin.as_deref(), Some("skin.png"));
 
         let default_args = Args::try_parse_from(["wqxemu"]).unwrap();
         assert!(default_args.dump_skin.is_none());
+    }
+
+    /// The code skin is the only device renderer, so the former skin-source
+    /// switch must no longer be accepted.
+    #[test]
+    fn skin_selection_option_is_gone() {
+        assert!(Args::try_parse_from(["wqxemu", "--skin", "code"]).is_err());
+        assert!(Args::try_parse_from(["wqxemu", "--skin", "image"]).is_err());
     }
 
     #[test]
