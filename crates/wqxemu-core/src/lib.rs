@@ -21,6 +21,7 @@
 //   scaffolding)
 // - `emulator`: model-agnostic shell owning the shared CPU and frame loop
 
+pub mod application;
 pub mod audio;
 pub mod cpu;
 pub mod emulator;

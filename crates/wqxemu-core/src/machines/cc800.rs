@@ -865,6 +865,19 @@ impl Machine for Cc800Machine {
         log::info!("CC800 machine reset");
     }
 
+    fn installed_applications(&self) -> Result<Vec<String>> {
+        crate::application::list(self.model(), &self.nor, None)
+    }
+
+    fn install_application(
+        &mut self,
+        name: &str,
+        payload: &[u8],
+        replace: Option<&str>,
+    ) -> Result<()> {
+        crate::application::install(self.model(), &mut self.nor, None, name, payload, replace)
+    }
+
     fn load_rom(&mut self, files: &RomFiles) -> Result<()> {
         self.load_rom_impl(files)
     }

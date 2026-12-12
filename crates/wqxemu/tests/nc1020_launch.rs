@@ -2,6 +2,7 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
+use wqxemu_core::save::read_persistent_state_file;
 use wqxemu_core::{Emulator, MachineModel, RomFiles};
 
 const MARKER_ADDRESS: u16 = 0x1fe0;
@@ -28,13 +29,10 @@ fn imported_program_runs_from_the_nc1020_application_menu() {
     let source = Path::new(&system_dir);
     let model = MachineModel::Nc1020;
     let files = RomFiles::for_model(source, model).unwrap();
-    let original = fs::read(files.nor.unwrap()).unwrap();
-
+    let nor = files.nor.as_ref().unwrap();
+    let original = fs::read(nor).unwrap();
     let dir = tempfile::tempdir().unwrap();
-    let system = dir.path().join("system");
-    let firmware = system.join("wqxemu/nc1020");
-    fs::create_dir_all(&firmware).unwrap();
-    fs::copy(files.rom.unwrap(), firmware.join("obj_lu.bin")).unwrap();
+    let state = dir.path().join("device.wqxs");
 
     // Jump to a short program at $2010, write a RAM marker, then spin.
     let program = [
@@ -43,13 +41,18 @@ fn imported_program_runs_from_the_nc1020_application_menu() {
     ];
     let input = dir.path().join("IMPORT.BIN");
     fs::write(&input, program).unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_wqxflash"))
-        .args(["--model", "nc1020", "--system-dir"])
-        .arg(source)
-        .arg("inject")
+    let desktop = || {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_wqx-emu"));
+        cmd.args(["--model", "nc1020", "--system-dir"])
+            .arg(source)
+            .arg("--state-file")
+            .arg(&state);
+        cmd
+    };
+    let output = desktop()
         .arg(input)
-        .arg("--out")
-        .arg(firmware.join("nc1020.fls"))
+        .args(["--screenshot-frames", "1", "--screenshot"])
+        .arg(dir.path().join("boot.png"))
         .output()
         .unwrap();
     assert!(
@@ -57,13 +60,17 @@ fn imported_program_runs_from_the_nc1020_application_menu() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let source_files = RomFiles::for_model(source, model).unwrap();
-    assert_eq!(fs::read(source_files.nor.unwrap()).unwrap(), original);
+    assert_eq!(fs::read(nor).unwrap(), original);
+    let installed = desktop().arg("--list-apps").output().unwrap();
+    assert!(installed.status.success());
+    assert!(String::from_utf8_lossy(&installed.stdout)
+        .lines()
+        .any(|name| name == "IMPORT.BIN"));
 
+    let state = read_persistent_state_file(&state).unwrap();
     for _ in 0..2 {
-        let imported = RomFiles::for_model(&system, model).unwrap();
-        let mut emulator = Emulator::new(model, &imported).unwrap();
-        emulator.reset();
+        let mut emulator = Emulator::new(model, &files).unwrap();
+        emulator.load_persistent_state(&state).unwrap();
         frames(&mut emulator, 120);
         assert_ne!(emulator.peek(MARKER_ADDRESS), MARKER);
         tap(&mut emulator, 0x0e);

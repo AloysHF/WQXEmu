@@ -1,6 +1,6 @@
 use anyhow::{bail, Context, Result};
 
-use crate::display_name;
+use super::display_name;
 
 const CLUSTER_SIZE: usize = 0x1000;
 const CLUSTERS: usize = 128;
@@ -80,11 +80,12 @@ fn read_layout(image: &[u8]) -> Result<Layout> {
     })
 }
 
-pub fn list(image: &[u8]) -> Result<()> {
-    for entry in read_layout(image)?.entries {
-        println!("{:02X}:{:02X}  {}", entry.group, entry.first, entry.name);
-    }
-    Ok(())
+pub fn list(image: &[u8]) -> Result<Vec<String>> {
+    Ok(read_layout(image)?
+        .entries
+        .into_iter()
+        .map(|entry| entry.name)
+        .collect())
 }
 
 fn program_alignment(payload: &[u8]) -> Result<usize> {
@@ -231,8 +232,8 @@ pub fn inject(
 
 #[cfg(test)]
 mod tests {
+    use super::super::encode_name;
     use super::*;
-    use crate::encode_name;
 
     fn image() -> Vec<u8> {
         let mut image = vec![0xff; CLUSTER_SIZE * CLUSTERS];

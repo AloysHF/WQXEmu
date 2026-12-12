@@ -4,7 +4,6 @@ members = [
     "crates/wqxemu-core",
     "crates/wqxemu",
     "crates/wqxemu-ui",
-    "crates/wqxflash",
     "crates/wqxemu-libretro",
 ]
 default-members = ["crates/wqxemu-libretro"]

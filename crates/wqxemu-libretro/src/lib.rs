@@ -32,6 +32,8 @@ use std::panic;
 use std::path::{Path, PathBuf};
 use std::ptr;
 
+#[cfg(not(target_os = "emscripten"))]
+use wqxemu_core::application;
 #[cfg(test)]
 use wqxemu_core::key_id_for_host_key;
 #[cfg(not(target_os = "emscripten"))]
@@ -472,6 +474,57 @@ fn persistent_state_path(
 }
 
 #[cfg(not(target_os = "emscripten"))]
+struct ApplicationContent {
+    name: String,
+    payload: Vec<u8>,
+}
+
+#[cfg(not(target_os = "emscripten"))]
+impl ApplicationContent {
+    /// Read only while the libretro frontend's content pointers are valid.
+    unsafe fn read(info: &RetroGameInfo, model: MachineModel) -> anyhow::Result<Self> {
+        let path = if info.path.is_null() {
+            None
+        } else {
+            let path = CStr::from_ptr(info.path).to_str()?;
+            (!path.is_empty()).then(|| Path::new(path))
+        };
+        if let Some(path) = path {
+            anyhow::ensure!(
+                path.extension()
+                    .and_then(|ext| ext.to_str())
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("bin")),
+                "Expected a native BIN application. Use Start Core to boot system firmware."
+            );
+        }
+        let payload = if !info.data.is_null() {
+            anyhow::ensure!(
+                (1..=application::MAX_SIZE).contains(&info.size),
+                "Invalid application size"
+            );
+            std::slice::from_raw_parts(info.data.cast::<u8>(), info.size).to_vec()
+        } else {
+            application::read_program(path.context("Missing application content")?)?
+        };
+        let name = path
+            .and_then(Path::file_name)
+            .and_then(|name| name.to_str())
+            .filter(|name| application::validate_name(model, name).is_ok())
+            .unwrap_or("APP.BIN")
+            .to_owned();
+        Ok(Self { name, payload })
+    }
+
+    fn state_path(&self, save_dir: &Path, model: MachineModel, firmware: u64) -> PathBuf {
+        let id = application::fingerprint(&self.name, &self.payload);
+        save_dir
+            .join(model.name())
+            .join(format!("{firmware:016x}"))
+            .join(format!("{id:016x}.wqxs"))
+    }
+}
+
+#[cfg(not(target_os = "emscripten"))]
 unsafe fn persist_active_emulator() {
     let (Some(emulator), Some(path)) = (EMULATOR.as_ref(), PERSISTENT_STATE_PATH.as_deref()) else {
         return;
@@ -731,10 +784,11 @@ pub extern "C" fn retro_deinit() {
 /// Get system information
 #[no_mangle]
 pub extern "C" fn retro_get_system_info(info: *mut RetroSystemInfo) {
-    // Content is optional: the core boots the firmware selected by the core
-    // option. The extensions are still listed so a browser frontend can
-    // recognize the dumps inside a firmware archive.
+    // The browser frontend still recognizes dumps inside a firmware archive.
+    #[cfg(target_os = "emscripten")]
     const VALID_EXTENSIONS: &CStr = c"rom|bin|fls|nor|nand|nand0";
+    #[cfg(not(target_os = "emscripten"))]
+    const VALID_EXTENSIONS: &CStr = c"bin";
     guard((), || unsafe {
         (*info) = RetroSystemInfo {
             library_name: c"WQXEmu".as_ptr(),
@@ -816,9 +870,10 @@ pub extern "C" fn retro_set_controller_port_device(_port: u32, _device: u32) {
 /// Start the machine selected by the core options.
 ///
 /// Content is optional and never used: firmware comes from the system
-/// directory. `retro_load_game(NULL)` is valid and boots the machine.
+/// directory. Native BIN content is installed in a separate device session.
+/// `retro_load_game(NULL)` boots the machine without importing content.
 #[no_mangle]
-pub extern "C" fn retro_load_game(_info: *const RetroGameInfo) -> bool {
+pub extern "C" fn retro_load_game(info: *const RetroGameInfo) -> bool {
     guard(false, || unsafe {
         if !request_pixel_format() {
             return false;
@@ -831,6 +886,24 @@ pub extern "C" fn retro_load_game(_info: *const RetroGameInfo) -> bool {
                 return false;
             }
         };
+
+        #[cfg(not(target_os = "emscripten"))]
+        let content = match info
+            .as_ref()
+            .map(|info| ApplicationContent::read(info, model))
+            .transpose()
+        {
+            Ok(content) => content,
+            Err(error) => {
+                report_error(&format!("Failed to read application: {error:#}"));
+                return false;
+            }
+        };
+        #[cfg(not(target_os = "emscripten"))]
+        if content.is_some() && matches!(model, MachineModel::Nc2000 | MachineModel::Nc3000) {
+            report_error("This machine needs an explicit replacement target. Import the BIN in the desktop emulator.");
+            return false;
+        }
 
         let firmware_fingerprint = match files.fingerprint() {
             Ok(fingerprint) => fingerprint,
@@ -866,16 +939,32 @@ pub extern "C" fn retro_load_game(_info: *const RetroGameInfo) -> bool {
             let path = SAVE_DIR
                 .as_deref()
                 .map(Path::new)
-                .map(|save_dir| persistent_state_path(save_dir, model, firmware_fingerprint));
+                .map(|save_dir| match &content {
+                    Some(content) => content.state_path(save_dir, model, firmware_fingerprint),
+                    None => persistent_state_path(save_dir, model, firmware_fingerprint),
+                });
+            let mut restored = false;
             if let Some(path) = path.as_deref().filter(|path| path.is_file()) {
                 match read_persistent_state_file(path)
                     .and_then(|state| emu.load_persistent_state(&state))
                 {
-                    Ok(()) => log::info!("Persistent state loaded from {}", path.display()),
+                    Ok(()) => {
+                        restored = true;
+                        log::info!("Persistent state loaded from {}", path.display());
+                    }
                     Err(error) => report_error(&format!(
                         "Ignoring invalid persistent state {}: {error}",
                         path.display()
                     )),
+                }
+            }
+            if let Some(content) = content.filter(|_| !restored) {
+                if let Err(error) = emu.install_application(&content.name, &content.payload, None) {
+                    report_error(&format!(
+                    "Failed to install {}: {error:#}. For replacement options, use the desktop emulator.",
+                    content.name
+                ));
+                    return false;
                 }
             }
             path
@@ -1220,6 +1309,104 @@ fn set_core_variables() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[cfg(not(target_os = "emscripten"))]
+    fn bin_content_is_installed_restored_and_isolated_from_the_regular_device() {
+        let dir = tempfile::tempdir().unwrap();
+        let fixture = std::env::var("WQX_ROM_DIR").ok();
+        let system_dir = if let Some(path) = &fixture {
+            path.clone()
+        } else {
+            use wqxemu_core::memory::{BANK_SIZE, NOR_SIZE, ROM_SIZE};
+            let model_dir = dir.path().join("wqxemu").join("nc1020");
+            std::fs::create_dir_all(&model_dir).unwrap();
+            std::fs::File::create(model_dir.join("obj_lu.bin"))
+                .unwrap()
+                .set_len(ROM_SIZE as u64)
+                .unwrap();
+            let mut nor = vec![0xff; NOR_SIZE];
+            nor[0x23000..0x2300a].copy_from_slice(b"WQXFlashSX");
+            nor[0x23098..0x2309c].copy_from_slice(&[3, 0x5e, 0, 0xc2]);
+            nor[0x2309c..0x230a0].copy_from_slice(&[0xff, 0x5f, 0xff, 3]);
+            for bank in nor.as_chunks_mut::<BANK_SIZE>().0 {
+                bank.rotate_left(BANK_SIZE / 2);
+            }
+            std::fs::write(model_dir.join("nc1020.fls"), nor).unwrap();
+            dir.path().to_str().unwrap().to_owned()
+        };
+        let model = MachineModel::Nc1020;
+        let save_dir = tempfile::tempdir().unwrap();
+        let mut program: [u8; 24] = [
+            0xaa, 0xa5, 0x5a, 24, 0, 0, 0x20, 0x4c, 0x10, 0x20, 0x70, 0x03, 0x10, 0x03, 0xff, 0xff,
+            0xa9, 0x5a, 0x8d, 0xe0, 0x1f, 0x4c, 0x15, 0x20,
+        ];
+        let mut info = RetroGameInfo {
+            path: c"IMPORT.BIN".as_ptr(),
+            data: program.as_ptr().cast(),
+            size: program.len(),
+            meta: ptr::null(),
+        };
+        unsafe extern "C" fn environment(command: u32, data: *mut c_void) -> bool {
+            if command == RETRO_ENVIRONMENT_SET_MESSAGE {
+                let message = &*data.cast::<RetroMessage>();
+                eprintln!("{}", CStr::from_ptr(message.msg).to_string_lossy());
+            }
+            command == RETRO_ENVIRONMENT_SET_PIXEL_FORMAT
+        }
+        let expected = "IMPORT.BIN".to_owned();
+        retro_set_environment(Some(environment));
+        // Other tests do not start a libretro session.
+        unsafe {
+            SYSTEM_DIR = Some(system_dir);
+            SAVE_DIR = Some(save_dir.path().to_str().unwrap().to_owned());
+            assert!(retro_load_game(&info));
+            let path = PERSISTENT_STATE_PATH.clone().unwrap();
+            let emu = get_emulator_mut();
+            assert!(emu.installed_applications().unwrap().contains(&expected));
+            if fixture.is_some() {
+                for _ in 0..120 {
+                    emu.run_frame();
+                }
+                for key in [0x0e, 0x1d, 0x1b, 0x1d] {
+                    emu.set_key(key, true);
+                    for _ in 0..3 {
+                        emu.run_frame();
+                    }
+                    emu.set_key(key, false);
+                    for _ in 0..27 {
+                        emu.run_frame();
+                    }
+                }
+                assert_eq!(emu.peek(0x1fe0), 0x5a);
+            } else {
+                emu.run_frame();
+            }
+            let frames = emu.frame_count();
+            retro_unload_game();
+            assert!(path.is_file());
+            assert!(retro_load_game(&info));
+            assert_eq!(get_emulator().frame_count(), frames);
+            retro_unload_game();
+
+            program[17] = 0xc3;
+            info.data = program.as_ptr().cast();
+            assert!(retro_load_game(&info));
+            assert_ne!(PERSISTENT_STATE_PATH.as_deref(), Some(path.as_path()));
+            assert_eq!(get_emulator().frame_count(), 0);
+            retro_unload_game();
+
+            assert!(retro_load_game(ptr::null()));
+            assert_ne!(PERSISTENT_STATE_PATH.as_deref(), Some(path.as_path()));
+            assert_eq!(get_emulator().model(), model);
+            assert!(!get_emulator()
+                .installed_applications()
+                .unwrap()
+                .contains(&expected));
+            retro_unload_game();
+        }
+        retro_deinit();
+    }
     #[test]
     fn resolves_the_fixed_firmware_set_for_each_model() {
         let system_dir = tempfile::tempdir().unwrap();

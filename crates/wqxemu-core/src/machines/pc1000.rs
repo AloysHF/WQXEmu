@@ -862,6 +862,27 @@ impl Machine for Pc1000Machine {
         log::info!("PC1000 machine reset");
     }
 
+    fn installed_applications(&self) -> Result<Vec<String>> {
+        let mut logical = self.nor.clone();
+        crate::application::swap_bank_halves(&mut logical);
+        crate::application::list(self.model(), &logical, None)
+    }
+
+    fn install_application(
+        &mut self,
+        name: &str,
+        payload: &[u8],
+        replace: Option<&str>,
+    ) -> Result<()> {
+        // The PC1000 maps the second half of each NOR bank first.
+        let mut logical = self.nor.clone();
+        crate::application::swap_bank_halves(&mut logical);
+        crate::application::install(self.model(), &mut logical, None, name, payload, replace)?;
+        crate::application::swap_bank_halves(&mut logical);
+        self.nor = logical;
+        Ok(())
+    }
+
     fn load_rom(&mut self, files: &RomFiles) -> Result<()> {
         self.load_rom_impl(files)
     }
@@ -1093,6 +1114,23 @@ mod tests {
         m.io_write(io_reg::BANK_SWITCH as u8, 0x03);
         assert_eq!(m.map_addr(0x4000), Page::Nor(3 * BANK_SIZE + 0x4000));
         assert_eq!(m.map_addr(0x8000), Page::Nor(3 * BANK_SIZE));
+    }
+
+    #[test]
+    fn installs_application_in_the_first_cpu_mapped_half_of_the_nor_bank() {
+        let mut machine = empty_machine();
+        let signature = [0x2a, 0xbd, 0xf0, 0xd4, 0xb6, 0xbc, 0xfb];
+        machine.nor[0x4000..0x4000 + signature.len()].copy_from_slice(&signature);
+        let program = [0x4c, 0x1e, 0x40, 0xa5, 0xaa, 0x55, 0x60];
+        machine
+            .install_application("TEST.BIN", &program, None)
+            .unwrap();
+
+        machine.io_write(io_reg::BIOS_BSW as u8, 0x80);
+        machine.io_write(io_reg::BANK_SWITCH as u8, 2);
+        assert_eq!(machine.peek_u16(0x4000), 0x0040);
+        assert_eq!(machine.peek_u16(0x4018), 0x1e4c);
+        assert_eq!(machine.installed_applications().unwrap(), ["TEST.BIN"]);
     }
 
     #[test]

@@ -1402,6 +1402,30 @@ impl Machine for Nc2000Machine {
         log::info!("NC2000 machine reset");
     }
 
+    fn installed_applications(&self) -> Result<Vec<String>> {
+        crate::application::list(
+            self.model(),
+            &self.nor,
+            Some(&self.nand[NAND0_PAGES * NAND_PAGE_SIZE..]),
+        )
+    }
+
+    fn install_application(
+        &mut self,
+        name: &str,
+        payload: &[u8],
+        replace: Option<&str>,
+    ) -> Result<()> {
+        crate::application::install(
+            self.model(),
+            &mut self.nor,
+            Some(&mut self.nand[NAND0_PAGES * NAND_PAGE_SIZE..]),
+            name,
+            payload,
+            replace,
+        )
+    }
+
     fn load_rom(&mut self, files: &RomFiles) -> Result<()> {
         self.load_rom_impl(files)
     }
