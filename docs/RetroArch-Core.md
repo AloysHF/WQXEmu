@@ -104,11 +104,12 @@ missing file.
 
 ## Importing Applications
 
-Select a compatible model and use **Load Content** to open a native BIN.
+Select a compatible model and use **Load Content** to open a native BIN or an
+NC1020 tokenized GVBASIC BAS.
 NC1020, PC1000 and CC800 can import it when a visible free slot is available.
 Open the new application from the firmware menu. The core saves this device
 session under the frontend's save directory, separately from **Start Core**
-and other BIN files. For replacements and NAND models, use the standalone
+and other applications. For replacements and NAND models, use the standalone
 import options in the [Application Import](Flash-Import.md) guide.
 
 ## Virtual Keypad

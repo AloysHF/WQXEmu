@@ -644,6 +644,10 @@ existing block allocation through active NOR records. The NAND output
 updates the selected directory entry and its data pages, including their
 ECC and checksums. See [Flash Import](Flash-Import.md).
 
+NC1020 imports tokenized BAS into the GFFS application directory for the
+firmware's GVBASIC interpreter. NC3000 LAV replacements resolve an existing
+allocation in the `LAVA` folder and run through the device's LAVA launcher.
+
 ## `Emulator` shell (`emulator.rs`)
 
 The shell exposes the frontend API and keeps the CPU:

@@ -27,8 +27,8 @@ mod gamepad;
 #[derive(Parser)]
 #[command(name = "wqxemu", version, about)]
 struct Args {
-    /// Install a native BIN and boot the device.
-    #[arg(value_name = "APP.BIN", conflicts_with_all = ["list_apps", "dump_skin"])]
+    /// Install an application and boot the device.
+    #[arg(value_name = "APP", conflicts_with_all = ["list_apps", "dump_skin"])]
     application: Option<PathBuf>,
 
     /// Device filename to use for the imported application.
@@ -294,6 +294,17 @@ fn main() -> Result<()> {
             .as_deref()
             .or_else(|| path.file_name()?.to_str())
             .context("Provide an ASCII device filename with --name")?;
+        let format = |path: &Path| {
+            path.extension()
+                .and_then(|ext| ext.to_str())
+                .and_then(application::Format::from_extension)
+        };
+        if let Some(source @ (application::Format::Bas | application::Format::Lav)) = format(path) {
+            anyhow::ensure!(
+                format(Path::new(name)) == Some(source),
+                "The device filename must keep the source application's extension"
+            );
+        }
         let payload = application::read_program(path)?;
         emu.install_application(name, &payload, args.replace.as_deref())
             .with_context(|| format!("Install {} on {}", path.display(), model.name()))?;

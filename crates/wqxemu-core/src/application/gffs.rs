@@ -1,6 +1,6 @@
 use anyhow::{bail, Context, Result};
 
-use super::display_name;
+use super::{display_name, Format};
 
 const CLUSTER_SIZE: usize = 0x1000;
 const CLUSTERS: usize = 128;
@@ -142,8 +142,20 @@ pub fn inject(
     name: &[u8; 16],
     payload: &[u8],
     replace: Option<&str>,
+    format: Format,
 ) -> Result<()> {
-    let alignment = program_alignment(payload)?;
+    let (alignment, flags) = if format == Format::Bas {
+        if !(8..=0x2000).contains(&payload.len())
+            || !payload.starts_with(&[0])
+            || !payload.ends_with(&[0, 0, 0])
+            || payload[1..3] == [0, 0]
+        {
+            bail!("Expected a tokenized GVBASIC program of at most 8 KiB");
+        }
+        (1, 0xff)
+    } else {
+        (program_alignment(payload)?, 0xdf)
+    };
     let layout = read_layout(image)?;
     let display = display_name(name);
     let old = replace
@@ -222,7 +234,7 @@ pub fn inject(
 
     let entry = &mut image[entry..entry + ENTRY_SIZE];
     entry.copy_from_slice(&[
-        0xc8, 0xdf, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x79, 0, 0, 0xff, 0xff, 0xff,
+        0xc8, flags, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x79, 0, 0, 0xff, 0xff, 0xff,
         0, 0, 0, group, 0, 0xff, 0xff, 0xff,
     ]);
     entry[2..18].copy_from_slice(name);
@@ -263,13 +275,21 @@ mod tests {
         let first = encode_name("FIRST.BIN").unwrap();
         let second = encode_name("NEXT.BIN").unwrap();
         let payload = native(CLUSTER_SIZE, 0xb1);
-        inject(&mut nor, &first, &native(CLUSTER_SIZE, 0xa1), None).unwrap();
-        inject(&mut nor, &second, &payload, None).unwrap();
+        inject(
+            &mut nor,
+            &first,
+            &native(CLUSTER_SIZE, 0xa1),
+            None,
+            Format::Bin,
+        )
+        .unwrap();
+        inject(&mut nor, &second, &payload, None, Format::Bin).unwrap();
         inject(
             &mut nor,
             &first,
             &native(CLUSTER_SIZE * 2, 0xa2),
             Some("FIRST.BIN"),
+            Format::Bin,
         )
         .unwrap();
 
@@ -284,7 +304,21 @@ mod tests {
         nor[0] = 0;
         let name = encode_name("ALIGNED.BIN").unwrap();
         let payload = native(3 * CLUSTER_SIZE, 0x42);
-        inject(&mut nor, &name, &payload, None).unwrap();
+        inject(&mut nor, &name, &payload, None, Format::Bin).unwrap();
         assert_eq!(&nor[8 * CLUSTER_SIZE..11 * CLUSTER_SIZE], payload);
+    }
+
+    #[test]
+    fn stores_tokenized_basic_as_a_normal_application_file() {
+        let mut nor = image();
+        let name = encode_name("CHECK.BAS").unwrap();
+        let program = [0, 7, 0x20, 10, 0, 0x80, 0, 0, 0];
+        assert!(inject(&mut nor, &name, b"10 END\n", None, Format::Bas).is_err());
+        assert!(list(&nor).unwrap().is_empty());
+        inject(&mut nor, &name, &program, None, Format::Bas).unwrap();
+        assert_eq!(list(&nor).unwrap(), ["CHECK.BAS"]);
+        let entry = APPLICATION_DIRECTORY + ENTRY_SIZE;
+        assert_eq!(&nor[entry..entry + 2], &[0xc8, 0xff]);
+        assert_eq!(&nor[..program.len()], &program);
     }
 }

@@ -489,14 +489,16 @@ impl ApplicationContent {
             let path = CStr::from_ptr(info.path).to_str()?;
             (!path.is_empty()).then(|| Path::new(path))
         };
-        if let Some(path) = path {
-            anyhow::ensure!(
-                path.extension()
-                    .and_then(|ext| ext.to_str())
-                    .is_some_and(|ext| ext.eq_ignore_ascii_case("bin")),
-                "Expected a native BIN application. Use Start Core to boot system firmware."
-            );
-        }
+        let fallback = if let Some(path) = path {
+            match path.extension().and_then(|ext| ext.to_str()).and_then(application::Format::from_extension) {
+                Some(application::Format::Bin) => "APP.BIN",
+                Some(application::Format::Bas) if model == MachineModel::Nc1020 => "APP.BAS",
+                Some(application::Format::Bas) => anyhow::bail!("GVBASIC BAS import requires NC1020"),
+                _ => anyhow::bail!("Expected a BIN or NC1020 BAS application. Use Start Core to boot system firmware."),
+            }
+        } else {
+            "APP.BIN"
+        };
         let payload = if !info.data.is_null() {
             anyhow::ensure!(
                 (1..=application::MAX_SIZE).contains(&info.size),
@@ -510,7 +512,7 @@ impl ApplicationContent {
             .and_then(Path::file_name)
             .and_then(|name| name.to_str())
             .filter(|name| application::validate_name(model, name).is_ok())
-            .unwrap_or("APP.BIN")
+            .unwrap_or(fallback)
             .to_owned();
         Ok(Self { name, payload })
     }
@@ -788,7 +790,7 @@ pub extern "C" fn retro_get_system_info(info: *mut RetroSystemInfo) {
     #[cfg(target_os = "emscripten")]
     const VALID_EXTENSIONS: &CStr = c"rom|bin|fls|nor|nand|nand0";
     #[cfg(not(target_os = "emscripten"))]
-    const VALID_EXTENSIONS: &CStr = c"bin";
+    const VALID_EXTENSIONS: &CStr = c"bin|bas";
     guard((), || unsafe {
         (*info) = RetroSystemInfo {
             library_name: c"WQXEmu".as_ptr(),

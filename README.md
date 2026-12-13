@@ -74,9 +74,10 @@ layout has to be reorganized.
 If your NC1020 firmware includes 黄金英雄坛说, press the Network hotkey
 (`F11` on a host keyboard), then confirm 应用程序 and select 黄金英雄坛说.
 
-Pass a compatible native BIN to `wqx-emu` to install it in the emulated
-device's flash. Use `--state-file` to keep installed applications between
-runs. Open the application from the original firmware menu.
+Pass a compatible application to `wqx-emu` to install it in the emulated
+device's flash. The importer accepts native BIN, tokenized GVBASIC BAS on
+NC1020, and single-file LAV replacements on NC3000. Use `--state-file` to
+keep installed applications between runs. Open them through the device menu.
 See the [Application Import](docs/Flash-Import.md) guide.
 
 See the [Standalone Emulator](docs/Standalone-Emulator.md) guide for installation, keyboard controls, headless mode, screenshots, and all command-line options.
@@ -86,8 +87,8 @@ See the [Standalone Emulator](docs/Standalone-Emulator.md) guide for installatio
 Install the core, place each model's firmware under RetroArch's
 `system/wqxemu/<model>/` directory using the same file names, select the
 machine in **Core Options**, and use **Start Core** to open the device.
-Use **Load Content** with a compatible native BIN to install it in a
-separate device session. The required firmware still goes in the system
+Use **Load Content** with a compatible native BIN or NC1020 BAS to install
+it in a separate device session. Place the required firmware in the system
 directory.
 
 Click or tap the device keys in the default `device` display mode. Use **Quick

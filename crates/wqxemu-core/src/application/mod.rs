@@ -10,10 +10,37 @@ use crate::machine::fnv1a;
 use crate::memory::BANK_SIZE;
 use crate::MachineModel as Model;
 
-/// The maximum supported size of a native program, including its header.
+/// The maximum supported size of an application, including its header.
 pub const MAX_SIZE: usize = 12 * BANK_SIZE;
 
-/// Read a native program without allocating space for oversized content.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Format {
+    Bin,
+    Bas,
+    Lav,
+}
+
+impl Format {
+    pub fn from_extension(ext: &str) -> Option<Self> {
+        if ext.eq_ignore_ascii_case("bin") {
+            Some(Self::Bin)
+        } else if ext.eq_ignore_ascii_case("bas") {
+            Some(Self::Bas)
+        } else if ext.eq_ignore_ascii_case("lav") {
+            Some(Self::Lav)
+        } else {
+            None
+        }
+    }
+
+    fn from_name(name: &str) -> Self {
+        name.rsplit_once('.')
+            .and_then(|(_, ext)| Self::from_extension(ext))
+            .unwrap_or(Self::Bin)
+    }
+}
+
+/// Read an application without allocating space for oversized content.
 pub fn read_program(path: &Path) -> Result<Vec<u8>> {
     let mut payload = Vec::new();
     std::fs::File::open(path)
@@ -35,10 +62,21 @@ pub fn fingerprint(name: &str, payload: &[u8]) -> u64 {
 /// Check that a name can be stored in the selected model's directory.
 pub fn validate_name(model: Model, name: &str) -> Result<()> {
     encode_name(name)?;
-    if matches!(model, Model::Nc2000 | Model::Nc3000)
-        && (name.len() > 13 || !name.to_ascii_lowercase().ends_with(".bin"))
-    {
-        bail!("The NAND application requires a BIN name of at most 13 ASCII characters");
+    let format = Format::from_name(name);
+    match format {
+        Format::Bas if model != Model::Nc1020 => bail!("GVBASIC BAS import requires NC1020"),
+        Format::Lav if model != Model::Nc3000 => bail!("LAV import requires NC3000"),
+        _ => {}
+    }
+    if matches!(model, Model::Nc2000 | Model::Nc3000) {
+        let extension = if format == Format::Lav {
+            ".lav"
+        } else {
+            ".bin"
+        };
+        if name.len() > 13 || !name.to_ascii_lowercase().ends_with(extension) {
+            bail!("Use a {extension} device filename of at most 13 ASCII characters");
+        }
     }
     Ok(())
 }
@@ -65,12 +103,13 @@ pub(crate) fn install(
     replace: Option<&str>,
 ) -> Result<()> {
     validate_name(model, name)?;
+    let format = Format::from_name(name);
     let name = encode_name(name)?;
     if payload.len() > MAX_SIZE {
         bail!("Application is too large");
     }
     match model {
-        Model::Nc1020 => gffs::inject(nor, &name, payload, replace),
+        Model::Nc1020 => gffs::inject(nor, &name, payload, replace, format),
         Model::Cc800 | Model::Pc1000 => block::inject(nor, &name, payload, replace, model),
         Model::Nc2000 | Model::Nc3000 => nand::replace(
             model,

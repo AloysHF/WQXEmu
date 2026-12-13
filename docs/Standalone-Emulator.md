@@ -80,7 +80,7 @@ To install a native application before starting the emulator, see
 ### Usage
 
 ```bash
-wqx-emu [OPTIONS] [APP.BIN]
+wqx-emu [OPTIONS] [APP]
 ```
 
 ### Model and Firmware
@@ -92,7 +92,7 @@ wqx-emu [OPTIONS] [APP.BIN]
 
 ### Application Import
 
-- `APP.BIN` installs a compatible native application before booting.
+- `APP` installs a compatible BIN, NC1020 tokenized BAS, or NC3000 LAV before booting.
 - `--name <NAME>` sets the device filename.
 - `--list-apps` lists the applications stored in the selected device session.
 - `--replace <NAME>` replaces the exact installed filename. NC2000 and NC3000 require this option.

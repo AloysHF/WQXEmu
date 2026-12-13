@@ -1,6 +1,6 @@
 use anyhow::{bail, Context, Result};
 
-use super::{display_name, Model};
+use super::{display_name, Format, Model};
 
 const DATA_SIZE: usize = 512;
 const PAGE_SIZE: usize = 528;
@@ -11,6 +11,7 @@ const RECORD_SIZE: usize = 32;
 const ENTRY_SIZE: usize = 16;
 const CHECK_BYTES: std::ops::Range<usize> = 518..523;
 const APP_DIR: &[u8] = b"\xd3\xa6\xd3\xc3\xb3\xcc\xd0\xf2";
+const LAVA_DIR: &[u8] = b"LAVA";
 
 struct Entry<'a> {
     offset: usize,
@@ -102,7 +103,12 @@ fn directory_entries(nand: &[u8], offset: usize) -> Result<Vec<Entry<'_>>> {
     Ok(entries)
 }
 
-fn layout<'a>(model: Model, nor: &'a [u8], nand: &[u8]) -> Result<Layout<'a>> {
+fn layout<'a>(
+    model: Model,
+    nor: &'a [u8],
+    nand: &[u8],
+    directory_name: &[u8],
+) -> Result<Option<Layout<'a>>> {
     let pages = nand.len() / PAGE_SIZE;
     let (nor_len, signature, supported_pages) = match model {
         Model::Nc2000 => (0x80000, 0x79, pages == 65536),
@@ -125,11 +131,12 @@ fn layout<'a>(model: Model, nor: &'a [u8], nand: &[u8]) -> Result<Layout<'a>> {
     if !nand[offset..].starts_with(b"\0\0..\0") {
         bail!("Unrecognized NAND root directory page");
     }
-    let mut entries = page_entries(nand, offset).filter(|entry| entry.name == APP_DIR);
+    let mut entries =
+        page_entries(nand, offset).filter(|entry| entry.name.eq_ignore_ascii_case(directory_name));
     validate_page(&nand[offset..offset + PAGE_SIZE])?;
-    let directory = entries
-        .next()
-        .context("No application directory in the root page")?;
+    let Some(directory) = entries.next() else {
+        return Ok(None);
+    };
     if entries.next().is_some() {
         bail!("Multiple application directories in the root page");
     }
@@ -141,16 +148,28 @@ fn layout<'a>(model: Model, nor: &'a [u8], nand: &[u8]) -> Result<Layout<'a>> {
         bail!("Unsupported NAND application directory allocation");
     }
     let directory = block_offset(nand, word(directory_record, 18))?;
-    Ok(Layout { journal, directory })
+    Ok(Some(Layout { journal, directory }))
 }
 
 pub fn list(model: Model, nor: &[u8], nand: &[u8]) -> Result<Vec<String>> {
-    let layout = layout(model, nor, nand)?;
-    Ok(directory_entries(nand, layout.directory)?
+    let native = layout(model, nor, nand, APP_DIR)?
+        .context("No application directory in the NAND root page")?;
+    let mut names: Vec<_> = directory_entries(nand, native.directory)?
         .into_iter()
         .filter(|entry| entry.name.ends_with(b".bin"))
         .map(|entry| display_name(entry.name))
-        .collect())
+        .collect();
+    if model == Model::Nc3000 {
+        if let Some(lava) = layout(model, nor, nand, LAVA_DIR)? {
+            names.extend(
+                directory_entries(nand, lava.directory)?
+                    .into_iter()
+                    .filter(|entry| entry.name.ends_with(b".lav"))
+                    .map(|entry| display_name(entry.name)),
+            );
+        }
+    }
+    Ok(names)
 }
 
 fn native_program(bytes: &[u8]) -> bool {
@@ -201,22 +220,35 @@ pub fn replace(
     payload: &[u8],
     target: Option<&str>,
 ) -> Result<()> {
-    let target = target.context("NAND import requires --replace with an installed BIN name")?;
-    if !native_program(payload) {
-        bail!("Expected a decoded NAND-model BIN with its native header");
-    }
     let mut name = display_name(name);
-    if !name.to_ascii_lowercase().ends_with(".bin") || name.len() > 13 {
-        bail!("The NAND application requires a BIN name of at most 13 ASCII characters");
+    let is_lava = Format::from_name(&name) == Format::Lav;
+    let (folder, extension) = if is_lava {
+        (LAVA_DIR, ".lav")
+    } else {
+        (APP_DIR, ".bin")
+    };
+    let is_program = |bytes: &[u8]| {
+        if is_lava {
+            bytes.len() > 16 && bytes.starts_with(b"LAV\x12")
+        } else {
+            native_program(bytes)
+        }
+    };
+    let target = target.with_context(|| {
+        format!("NAND import requires --replace with an installed {extension} name")
+    })?;
+    if !is_program(payload) {
+        bail!("Expected a decoded {extension} program with its native header");
     }
     let length = name.len();
-    name.replace_range(length - 4.., ".bin");
+    name.replace_range(length - 4.., extension);
 
-    let layout = layout(model, nor, nand)?;
+    let layout = layout(model, nor, nand, folder)?
+        .with_context(|| format!("No {extension} directory in the NAND root page"))?;
     let entries = directory_entries(nand, layout.directory)?;
-    let mut matches = entries
-        .iter()
-        .filter(|entry| entry.name.ends_with(b".bin") && display_name(entry.name) == target);
+    let mut matches = entries.iter().filter(|entry| {
+        entry.name.ends_with(extension.as_bytes()) && display_name(entry.name) == target
+    });
     let entry = matches
         .next()
         .with_context(|| format!("No application named {target}"))?;
@@ -237,14 +269,15 @@ pub fn replace(
     let record = record(layout.journal, entry.slot)?;
     let allocated = file_size(record);
     let count = allocated.div_ceil(BLOCK_SIZE);
-    if !matches!(&record[2..4], [0xef, 0xef] | [0xef, 0xdf])
-        || allocated == 0
-        || usize::from(word(record, 16)) >= BLOCK_SIZE
-        || count > 6
+    let file_kind = &record[2..4];
+    let supported_kind = if is_lava {
+        matches!(file_kind, [0xcf, 0xdf] | [0xef, 0xef])
+    } else {
+        matches!(file_kind, [0xef, 0xef] | [0xef, 0xdf])
+    };
+    if !supported_kind || allocated == 0 || usize::from(word(record, 16)) >= BLOCK_SIZE || count > 6
     {
-        bail!(
-            "The target must be a native application with at most six directly listed NAND blocks"
-        );
+        bail!("The target must be an application with at most six directly listed NAND blocks");
     }
     if payload.len() > allocated {
         bail!("Application exceeds the target's {allocated}-byte file size");
@@ -267,8 +300,8 @@ pub fn replace(
         }
         offsets.push(offset);
     }
-    if !native_program(&nand[offsets[0]..]) {
-        bail!("The target block does not contain a decoded native application");
+    if !is_program(&nand[offsets[0]..]) {
+        bail!("The target block does not contain a decoded {extension} program");
     }
     let entry_offset = entry.offset;
     let directory_page = entry_offset / PAGE_SIZE * PAGE_SIZE;
@@ -325,6 +358,63 @@ mod tests {
             *field = block.to_le_bytes();
         }
         record
+    }
+
+    #[test]
+    fn replaces_a_lava_file_in_its_own_directory() {
+        let mut nor = vec![0xff; 0x100000];
+        let records = nor[0xe0000..].as_chunks_mut::<RECORD_SIZE>().0;
+        records[0] = allocation(0, [0xf7, 0xbf], 0xffff, 0xffff, &[3]);
+        records[1] = allocation(1, [0xff, 0xff], 1, 0, &[4]);
+        records[2] = allocation(2, [0xff, 0xff], 1, 0, &[5]);
+        records[3] = allocation(3, [0xcf, 0xdf], 0, 24, &[6]);
+        let mut nand = vec![0xff; 131008 * PAGE_SIZE];
+        nand[..6].copy_from_slice(&[1, 0, 0xba, 0x80, 0xc0, 0x7a]);
+        let root = block_offset(&nand, 3).unwrap();
+        nand[root..root + 5].copy_from_slice(b"\0\0..\0");
+        nand[root + 16..root + 27].copy_from_slice(b"\x01\x00\xd3\xa6\xd3\xc3\xb3\xcc\xd0\xf2\0");
+        nand[root + 32..root + 39].copy_from_slice(b"\x02\x00LAVA\0");
+        write_spare(&mut nand[root..root + PAGE_SIZE]);
+        let app = block_offset(&nand, 4).unwrap();
+        nand[app..app + 10].copy_from_slice(b"\x07\0SYS.bin\0");
+        write_spare(&mut nand[app..app + PAGE_SIZE]);
+        let lava = block_offset(&nand, 5).unwrap();
+        nand[lava..lava + 10].copy_from_slice(b"\x03\0OLD.lav\0");
+        write_spare(&mut nand[lava..lava + PAGE_SIZE]);
+        let data = block_offset(&nand, 6).unwrap();
+        nand[data..data + 4].copy_from_slice(b"LAV\x12");
+        write_spare(&mut nand[data..data + PAGE_SIZE]);
+        let mut payload = [0; 17];
+        payload[..4].copy_from_slice(b"LAV\x12");
+        payload[16] = 0x40;
+        let name = crate::application::encode_name("NEW.LAV").unwrap();
+
+        assert!(replace(
+            Model::Nc3000,
+            &nor,
+            &mut nand,
+            &name,
+            &payload,
+            Some("SYS.bin")
+        )
+        .is_err());
+        replace(
+            Model::Nc3000,
+            &nor,
+            &mut nand,
+            &name,
+            &payload,
+            Some("OLD.lav"),
+        )
+        .unwrap();
+        assert_eq!(
+            list(Model::Nc3000, &nor, &nand).unwrap(),
+            ["SYS.bin", "NEW.lav"]
+        );
+        assert_eq!(&nand[app..app + 10], b"\x07\0SYS.bin\0");
+        assert_eq!(&nand[data..data + payload.len()], &payload);
+        validate_page(&nand[lava..lava + PAGE_SIZE]).unwrap();
+        validate_page(&nand[data..data + PAGE_SIZE]).unwrap();
     }
 
     #[test]
