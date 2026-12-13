@@ -1,5 +1,5 @@
 # Software Information
-display_name = "Wenquxing (WQXEmu)"
+display_name = "Wenquxing - Electronic Dictionary (WQXEmu)"
 authors = "Aloys"
 supported_extensions = "bin|bas"
 corename = "wqxemu"
