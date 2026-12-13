@@ -74,10 +74,13 @@ The device shell is drawn by the shared code skin.
 
 ## Command-Line Options
 
+To install a native application before starting the emulator, see
+[Flash Import](Flash-Import.md).
+
 ### Usage
 
 ```bash
-wqx-emu [OPTIONS]
+wqx-emu [OPTIONS] [APP]
 ```
 
 ### Model and Firmware
@@ -86,6 +89,14 @@ wqx-emu [OPTIONS]
   - One of `nc1020`, `pc1000`, `cc800`, `nc2000`, `nc3000`
   - Selects `<system-dir>/wqxemu/<MODEL>/`
 - `--system-dir <DIR>` — Root that contains the `wqxemu/` folder (default: `system`)
+
+### Application Import
+
+- `APP` installs a compatible BIN, NC1020 tokenized BAS, or NC3000 LAV before booting.
+- `--name <NAME>` sets the device filename.
+- `--list-apps` lists the applications stored in the selected device session.
+- `--replace <NAME>` replaces the exact installed filename. NC2000 and NC3000 require this option.
+- `--state-file <PATH>` keeps installed applications and other device data across launches.
 
 ### Display Options
 

@@ -83,6 +83,22 @@ impl Emulator {
         self.machine.save_nor(Path::new(path))
     }
 
+    pub fn installed_applications(&self) -> Result<Vec<String>> {
+        self.machine.installed_applications()
+    }
+
+    /// Install into writable Flash and reboot so the firmware reloads its application list.
+    pub fn install_application(
+        &mut self,
+        name: &str,
+        payload: &[u8],
+        replace: Option<&str>,
+    ) -> Result<()> {
+        self.machine.install_application(name, payload, replace)?;
+        self.reset();
+        Ok(())
+    }
+
     /// Set a key state.
     pub fn set_key(&mut self, key_id: u8, pressed: bool) {
         self.machine.set_key(key_id, pressed);
