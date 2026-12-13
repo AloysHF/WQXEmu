@@ -187,9 +187,11 @@ impl Input {
     }
 
     /// Get the keypad status for register 0x0B
-    /// Bit 0: 1 if no key in row 7 is pressed, 0 if any key is pressed
+    /// Bit 0: 1 if the power key is not pressed, 0 otherwise. The power
+    /// key is the only combination that shorts the whole row 7 to 0xFE;
+    /// any other row-7 key (Left/Right/PageUp) must leave bit 0 set.
     pub fn keypad_status(&self) -> u8 {
-        if self.matrix[7] & 0xFE != 0 {
+        if self.matrix[7] == 0xFE {
             0x00
         } else {
             0x01
@@ -200,5 +202,35 @@ impl Input {
 impl Default for Input {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_power_key_pattern_reports_power_pressed() {
+        let mut input = Input::new();
+        for key in [
+            key_ids::UP,
+            key_ids::DOWN,
+            key_ids::LEFT,
+            key_ids::RIGHT,
+            key_ids::PAGE_UP,
+        ] {
+            input.set_key(key, true);
+            assert_eq!(
+                input.keypad_status() & 0x01,
+                0x01,
+                "key {key:#04X} must not look like the power key"
+            );
+            input.set_key(key, false);
+        }
+
+        input.set_key(key_ids::POWER, true);
+        assert_eq!(input.keypad_status() & 0x01, 0x00);
+        input.set_key(key_ids::POWER, false);
+        assert_eq!(input.keypad_status() & 0x01, 0x01);
     }
 }
