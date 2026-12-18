@@ -34,6 +34,7 @@ pub mod machine;
 pub mod machines;
 pub mod memory;
 pub mod save;
+pub mod temp;
 pub mod timer;
 
 // Re-export main types for convenience

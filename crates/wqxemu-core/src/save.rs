@@ -67,7 +67,7 @@ pub fn write_persistent_state_file(path: &Path, state: &[u8]) -> Result<()> {
         .unwrap_or_else(|| Path::new("."));
     std::fs::create_dir_all(parent)
         .with_context(|| format!("Failed to create state directory: {}", parent.display()))?;
-    let mut temporary = tempfile::NamedTempFile::new_in(parent).with_context(|| {
+    let mut temporary = crate::temp::NamedTempFile::new_in(parent).with_context(|| {
         format!(
             "Failed to create temporary state file for {}",
             path.display()

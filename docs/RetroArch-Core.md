@@ -43,6 +43,8 @@ Rename to `wqxemu_libretro.<ext>` before placing in RetroArch's `cores/` directo
 - webOS
 - Nintendo Switch 1 (libnx) and Switch 2 (libounce), see
   [Switch Libretro Core](Switch-Libretro-Core.md)
+- PlayStation Vita, see
+  [PS Vita Libretro Core](PSV-Libretro-Core.md)
 
 ## Starting a Machine
 
