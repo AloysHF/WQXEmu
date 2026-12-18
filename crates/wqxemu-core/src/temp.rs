@@ -1,6 +1,8 @@
 //! Temporary files for atomic state saves.
 //!
-//! Everywhere but the PS Vita the real `tempfile` crate is used. The Vita
+//! Where `tempfile` is a dependency the real crate is used; the cfg on
+//! that dependency (Cargo.toml) and the re-export below must agree, or
+//! the browser build - which has no `tempfile` - fails to resolve it. The Vita
 //! build cannot take it: `tempfile` >= 3.4 depends on `rustix`, whose libc
 //! bindings call `dirfd` unconditionally, and the `libc` crate never declared
 //! `dirfd` for newlib targets, so `rustix` does not compile for
@@ -8,7 +10,10 @@
 //! the dependency for that one target keeps every other platform on the
 //! battle-tested crate and confines the substitute to `cfg(target_os = "vita")`.
 
-#[cfg(not(target_os = "vita"))]
+// The cfg must match the dependency's in Cargo.toml: tempfile is also
+// absent on Emscripten, where save.rs's writer is compiled out, so the
+// browser build resolves no name here at all.
+#[cfg(all(not(target_os = "vita"), not(target_os = "emscripten")))]
 pub use tempfile::NamedTempFile;
 
 #[cfg(target_os = "vita")]
