@@ -759,6 +759,16 @@ jobs:
         with:
           path: artifacts
 
+      - name: Flatten artifacts
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          find artifacts -type f \( \
+            -name '*.tar.gz' -o \
+            -name '*.zip' \
+          \) -exec cp {} release-assets/ \;
+          ls -la release-assets
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
@@ -817,6 +827,6 @@ jobs:
             - `wqxemu-emulatorjs.zip` contains the WebAssembly core bundles and
               metadata for [EmulatorJS](https://emulatorjs.org). See
               `docs/EmulatorJS-Core.md` for installation and firmware layout.
-          files: artifacts/**/*
+          files: release-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
