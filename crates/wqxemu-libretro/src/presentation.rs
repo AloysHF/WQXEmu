@@ -17,25 +17,25 @@ const POINTER_Y: u32 = 1;
 const POINTER_PRESSED: u32 = 2;
 const MAX_TOUCH_POINTS: u32 = 16;
 
-pub(super) const DISPLAY_OPTION: RetroVariable = RetroVariable {
-    key: c"wqxemu_display".as_ptr(),
-    value: c"Display Mode; device|lcd".as_ptr(),
+pub(super) const DEVICE_SHELL_OPTION: RetroVariable = RetroVariable {
+    key: c"wqxemu_device_shell".as_ptr(),
+    value: c"Device Shell (Full Keyboard); enabled|disabled".as_ptr(),
 };
-pub(super) const DISPLAY_TOGGLE: RetroInputDescriptor =
-    joypad_descriptor(RetroPadButton::L3, c"Toggle Device / LCD");
+pub(super) const DEVICE_SHELL_TOGGLE: RetroInputDescriptor =
+    joypad_descriptor(RetroPadButton::L3, c"Toggle Device Shell / LCD");
 
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
-pub(super) enum DisplayMode {
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) enum ShellMode {
     #[default]
-    Device,
-    Lcd,
+    Full,
+    LcdOnly,
 }
 
-impl DisplayMode {
+impl ShellMode {
     fn size(self) -> (usize, usize) {
         match self {
-            Self::Device => DEFAULT_DEVICE_SIZE,
-            Self::Lcd => (LCD_WIDTH, LCD_HEIGHT),
+            Self::Full => DEFAULT_DEVICE_SIZE,
+            Self::LcdOnly => (LCD_WIDTH, LCD_HEIGHT),
         }
     }
 
@@ -46,34 +46,41 @@ impl DisplayMode {
 
     fn toggled(self) -> Self {
         match self {
-            Self::Device => Self::Lcd,
-            Self::Lcd => Self::Device,
+            Self::Full => Self::LcdOnly,
+            Self::LcdOnly => Self::Full,
         }
     }
 }
 
-unsafe fn selected_mode() -> DisplayMode {
+fn shell_mode_for(value: Option<&CStr>) -> ShellMode {
+    match value {
+        Some(value) if value == c"disabled" => ShellMode::LcdOnly,
+        _ => ShellMode::Full,
+    }
+}
+
+unsafe fn selected_shell_mode() -> ShellMode {
     let mut variable = RetroVariable {
         value: ptr::null(),
-        ..DISPLAY_OPTION
+        ..DEVICE_SHELL_OPTION
     };
-    if environment(
+    let value = if environment(
         RETRO_ENVIRONMENT_GET_VARIABLE,
         (&mut variable as *mut RetroVariable).cast(),
     ) && !variable.value.is_null()
-        && CStr::from_ptr(variable.value) == c"lcd"
     {
-        DisplayMode::Lcd
+        Some(CStr::from_ptr(variable.value))
     } else {
-        DisplayMode::Device
-    }
+        None
+    };
+    shell_mode_for(value)
 }
 
 pub(super) struct Presentation {
     skin: DeviceSkin,
     frame: Vec<u32>,
-    mode: DisplayMode,
-    configured_mode: DisplayMode,
+    shell_mode: ShellMode,
+    configured_shell_mode: ShellMode,
     toggle_down: bool,
     reset_down: bool,
     wait_for_release: bool,
@@ -81,19 +88,19 @@ pub(super) struct Presentation {
 
 impl Presentation {
     pub(super) unsafe fn new(model: MachineModel) -> anyhow::Result<Self> {
-        let mode = selected_mode();
+        let shell_mode = selected_shell_mode();
         Ok(Self::with_skin(
             DeviceSkin::code(model, DEFAULT_DEVICE_SCALE)?,
-            mode,
+            shell_mode,
         ))
     }
 
-    fn with_skin(skin: DeviceSkin, mode: DisplayMode) -> Self {
+    fn with_skin(skin: DeviceSkin, shell_mode: ShellMode) -> Self {
         Self {
             skin,
             frame: Vec::new(),
-            mode,
-            configured_mode: mode,
+            shell_mode,
+            configured_shell_mode: shell_mode,
             toggle_down: false,
             reset_down: false,
             wait_for_release: false,
@@ -101,7 +108,7 @@ impl Presentation {
     }
 
     pub(super) fn geometry(&self) -> RetroGameGeometry {
-        self.mode.geometry()
+        self.shell_mode.geometry()
     }
 
     pub(super) unsafe fn poll(
@@ -111,9 +118,9 @@ impl Presentation {
     ) -> bool {
         let toggle_down = get_state
             .is_some_and(|read| read(0, RETRO_DEVICE_JOYPAD, 0, RetroPadButton::L3 as u32) != 0);
-        let mut next_mode = self.mode;
+        let mut next_mode = self.shell_mode;
         if toggle_down && !self.toggle_down {
-            next_mode = self.mode.toggled();
+            next_mode = self.shell_mode.toggled();
         }
         self.toggle_down = toggle_down;
 
@@ -123,20 +130,20 @@ impl Presentation {
             (&mut updated as *mut bool).cast(),
         ) && updated
         {
-            let configured = selected_mode();
-            if configured != self.configured_mode {
-                self.configured_mode = configured;
+            let configured = selected_shell_mode();
+            if configured != self.configured_shell_mode {
+                self.configured_shell_mode = configured;
                 next_mode = configured;
             }
         }
 
-        if next_mode != self.mode {
+        if next_mode != self.shell_mode {
             let mut geometry = next_mode.geometry();
             if environment(
                 RETRO_ENVIRONMENT_SET_GEOMETRY,
                 (&mut geometry as *mut RetroGameGeometry).cast::<c_void>(),
             ) {
-                self.mode = next_mode;
+                self.shell_mode = next_mode;
                 self.wait_for_release = true;
             }
         }
@@ -156,7 +163,7 @@ impl Presentation {
         }
 
         let mut reset = false;
-        if self.mode == DisplayMode::Device && !self.wait_for_release {
+        if self.shell_mode == ShellMode::Full && !self.wait_for_release {
             let keys = (0..MAX_TOUCH_POINTS)
                 .take_while(|&index| read(index, POINTER_PRESSED) != 0)
                 .filter_map(|index| {
@@ -183,10 +190,10 @@ impl Presentation {
     }
 
     pub(super) fn render(&mut self, lcd: &[u32], pressed: &[bool; 64]) -> (&[u32], usize, usize) {
-        let (width, height) = self.mode.size();
-        match self.mode {
-            DisplayMode::Device => self.skin.render_into(lcd, pressed, &mut self.frame),
-            DisplayMode::Lcd => {
+        let (width, height) = self.shell_mode.size();
+        match self.shell_mode {
+            ShellMode::Full => self.skin.render_into(lcd, pressed, &mut self.frame),
+            ShellMode::LcdOnly => {
                 // RetroArch can reuse the last frame after the video callback returns.
                 self.frame.clear();
                 self.frame.extend_from_slice(lcd);
@@ -230,7 +237,7 @@ mod tests {
     fn pointer_keys_merge_with_other_inputs_and_release_across_mode_changes() {
         let model = MachineModel::Nc1020;
         let skin = DeviceSkin::code(model, DEFAULT_DEVICE_SCALE).unwrap();
-        let mut presentation = Presentation::with_skin(skin, DisplayMode::Device);
+        let mut presentation = Presentation::with_skin(skin, ShellMode::Full);
         let mut input = FrontendInputState::default();
 
         // The NC1020's physical F10/F11 buttons are outside its grid.
@@ -242,7 +249,7 @@ mod tests {
         assert!(input.pressed()[key_ids::F10 as usize]);
         assert!(input.pressed()[key_ids::F11 as usize]);
 
-        presentation.mode = DisplayMode::Lcd;
+        presentation.shell_mode = ShellMode::LcdOnly;
         presentation.wait_for_release = true;
         presentation.update_pointer(&mut input, read_touch(&[f11]));
         input.sync(model, |key, down| {
@@ -251,7 +258,7 @@ mod tests {
         assert!(input.pressed()[key_ids::F10 as usize]);
         assert!(!input.pressed()[key_ids::F11 as usize]);
 
-        presentation.mode = DisplayMode::Device;
+        presentation.shell_mode = ShellMode::Full;
         presentation.update_pointer(&mut input, read_touch(&[f11]));
         input.sync(model, |_, _| panic!("A held touch must not cross modes"));
         presentation.update_pointer(&mut input, read_touch(&[]));
@@ -263,12 +270,20 @@ mod tests {
     }
 
     #[test]
+    fn device_shell_option_defaults_to_full_and_only_accepts_disabled_as_lcd_only() {
+        assert_eq!(shell_mode_for(None), ShellMode::Full);
+        assert_eq!(shell_mode_for(Some(c"enabled")), ShellMode::Full);
+        assert_eq!(shell_mode_for(Some(c"disabled")), ShellMode::LcdOnly);
+        assert_eq!(shell_mode_for(Some(c"other")), ShellMode::Full);
+    }
+
+    #[test]
     fn device_and_lcd_frames_match_the_reported_geometry() {
         let skin = DeviceSkin::code(MachineModel::Nc1020, DEFAULT_DEVICE_SCALE).unwrap();
-        let mut presentation = Presentation::with_skin(skin, DisplayMode::Device);
+        let mut presentation = Presentation::with_skin(skin, ShellMode::Full);
         let lcd = [0x00FF_FFFF; LCD_WIDTH * LCD_HEIGHT];
-        for mode in [DisplayMode::Device, DisplayMode::Lcd] {
-            presentation.mode = mode;
+        for mode in [ShellMode::Full, ShellMode::LcdOnly] {
+            presentation.shell_mode = mode;
             let geometry = presentation.geometry();
             let (pixels, width, height) = presentation.render(&lcd, &[false; 64]);
             assert_eq!(
@@ -277,7 +292,7 @@ mod tests {
             );
             assert_eq!(pixels.len(), width * height);
             assert!(geometry.max_width as usize >= width && geometry.max_height as usize >= height);
-            if mode == DisplayMode::Lcd {
+            if mode == ShellMode::LcdOnly {
                 assert_eq!(pixels, &lcd);
                 assert_eq!(presentation.frame.len(), lcd.len());
             }

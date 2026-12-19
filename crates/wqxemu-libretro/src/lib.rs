@@ -48,7 +48,7 @@ use wqxemu_core::{
 mod presentation;
 
 #[cfg(not(target_os = "emscripten"))]
-use presentation::{DisplayMode, Presentation};
+use presentation::{Presentation, ShellMode};
 
 // ============================================================
 // libretro constants
@@ -814,7 +814,7 @@ pub extern "C" fn retro_get_system_av_info(info: *mut RetroSystemAvInfo) {
             #[cfg(not(target_os = "emscripten"))]
             geometry: PRESENTATION
                 .as_ref()
-                .map_or_else(|| DisplayMode::default().geometry(), Presentation::geometry),
+                .map_or_else(|| ShellMode::default().geometry(), Presentation::geometry),
             #[cfg(target_os = "emscripten")]
             geometry: RetroGameGeometry::new(LCD_WIDTH, LCD_HEIGHT, (LCD_WIDTH, LCD_HEIGHT)),
             timing: RetroSystemTiming {
@@ -1267,7 +1267,7 @@ fn input_descriptors() -> [RetroInputDescriptor; INPUT_DESCRIPTOR_COUNT] {
         joypad_descriptor(RetroPadButton::L, c"Page Up"),
         joypad_descriptor(RetroPadButton::R, c"Page Down"),
         #[cfg(not(target_os = "emscripten"))]
-        presentation::DISPLAY_TOGGLE,
+        presentation::DEVICE_SHELL_TOGGLE,
         RetroInputDescriptor {
             port: 0,
             device: 0,
@@ -1296,7 +1296,7 @@ fn set_core_variables() {
             value: c"Machine Model (Restart); nc1020|pc1000|cc800|nc2000|nc3000".as_ptr(),
         },
         #[cfg(not(target_os = "emscripten"))]
-        presentation::DISPLAY_OPTION,
+        presentation::DEVICE_SHELL_OPTION,
         RetroVariable {
             key: ptr::null(),
             value: ptr::null(),
