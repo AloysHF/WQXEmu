@@ -129,16 +129,15 @@
   ],
   "input": {
     "preset": "dpad-abcd-select",
-    "self_drawn_controls_option": "wqxemu_display",
-    "self_drawn_controls_value": "device",
-    "self_drawn_controls_default": "device"
+    "self_drawn_controls_option": "wqxemu_device_shell",
+    "self_drawn_controls_default": "enabled"
   },
   "video": {
     "orientation": "landscape",
     "pixel_format": "xrgb8888"
   },
   "notes": {
-    "en": "Boots the original firmware of Wenquxing NC1020, PC1000, CC800, NC2000 and NC3000 electronic dictionaries. Firmware is user-supplied: put the dumps of the chosen model under the system directory as wqxemu/<model>/ using the exact case-sensitive file names, then pick the model before starting. There is no game content; the core boots from firmware alone. The display defaults to the full device shell, which supplies its own on-screen keys; press L3 to toggle the bare LCD, which uses the frontend gamepad. Input uses the libretro keyboard interface, with the directional keys also mapped to the RetroPad.",
-    "zh": "运行文曲星 NC1020、PC1000、CC800、NC2000、NC3000 电子词典的原机固件。固件需用户自备：把所选机型的转储按区分大小写的固定文件名放到系统目录 wqxemu/<model>/ 下，启动前选择机型。本机没有游戏内容，核心仅凭固件启动。画面默认显示整机外壳并自带屏幕按键，按 L3 可切换为纯 LCD，此时使用前端手柄按键。输入使用 libretro 键盘接口，方向键同时映射到 RetroPad。"
+    "en": "Boots the original firmware of Wenquxing NC1020, PC1000, CC800, NC2000 and NC3000 electronic dictionaries. Firmware is user-supplied: put the dumps of the chosen model under the system directory as wqxemu/<model>/ using the exact case-sensitive file names, then pick the model before starting. There is no game content; the core boots from firmware alone. The wqxemu_device_shell option defaults to enabled and shows the full device shell with its own on-screen keys; set it to disabled (or press L3) to show the bare LCD and use the frontend gamepad. Input uses the libretro keyboard interface, with the directional keys also mapped to the RetroPad.",
+    "zh": "运行文曲星 NC1020、PC1000、CC800、NC2000、NC3000 电子词典的原机固件。固件需用户自备：把所选机型的转储按区分大小写的固定文件名放到系统目录 wqxemu/<model>/ 下，启动前选择机型。本机没有游戏内容，核心仅凭固件启动。wqxemu_device_shell 选项默认为 enabled，显示完整整机外壳并自带屏幕按键；设为 disabled（或按 L3）可切换为纯 LCD 并使用前端手柄。输入使用 libretro 键盘接口，方向键同时映射到 RetroPad。"
   }
 }

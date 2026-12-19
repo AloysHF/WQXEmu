@@ -116,17 +116,17 @@ import options in the [Application Import](Flash-Import.md) guide.
 
 ## Virtual Keypad
 
-The default `device` display shows the same code-drawn device and live LCD as
-the standalone app. Click or tap the keys to use the whole keypad, including
-letters, number keys, and model-specific hotkeys. Keys highlight while held.
-You can use the keypad alongside the physical keyboard and RetroPad.
+The default `enabled` device shell shows the same code-drawn device and live
+LCD as the standalone app. Click or tap the keys to use the whole keypad,
+including letters, number keys, and model-specific hotkeys. Keys highlight
+while held. You can use the keypad alongside the physical keyboard and RetroPad.
 
 On a phone, use portrait orientation for larger keys. If the RetroArch gamepad
 overlay covers the device, turn it off under **Quick Menu → On-Screen Overlay**.
 
-Select `lcd` in **Quick Menu → Core Options → Display Mode** for the 160×80
-LCD view with physical keyboard and RetroPad input. **L3** switches views for
-the current session.
+Set **Quick Menu → Core Options → Device Shell (Full Keyboard)** to `disabled`
+for the 160×80 LCD view with physical keyboard and RetroPad input. **L3**
+switches views for the current session.
 
 ## Physical Keyboard
 
@@ -161,7 +161,7 @@ The standalone app uses the same default bindings by button position.
 | R1 | Page Down | Next page |
 | L2 | — | — |
 | R2 | — | — |
-| L3 | — | Toggle device and LCD views |
+| L3 | — | Toggle device shell and LCD views |
 | Select | F11 | Model-specific hotkey |
 | Start | F10 | Model-specific hotkey |
 
@@ -170,9 +170,10 @@ The standalone app uses the same default bindings by button position.
 **Machine Model** selects NC1020, PC1000, CC800, NC2000, or NC3000. NC1020 is the
 default, and a running machine must be restarted after this option changes.
 
-**Display Mode** switches between the complete device (`device`, default)
-and the LCD (`lcd`) while the machine is running. Audio volume, input bindings,
-scaling, and logging use RetroArch's frontend settings.
+**Device Shell (Full Keyboard)** switches between the complete device shell
+(`enabled`, default) and the bare LCD (`disabled`) while the machine is
+running. Audio volume, input bindings, scaling, and logging use RetroArch's
+frontend settings.
 
 ## Persistent Device State
 

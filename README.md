@@ -91,9 +91,9 @@ Use **Load Content** with a compatible native BIN or NC1020 BAS to install
 it in a separate device session. Place the required firmware in the system
 directory.
 
-Click or tap the device keys in the default `device` display mode. Use **Quick
-Menu → Core Options → Display Mode** or press **L3** to switch to the LCD-only
-view.
+Click or tap the device keys in the default full device shell. Use **Quick
+Menu → Core Options → Device Shell (Full Keyboard)** (set it to `disabled`) or
+press **L3** to switch to the LCD-only view.
 
 See the [RetroArch Core](docs/RetroArch-Core.md) guide for installation, supported platforms, RetroPad mapping, and features.
 
