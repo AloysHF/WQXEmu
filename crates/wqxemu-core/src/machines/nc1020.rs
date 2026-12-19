@@ -31,6 +31,8 @@ pub struct Nc1020Machine {
     #[serde(skip)]
     rom: Vec<u8>,
     nor: Vec<u8>,
+    #[serde(skip)]
+    synthetic_wake_frames: u8,
 }
 
 impl Nc1020Machine {
@@ -45,6 +47,7 @@ impl Nc1020Machine {
             flash: Flash::new(),
             rom: vec![0; ROM_SIZE],
             nor: vec![0; NOR_SIZE],
+            synthetic_wake_frames: 0,
         };
 
         if let Some(rom_path) = &files.rom {
@@ -137,6 +140,19 @@ impl Nc1020Machine {
         log::info!("NOR Flash saved: {}", path.display());
         Ok(())
     }
+
+    fn arm_standby_wake_if_needed(&mut self) {
+        // A firmware power-off loop leaves the clock/LCD control register
+        // in standby (bit 3 cleared). Older sessions could persist that
+        // loop with the input sleep flag cleared, so resume from the reset
+        // vector instead of restoring a permanently blank display.
+        let clock_ctrl = self.memory.io[0x05];
+        if clock_ctrl & 0x08 == 0 && clock_ctrl != 0 {
+            self.input.slept = true;
+            self.input.set_key(0x0F, true);
+            self.synthetic_wake_frames = 4;
+        }
+    }
 }
 
 impl Machine for Nc1020Machine {
@@ -154,6 +170,7 @@ impl Machine for Nc1020Machine {
 
         // Set up initial memory mapping
         self.memory.update_bbs_pages(&self.rom, &self.nor);
+        self.synthetic_wake_frames = 0;
 
         let reset_vec = self.peek_u16(RESET_VECTOR);
         log::info!("Emulator reset, PC=0x{:04X}", reset_vec);
@@ -238,6 +255,13 @@ impl Machine for Nc1020Machine {
             self.memory.io[0x01] |= 0x01;
             self.memory.io[0x02] |= 0x01;
             cpu.pc = self.peek_u16(RESET_VECTOR);
+        }
+
+        if self.synthetic_wake_frames > 0 {
+            self.synthetic_wake_frames -= 1;
+            if self.synthetic_wake_frames == 0 {
+                self.input.set_key(0x0F, false);
+            }
         }
     }
 
@@ -331,9 +355,11 @@ impl Machine for Nc1020Machine {
         self.audio = state.audio.clone();
         self.flash = state.flash.clone();
         self.lcd.lcd_addr = state.lcd_addr;
+        self.synthetic_wake_frames = 0;
 
         // Rebuild memory mapping
         self.memory.update_bbs_pages(&self.rom, &self.nor);
+        self.arm_standby_wake_if_needed();
     }
 
     fn save_persistent_state(&self) -> Result<Vec<u8>> {
@@ -344,8 +370,13 @@ impl Machine for Nc1020Machine {
         let mut restored: Self =
             bincode::deserialize(data).context("Failed to deserialize NC1020 persistent state")?;
         restored.rom = std::mem::take(&mut self.rom);
+        restored.arm_standby_wake_if_needed();
         *self = restored;
         Ok(())
+    }
+
+    fn rearm_standby_wake_if_needed(&mut self) {
+        self.arm_standby_wake_if_needed();
     }
 
     fn persistent_state_identity(&self) -> u64 {
@@ -531,6 +562,112 @@ impl<'a> CpuBus for Nc1020Bus<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn clock_control_shutdown_enters_standby_and_hotkey_wakes() {
+        let mut machine = Nc1020Machine::new(&RomFiles::new(None, None, None, None)).unwrap();
+        {
+            let mut bus = Nc1020Bus {
+                memory: &mut machine.memory,
+                input: &mut machine.input,
+                timer: &mut machine.timer,
+                audio: &mut machine.audio,
+                lcd: &mut machine.lcd,
+                flash: &mut machine.flash,
+                rom: &machine.rom,
+                nor: &mut machine.nor,
+            };
+            bus.write(0x05, 0x7B);
+            bus.write(0x05, 0x1B);
+            assert!(!bus.input.slept);
+            bus.write(0x05, 0x60);
+            assert!(bus.input.slept);
+            bus.write(0x05, 0xE0);
+            assert!(bus.input.slept);
+        }
+
+        machine.input.set_key(0x0F, true);
+        assert!(!machine.input.slept);
+        assert!(machine.input.should_wake_up);
+    }
+
+    #[test]
+    fn restoring_a_standby_session_schedules_a_wake() {
+        let mut saved = Nc1020Machine::new(&RomFiles::new(None, None, None, None)).unwrap();
+        saved.memory.io[0x05] = 0xE0;
+        saved.input.slept = false;
+        let bytes = saved.save_persistent_state().unwrap();
+
+        let mut restored = Nc1020Machine::new(&RomFiles::new(None, None, None, None)).unwrap();
+        restored.load_persistent_state(&bytes).unwrap();
+        assert!(!restored.is_sleeping());
+        assert!(restored.input.should_wake_up);
+        assert!(restored.input.wake_up_pending);
+        assert_eq!(restored.input.wake_up_key, 0);
+        assert_ne!(restored.input.matrix[7] & 0xFE, 0);
+        let mut cpu = Cpu::new();
+        for _ in 0..3 {
+            restored.end_of_frame(&mut cpu);
+        }
+        assert_ne!(restored.input.matrix[7] & 0xFE, 0);
+        restored.end_of_frame(&mut cpu);
+        assert_eq!(restored.input.matrix[7] & 0xFE, 0);
+    }
+
+    #[test]
+    fn rearming_after_frontend_releases_keys_keeps_standby_wake() {
+        let mut saved = Nc1020Machine::new(&RomFiles::new(None, None, None, None)).unwrap();
+        saved.memory.io[0x05] = 0xE0;
+        let bytes = saved.save_persistent_state().unwrap();
+
+        let mut restored = Nc1020Machine::new(&RomFiles::new(None, None, None, None)).unwrap();
+        restored.load_persistent_state(&bytes).unwrap();
+        for key_id in 0..64u8 {
+            restored.set_key(key_id, false);
+        }
+        assert_eq!(restored.input.matrix[7] & 0xFE, 0);
+        restored.rearm_standby_wake_if_needed();
+        assert!(restored.input.should_wake_up);
+        assert_ne!(restored.input.matrix[7] & 0xFE, 0);
+    }
+
+    #[test]
+    fn restoring_a_standby_save_state_schedules_a_wake() {
+        let mut saved = Nc1020Machine::new(&RomFiles::new(None, None, None, None)).unwrap();
+        saved.memory.io[0x05] = 0xE0;
+        saved.input.slept = false;
+        let cpu = Cpu::new();
+        let state = saved.save_state(&cpu);
+
+        let mut restored = Nc1020Machine::new(&RomFiles::new(None, None, None, None)).unwrap();
+        let mut run_cpu = Cpu::new();
+        restored.load_state(&mut run_cpu, &state);
+        assert!(restored.input.should_wake_up);
+        assert!(restored.input.wake_up_pending);
+        assert_eq!(restored.input.wake_up_key, 0);
+        assert_ne!(restored.input.matrix[7] & 0xFE, 0);
+        for _ in 0..3 {
+            restored.end_of_frame(&mut run_cpu);
+        }
+        assert_ne!(restored.input.matrix[7] & 0xFE, 0);
+        restored.end_of_frame(&mut run_cpu);
+        assert_eq!(restored.input.matrix[7] & 0xFE, 0);
+    }
+
+    #[test]
+    fn restoring_an_active_save_state_does_not_schedule_a_wake() {
+        let mut saved = Nc1020Machine::new(&RomFiles::new(None, None, None, None)).unwrap();
+        saved.memory.io[0x05] = 0x1B;
+        let cpu = Cpu::new();
+        let state = saved.save_state(&cpu);
+
+        let mut restored = Nc1020Machine::new(&RomFiles::new(None, None, None, None)).unwrap();
+        let mut run_cpu = Cpu::new();
+        restored.load_state(&mut run_cpu, &state);
+        assert!(!restored.input.should_wake_up);
+        assert!(!restored.input.wake_up_pending);
+        assert_eq!(restored.input.matrix[7] & 0xFE, 0);
+    }
 
     #[test]
     fn nor_programming_unlocks_through_the_upper_half_of_the_bank() {

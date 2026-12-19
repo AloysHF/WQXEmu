@@ -192,6 +192,11 @@ impl Emulator {
         Ok(())
     }
 
+    /// Re-apply a standby wake press cleared by frontend input reset.
+    pub fn rearm_standby_wake_if_needed(&mut self) {
+        self.machine.rearm_standby_wake_if_needed();
+    }
+
     /// Serialize a complete cross-process session.
     pub fn save_persistent_state(&self) -> Result<Vec<u8>> {
         let state = PersistentState {
