@@ -375,6 +375,10 @@ impl Machine for Nc1020Machine {
         Ok(())
     }
 
+    fn rearm_standby_wake_if_needed(&mut self) {
+        self.arm_standby_wake_if_needed();
+    }
+
     fn persistent_state_identity(&self) -> u64 {
         crate::save::persistent_identity(&self.rom)
     }
@@ -608,6 +612,23 @@ mod tests {
         assert_ne!(restored.input.matrix[7] & 0xFE, 0);
         restored.end_of_frame(&mut cpu);
         assert_eq!(restored.input.matrix[7] & 0xFE, 0);
+    }
+
+    #[test]
+    fn rearming_after_frontend_releases_keys_keeps_standby_wake() {
+        let mut saved = Nc1020Machine::new(&RomFiles::new(None, None, None, None)).unwrap();
+        saved.memory.io[0x05] = 0xE0;
+        let bytes = saved.save_persistent_state().unwrap();
+
+        let mut restored = Nc1020Machine::new(&RomFiles::new(None, None, None, None)).unwrap();
+        restored.load_persistent_state(&bytes).unwrap();
+        for key_id in 0..64u8 {
+            restored.set_key(key_id, false);
+        }
+        assert_eq!(restored.input.matrix[7] & 0xFE, 0);
+        restored.rearm_standby_wake_if_needed();
+        assert!(restored.input.should_wake_up);
+        assert_ne!(restored.input.matrix[7] & 0xFE, 0);
     }
 
     #[test]

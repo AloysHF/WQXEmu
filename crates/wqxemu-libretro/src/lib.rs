@@ -977,6 +977,7 @@ pub extern "C" fn retro_load_game(info: *const RetroGameInfo) -> bool {
         let _ = firmware_fingerprint;
         let mut frontend_input = FrontendInputState::default();
         frontend_input.release_all(|key_id, down| emu.set_key(key_id, down));
+        emu.rearm_standby_wake_if_needed();
         PERSISTENT_STATE_PATH = persistent_path;
         EMULATOR = Some(emu);
         FRONTEND_INPUT = Some(frontend_input);
@@ -1178,6 +1179,7 @@ pub extern "C" fn retro_unserialize(data: *const c_void, size: usize) -> bool {
         if let Some(input) = FRONTEND_INPUT.as_mut() {
             input.release_all(|key_id, down| emu.set_key(key_id, down));
         }
+        emu.rearm_standby_wake_if_needed();
 
         true
     })

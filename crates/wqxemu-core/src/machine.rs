@@ -384,6 +384,13 @@ pub trait Machine: Send {
     /// Restore model-specific state from a persistent session.
     fn load_persistent_state(&mut self, data: &[u8]) -> Result<()>;
 
+    /// Re-apply a pending standby wake after a frontend releases all keys.
+    ///
+    /// Frontends clear the key matrix after loading a session or save state
+    /// to avoid stuck keys; a standby wake key must be pressed again so the
+    /// firmware sees the wake press during boot.
+    fn rearm_standby_wake_if_needed(&mut self) {}
+
     /// Identify immutable firmware that is intentionally omitted from sessions.
     fn persistent_state_identity(&self) -> u64 {
         0

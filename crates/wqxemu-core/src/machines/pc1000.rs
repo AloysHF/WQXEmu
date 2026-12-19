@@ -1098,6 +1098,10 @@ impl Machine for Pc1000Machine {
         Ok(())
     }
 
+    fn rearm_standby_wake_if_needed(&mut self) {
+        self.arm_standby_wake_if_needed();
+    }
+
     fn persistent_state_identity(&self) -> u64 {
         crate::save::persistent_identity(&self.rom)
     }
@@ -1179,6 +1183,26 @@ mod tests {
         assert_ne!(restored.key_posi[7] & 0x01, 0);
         restored.end_of_frame(&mut cpu);
         assert_eq!(restored.key_posi[7] & 0x01, 0);
+    }
+
+    #[test]
+    fn rearming_after_frontend_releases_keys_keeps_standby_wake() {
+        let mut saved = empty_machine();
+        saved.io_write(io_reg::CLOCK_CTRL as u8, 0xD8);
+        saved.io_write(io_reg::CLOCK_CTRL as u8, 0xF0);
+        let cpu = Cpu::new();
+        let state = saved.save_state(&cpu);
+
+        let mut restored = empty_machine();
+        let mut run_cpu = Cpu::new();
+        restored.load_state(&mut run_cpu, &state);
+        for key_id in 0..64u8 {
+            restored.set_key(key_id, false);
+        }
+        assert_eq!(restored.key_posi[7] & 0x01, 0);
+        restored.rearm_standby_wake_if_needed();
+        assert!(restored.do_warm_reset);
+        assert_ne!(restored.key_posi[7] & 0x01, 0);
     }
 
     #[test]
