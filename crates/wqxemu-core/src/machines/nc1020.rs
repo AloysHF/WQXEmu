@@ -140,6 +140,19 @@ impl Nc1020Machine {
         log::info!("NOR Flash saved: {}", path.display());
         Ok(())
     }
+
+    fn arm_standby_wake_if_needed(&mut self) {
+        // A firmware power-off loop leaves the clock/LCD control register
+        // in standby (bit 3 cleared). Older sessions could persist that
+        // loop with the input sleep flag cleared, so resume from the reset
+        // vector instead of restoring a permanently blank display.
+        let clock_ctrl = self.memory.io[0x05];
+        if clock_ctrl & 0x08 == 0 && clock_ctrl != 0 {
+            self.input.slept = true;
+            self.input.set_key(0x0F, true);
+            self.synthetic_wake_frames = 4;
+        }
+    }
 }
 
 impl Machine for Nc1020Machine {
@@ -346,6 +359,7 @@ impl Machine for Nc1020Machine {
 
         // Rebuild memory mapping
         self.memory.update_bbs_pages(&self.rom, &self.nor);
+        self.arm_standby_wake_if_needed();
     }
 
     fn save_persistent_state(&self) -> Result<Vec<u8>> {
@@ -356,16 +370,7 @@ impl Machine for Nc1020Machine {
         let mut restored: Self =
             bincode::deserialize(data).context("Failed to deserialize NC1020 persistent state")?;
         restored.rom = std::mem::take(&mut self.rom);
-        // A firmware power-off loop leaves the clock/LCD control register
-        // in standby (bit 3 cleared). Older sessions could persist that
-        // loop with the input sleep flag cleared, so resume from the reset
-        // vector instead of restoring a permanently blank display.
-        let clock_ctrl = restored.memory.io[0x05];
-        if clock_ctrl & 0x08 == 0 && clock_ctrl != 0 {
-            restored.input.slept = true;
-            restored.input.set_key(0x0F, true);
-            restored.synthetic_wake_frames = 4;
-        }
+        restored.arm_standby_wake_if_needed();
         *self = restored;
         Ok(())
     }
@@ -602,6 +607,44 @@ mod tests {
         }
         assert_ne!(restored.input.matrix[7] & 0xFE, 0);
         restored.end_of_frame(&mut cpu);
+        assert_eq!(restored.input.matrix[7] & 0xFE, 0);
+    }
+
+    #[test]
+    fn restoring_a_standby_save_state_schedules_a_wake() {
+        let mut saved = Nc1020Machine::new(&RomFiles::new(None, None, None, None)).unwrap();
+        saved.memory.io[0x05] = 0xE0;
+        saved.input.slept = false;
+        let cpu = Cpu::new();
+        let state = saved.save_state(&cpu);
+
+        let mut restored = Nc1020Machine::new(&RomFiles::new(None, None, None, None)).unwrap();
+        let mut run_cpu = Cpu::new();
+        restored.load_state(&mut run_cpu, &state);
+        assert!(restored.input.should_wake_up);
+        assert!(restored.input.wake_up_pending);
+        assert_eq!(restored.input.wake_up_key, 0);
+        assert_ne!(restored.input.matrix[7] & 0xFE, 0);
+        for _ in 0..3 {
+            restored.end_of_frame(&mut run_cpu);
+        }
+        assert_ne!(restored.input.matrix[7] & 0xFE, 0);
+        restored.end_of_frame(&mut run_cpu);
+        assert_eq!(restored.input.matrix[7] & 0xFE, 0);
+    }
+
+    #[test]
+    fn restoring_an_active_save_state_does_not_schedule_a_wake() {
+        let mut saved = Nc1020Machine::new(&RomFiles::new(None, None, None, None)).unwrap();
+        saved.memory.io[0x05] = 0x1B;
+        let cpu = Cpu::new();
+        let state = saved.save_state(&cpu);
+
+        let mut restored = Nc1020Machine::new(&RomFiles::new(None, None, None, None)).unwrap();
+        let mut run_cpu = Cpu::new();
+        restored.load_state(&mut run_cpu, &state);
+        assert!(!restored.input.should_wake_up);
+        assert!(!restored.input.wake_up_pending);
         assert_eq!(restored.input.matrix[7] & 0xFE, 0);
     }
 

@@ -880,6 +880,19 @@ impl Pc1000Machine {
         self.lcd.reset();
         self.update_map();
     }
+
+    fn arm_standby_wake_if_needed(&mut self) {
+        // Restoring a session or save state captured during the firmware's
+        // power-off loop leaves the clock/LCD control register in standby.
+        // Schedule the same ON-key wake that a real key press would trigger.
+        let clock_ctrl = self.io[io_reg::CLOCK_CTRL];
+        if clock_ctrl & 0x08 == 0 && clock_ctrl != 0 {
+            self.lcd_off = true;
+            self.do_warm_reset = true;
+            self.key_posi[7] |= 0x01;
+            self.synthetic_wake_frames = 4;
+        }
+    }
 }
 
 impl Machine for Pc1000Machine {
@@ -1069,6 +1082,7 @@ impl Machine for Pc1000Machine {
         self.do_warm_reset = false;
         self.synthetic_wake_frames = 0;
         self.update_map();
+        self.arm_standby_wake_if_needed();
     }
 
     fn save_persistent_state(&self) -> Result<Vec<u8>> {
@@ -1079,15 +1093,7 @@ impl Machine for Pc1000Machine {
         let mut restored: Self =
             bincode::deserialize(data).context("Failed to deserialize PC1000 persistent state")?;
         restored.rom = std::mem::take(&mut self.rom);
-        // Older sessions did not record the standby flag; derive it from
-        // the persisted clock control register and schedule a wake.
-        let clock_ctrl = restored.io[io_reg::CLOCK_CTRL];
-        if clock_ctrl & 0x08 == 0 && clock_ctrl != 0 {
-            restored.lcd_off = true;
-            restored.do_warm_reset = true;
-            restored.key_posi[7] |= 0x01;
-            restored.synthetic_wake_frames = 4;
-        }
+        restored.arm_standby_wake_if_needed();
         *self = restored;
         Ok(())
     }
@@ -1173,6 +1179,53 @@ mod tests {
         assert_ne!(restored.key_posi[7] & 0x01, 0);
         restored.end_of_frame(&mut cpu);
         assert_eq!(restored.key_posi[7] & 0x01, 0);
+    }
+
+    #[test]
+    fn restoring_a_standby_save_state_schedules_a_wake() {
+        let mut saved = empty_machine();
+        saved.io_write(io_reg::CLOCK_CTRL as u8, 0xD8);
+        saved.io_write(io_reg::CLOCK_CTRL as u8, 0xF0);
+        assert!(saved.is_sleeping());
+        let cpu = Cpu::new();
+        let state = saved.save_state(&cpu);
+
+        let mut restored = empty_machine();
+        let mut run_cpu = Cpu::new();
+        run_cpu.pc = 0xE861;
+        restored.load_state(&mut run_cpu, &state);
+        assert!(restored.is_sleeping());
+        assert!(restored.do_warm_reset);
+        assert_ne!(restored.key_posi[7] & 0x01, 0);
+        restored.step(&mut run_cpu);
+        assert!(!restored.is_sleeping());
+        assert!(!restored.do_warm_reset);
+        assert_ne!(run_cpu.pc, 0xE861);
+        assert_eq!(restored.io[io_reg::CLOCK_CTRL], 0x10);
+        for _ in 0..3 {
+            restored.end_of_frame(&mut run_cpu);
+        }
+        assert_ne!(restored.key_posi[7] & 0x01, 0);
+        restored.end_of_frame(&mut run_cpu);
+        assert_eq!(restored.key_posi[7] & 0x01, 0);
+    }
+
+    #[test]
+    fn restoring_an_active_save_state_does_not_schedule_a_wake() {
+        let mut saved = empty_machine();
+        saved.io_write(io_reg::CLOCK_CTRL as u8, 0xD8);
+        let cpu = Cpu::new();
+        let state = saved.save_state(&cpu);
+
+        let mut restored = empty_machine();
+        let mut run_cpu = Cpu::new();
+        run_cpu.pc = 0x1234;
+        restored.load_state(&mut run_cpu, &state);
+        assert!(!restored.is_sleeping());
+        assert!(!restored.do_warm_reset);
+        assert_eq!(restored.key_posi[7] & 0x01, 0);
+        restored.step(&mut run_cpu);
+        assert_ne!(run_cpu.pc, 0x1234);
     }
 
     /// Build RomFiles from the repository-root tmp/roms/wqxemu/pc1000
