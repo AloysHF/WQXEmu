@@ -171,6 +171,12 @@ pub struct Pc1000Machine {
     dsp_ret: u8,
     is_play_music: bool,
     music_sample: i16,
+    #[serde(skip)]
+    lcd_off: bool,
+    #[serde(skip)]
+    do_warm_reset: bool,
+    #[serde(skip)]
+    synthetic_wake_frames: u8,
 
     nor_dirty: bool,
     audio: Audio,
@@ -210,6 +216,9 @@ impl Pc1000Machine {
             dsp_ret: 0,
             is_play_music: false,
             music_sample: 1,
+            lcd_off: false,
+            do_warm_reset: false,
+            synthetic_wake_frames: 0,
             nor_dirty: false,
             audio: Audio::new(),
             lcd: Lcd::new(),
@@ -487,6 +496,15 @@ impl Pc1000Machine {
             0x03 => {
                 self.io[reg] = value;
                 self.tm1v2 = value as u16 * 2;
+            }
+            0x05 => {
+                // The firmware enters standby by clearing the clock
+                // control low nibble after clock bit 3 was enabled. The
+                // boot-time writes do not match that transition.
+                if self.io[reg] & 0x08 != 0 && value & 0x0F == 0 {
+                    self.lcd_off = true;
+                }
+                self.io[reg] = value;
             }
             0x07 | 0x19 => {
                 self.io[reg] = value;
@@ -823,6 +841,15 @@ impl Pc1000Machine {
         }
     }
 
+    /// Watchdog warm reset (power key / hotkey while the LCD is off).
+    fn warm_reset(&mut self, cpu: &mut Cpu) {
+        self.do_warm_reset = false;
+        self.lcd_off = false;
+        self.io[io_reg::CLOCK_CTRL] &= 0x1F;
+        cpu.reset(self.peek_u16(crate::cpu::RESET_VECTOR));
+        log::info!("PC1000 warm reset (wake from standby)");
+    }
+
     fn reset_machine(&mut self) {
         self.ram.fill(0);
         self.io.fill(0);
@@ -845,6 +872,9 @@ impl Pc1000Machine {
         self.dsp_ret = 0;
         self.is_play_music = false;
         self.music_sample = 1;
+        self.lcd_off = false;
+        self.do_warm_reset = false;
+        self.synthetic_wake_frames = 0;
         self.nor_dirty = false;
         self.audio.reset();
         self.lcd.reset();
@@ -901,13 +931,19 @@ impl Machine for Pc1000Machine {
         } else {
             self.key_posi[pos] &= !bit;
         }
+        if pressed && row < 2 && self.lcd_off {
+            self.do_warm_reset = true;
+        }
     }
 
     fn is_sleeping(&self) -> bool {
-        false
+        self.lcd_off
     }
 
     fn step(&mut self, cpu: &mut Cpu) -> u64 {
+        if self.do_warm_reset {
+            self.warm_reset(cpu);
+        }
         let mut bus = Pc1000Bus { machine: self };
         let cycles = cpu.step(&mut bus);
         self.tick_periodic(cpu, cycles);
@@ -916,8 +952,10 @@ impl Machine for Pc1000Machine {
 
     fn end_of_frame(&mut self, _cpu: &mut Cpu) {
         // Copy the LCD framebuffer from RAM at the configured address.
-        let addr = (self.lcd_buff_addr as usize) & 0x3FFF;
-        self.lcd.copy_from(&self.ram, addr);
+        if !self.lcd_off {
+            let addr = (self.lcd_buff_addr as usize) & 0x3FFF;
+            self.lcd.copy_from(&self.ram, addr);
+        }
         // Fill one frame of audio (square wave while the beeper plays).
         let level = if self.is_play_music {
             self.music_sample * 8192
@@ -925,6 +963,13 @@ impl Machine for Pc1000Machine {
             0
         };
         self.audio.output_frame(level);
+
+        if self.synthetic_wake_frames > 0 {
+            self.synthetic_wake_frames -= 1;
+            if self.synthetic_wake_frames == 0 {
+                self.key_posi[7] &= !0x01;
+            }
+        }
     }
 
     fn peek(&self, addr: u16) -> u8 {
@@ -1020,6 +1065,9 @@ impl Machine for Pc1000Machine {
         self.dsp_sleep = false;
         self.dsp_ret = 0;
         self.is_play_music = false;
+        self.lcd_off = false;
+        self.do_warm_reset = false;
+        self.synthetic_wake_frames = 0;
         self.update_map();
     }
 
@@ -1031,6 +1079,15 @@ impl Machine for Pc1000Machine {
         let mut restored: Self =
             bincode::deserialize(data).context("Failed to deserialize PC1000 persistent state")?;
         restored.rom = std::mem::take(&mut self.rom);
+        // Older sessions did not record the standby flag; derive it from
+        // the persisted clock control register and schedule a wake.
+        let clock_ctrl = restored.io[io_reg::CLOCK_CTRL];
+        if clock_ctrl & 0x08 == 0 && clock_ctrl != 0 {
+            restored.lcd_off = true;
+            restored.do_warm_reset = true;
+            restored.key_posi[7] |= 0x01;
+            restored.synthetic_wake_frames = 4;
+        }
         *self = restored;
         Ok(())
     }
@@ -1061,6 +1118,61 @@ mod tests {
 
     fn empty_machine() -> Pc1000Machine {
         Pc1000Machine::new(&RomFiles::new(None, None, None, None)).unwrap()
+    }
+
+    #[test]
+    fn clock_shutdown_enters_standby_without_boot_false_positive() {
+        let mut m = empty_machine();
+        m.io_write(io_reg::CLOCK_CTRL as u8, 0xD0);
+        m.io_write(io_reg::CLOCK_CTRL as u8, 0x50);
+        assert!(!m.is_sleeping());
+        m.io_write(io_reg::CLOCK_CTRL as u8, 0xD8);
+        assert!(!m.is_sleeping());
+        m.io_write(io_reg::CLOCK_CTRL as u8, 0xF0);
+        assert!(m.is_sleeping());
+    }
+
+    #[test]
+    fn hotkey_warm_resets_from_standby() {
+        let mut m = empty_machine();
+        m.io_write(io_reg::CLOCK_CTRL as u8, 0xD8);
+        m.io_write(io_reg::CLOCK_CTRL as u8, 0xF0);
+        m.set_key(0x08, true); // hotkey row 1, column 0
+        assert!(m.do_warm_reset);
+        let mut cpu = Cpu::new();
+        cpu.pc = 0xE861;
+        m.step(&mut cpu);
+        assert!(!m.is_sleeping());
+        assert!(!m.do_warm_reset);
+        assert_ne!(cpu.pc, 0xE861);
+        assert_eq!(m.io[io_reg::CLOCK_CTRL], 0x10);
+    }
+
+    #[test]
+    fn restoring_a_standby_session_schedules_a_wake() {
+        let mut saved = empty_machine();
+        saved.io_write(io_reg::CLOCK_CTRL as u8, 0xD8);
+        saved.io_write(io_reg::CLOCK_CTRL as u8, 0xF0);
+        assert!(saved.is_sleeping());
+        let bytes = saved.save_persistent_state().unwrap();
+
+        let mut restored = empty_machine();
+        restored.load_persistent_state(&bytes).unwrap();
+        assert!(restored.is_sleeping());
+        assert!(restored.do_warm_reset);
+        let mut cpu = Cpu::new();
+        cpu.pc = 0xE861;
+        restored.step(&mut cpu);
+        assert!(!restored.is_sleeping());
+        assert!(!restored.do_warm_reset);
+        assert_ne!(cpu.pc, 0xE861);
+        assert_ne!(restored.key_posi[7] & 0x01, 0);
+        for _ in 0..3 {
+            restored.end_of_frame(&mut cpu);
+        }
+        assert_ne!(restored.key_posi[7] & 0x01, 0);
+        restored.end_of_frame(&mut cpu);
+        assert_eq!(restored.key_posi[7] & 0x01, 0);
     }
 
     /// Build RomFiles from the repository-root tmp/roms/wqxemu/pc1000

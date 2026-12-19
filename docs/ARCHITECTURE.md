@@ -492,6 +492,11 @@ pub struct RomFiles {
 - 16KB halves of each 32KB bank are swapped in the dump; both ROM and NOR
   are swapped on load.
 - BBS pages selectable via IO register 0x0A; volume via 0x0D.
+- Standby/wake: clearing the LCD/clock control register 0x05 (bit 3 and
+  low nibble) enters standby, and a hotkey/power press triggers a wake-up
+  reset to the firmware reset vector. Restoring a persisted standby session
+  replays the wake key so the firmware boots normally instead of remaining
+  in its power-off loop.
 
 ### PC1000
 
@@ -525,6 +530,12 @@ pub struct RomFiles {
   direction registers. Verified with the official PC1000 3.9 firmware:
   cold boot draws the main menu, arrows change the selection, and NOR
   user data persists.
+- Standby/wake: when the firmware clears the clock control register 0x05
+  from an active state (bit 3 set to low nibble 0) the device enters
+  standby with the LCD blank; a key press on the power/hotkey rows triggers
+  a warm reset that restores the clock and restarts the CPU. Restoring a
+  persisted standby session derives the standby state from the saved 0x05
+  value and replays the ON key so the firmware boots normally.
 
 ### CC800
 

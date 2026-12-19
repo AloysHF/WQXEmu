@@ -22,7 +22,7 @@ A Wenquxing (文曲星) electronic dictionary emulator written in Rust, using Lo
 
 - **6502/W65C02 CPU emulation** — cycle-accurate instruction execution with BCD support
 - **Bank-switched memory** — full memory map with NOR/NAND flash, RAM, and IO registers
-- **Multi-model architecture** — shared `Machine` trait with NC1020 / PC1000 / CC800 / NC2000 / NC3000 backends (PC1000 and CC800 boot to the main menu; NC2000/NC3000 boot to the clock screen with standby/wake)
+- **Multi-model architecture** — shared `Machine` trait with NC1020 / PC1000 / CC800 / NC2000 / NC3000 backends (PC1000 and CC800 boot to the main menu; NC1020/PC1000/CC800/NC2000/NC3000 support standby/wake)
 - **LCD display** — 160×80 pixel display with model-correct framebuffer placement, 4 grayscale levels, and ghosting effects
 - **Keyboard and controller input** — complete QWERTY keyboard matrix emulation and shared RetroPad bindings in the standalone app and RetroArch
 - **Device skins and virtual keypad** — the standalone app and RetroArch share the code-drawn device with a live LCD, interactive keys, and pressed-key highlights.
@@ -215,9 +215,9 @@ For detailed architecture information, see [ARCHITECTURE.md](docs/ARCHITECTURE.m
 
 | Model | Status | Screenshot | Notes |
 |-------|--------|------------|-------|
-| NC1020 | ✅ Working | <img src="res/NC1020.png" width="120"> | Boots to menu, keyboard and NOR work |
-| PC1000 | ✅ Working | <img src="res/PC1000.png" width="120"> | Boots to menu, keyboard and NOR work |
-| CC800 | ✅ Working | <img src="res/CC800.png" width="120"> | Boots to menu, keyboard and NOR work |
+| NC1020 | ✅ Working | <img src="res/NC1020.png" width="120"> | Boots to menu, keyboard/NOR and standby/wake work |
+| PC1000 | ✅ Working | <img src="res/PC1000.png" width="120"> | Boots to menu, keyboard/NOR and standby/wake work |
+| CC800 | ✅ Working | <img src="res/CC800.png" width="120"> | Boots to menu, keyboard/NOR and standby/wake work |
 | NC2000 | ✅ Working | <img src="res/NC2000.png" width="120"> | Boots to clock screen, standby/wake works |
 | NC3000 | ✅ Working | <img src="res/NC3000.png" width="120"> | Boots to clock screen, standby/wake works |
 
