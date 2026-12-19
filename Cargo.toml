@@ -9,7 +9,7 @@ members = [
 default-members = ["crates/wqxemu-libretro"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "A deterministic, cross-platform emulator for Wenquxing NC1020 electronic dictionary"
 license = "GPL-3.0-or-later"
