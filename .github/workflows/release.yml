@@ -674,7 +674,7 @@ jobs:
           # HAVE_VITAGLES=1 is the piglet path RetroArch's own CI builds.
           cp target/armv7-sony-vita-newlibeabihf/release/libwqxemu.a \
             retroarch/libretro_vita.a
-          make -C retroarch -f Makefile.vita HAVE_VITAGLES=1 -j"$(nproc)"
+          make -C retroarch -f Makefile.vita HAVE_VITAGLES=1 VITA_TITLE_ID=WQXE00001 VITA_TITLE_NAME="WQXEmu RetroArch" -j"$(nproc)"
           ls -la retroarch/retroarch_vita.vpk
 
       - name: Stage libretro core
@@ -821,7 +821,7 @@ jobs:
             ### PlayStation Vita libretro core
             - `wqx-emu-vita-libretro.tar.gz` contains
               `wqxemu_libretro.vpk`, RetroArch with the core statically
-              linked (TITLE_ID `RETROARCH`), plus `wqxemu_libretro.info`.
+              linked (TITLE_ID `WQXE00001`), plus `wqxemu_libretro.info`.
               Install the VPK with VitaShell.
             ### EmulatorJS browser core
             - `wqxemu-emulatorjs.zip` contains the WebAssembly core bundles and
