@@ -717,7 +717,8 @@ impl Nc2000Machine {
                 self.update_keypad_registers();
                 self.r09_port1_id
             }
-            io_reg::PORT4 => self.io[addr as usize],
+            // Synchronous NAND operations leave the ready/busy input high.
+            io_reg::PORT4 => self.io[io_reg::PORT4] | 0x20,
             io_reg::BATTERY => {
                 let level = self.io[addr as usize] & 0x1F;
                 if level >= 11 {
@@ -892,11 +893,10 @@ impl Nc2000Machine {
             }
             io_reg::ZP_BSW => {
                 self.io[addr as usize] = value;
-                let v = value & 0x07;
-                self.rw0f_b4_dir00 = v & 0x10 != 0;
-                self.rw0f_b5_dir01 = v & 0x20 != 0;
-                self.rw0f_b6_dir023 = v & 0x40 != 0;
-                self.rw0f_b7_dir047 = v & 0x80 != 0;
+                self.rw0f_b4_dir00 = value & 0x10 != 0;
+                self.rw0f_b5_dir01 = value & 0x20 != 0;
+                self.rw0f_b6_dir023 = value & 0x40 != 0;
+                self.rw0f_b7_dir047 = value & 0x80 != 0;
             }
             io_reg::TIMERA_VAL_L => {
                 self.tma_reload = (self.tma_reload & 0xFF00) | value as u32;
@@ -1674,6 +1674,17 @@ mod tests {
     }
 
     #[test]
+    fn nand_ready_is_an_input_and_preserves_port4_outputs() {
+        let mut m = empty_machine();
+        let port = io_reg::PORT4 as u16;
+        for value in [0x01, 0x02, 0x00, 0x40, 0x80] {
+            m.bus_write(port, value);
+            assert_eq!(m.bus_read(port), value | 0x20);
+            assert_eq!(m.io[io_reg::PORT4], value);
+        }
+    }
+
+    #[test]
     fn nand_read_page() {
         let mut m = empty_machine();
         // Fill page 5 with known data
@@ -1864,6 +1875,25 @@ mod tests {
         m.set_key(2 << 3, false);
         m.update_keypad_registers();
         assert_eq!(m.r08_port0_id & 0x01, 0);
+    }
+
+    #[test]
+    fn keypad_scans_port0_outputs_on_port1() {
+        let mut m = empty_machine();
+        m.bus_write(io_reg::PORT1_DIR as u16, 0);
+        // Select each output group independently, leaving the bank bits set.
+        for (direction, column) in [(0x10, 0), (0x20, 1), (0x40, 2), (0x80, 7)] {
+            let key = (3 << 3) | column;
+            m.set_key(key, true);
+            m.bus_write(io_reg::ZP_BSW as u16, direction | 3);
+            m.bus_write(io_reg::PORT0 as u16, 1 << column);
+            assert_eq!(m.bus_read(io_reg::PORT1 as u16), 1 << 3);
+            m.bus_write(io_reg::ZP_BSW as u16, 3);
+            assert_eq!(m.bus_read(io_reg::PORT1 as u16), 0);
+            m.bus_write(io_reg::ZP_BSW as u16, direction);
+            m.set_key(key, false);
+            assert_eq!(m.bus_read(io_reg::PORT1 as u16), 0);
+        }
     }
 
     #[test]

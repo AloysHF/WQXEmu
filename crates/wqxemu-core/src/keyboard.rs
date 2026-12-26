@@ -104,12 +104,7 @@ impl FrontendInputState {
         }
     }
 
-    /// Replace the entire pressed keyboard set at once.
-    ///
-    /// Frontends that can read the current level of every key (e.g. minifb's
-    /// `Window::get_keys`) should use this instead of edge-based press/release
-    /// events: it cannot lose short taps or leave a key stuck after a missed
-    /// release edge.
+    /// Replace the keyboard snapshot without affecting pointer or controller input.
     pub fn set_keyboard_keys(&mut self, keys: impl IntoIterator<Item = HostKey>) {
         self.keyboard.clear();
         self.keyboard.extend(keys);

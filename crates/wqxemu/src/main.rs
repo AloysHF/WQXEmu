@@ -370,15 +370,7 @@ fn main() -> Result<()> {
     let mut wait_for_mouse_release = false;
 
     while window.is_open() {
-        // Process keyboard input by level rather than by press/release edges.
-        //
-        // minifb's `get_keys_pressed(KeyRepeat::No)` / `get_keys_released` rely
-        // on `keys_down_duration == 0.0`, which is advanced inside
-        // `update_with_buffer` before the message loop dispatches WM_KEYDOWN /
-        // WM_KEYUP. A press is therefore reported one or two frames late, and
-        // a short tap whose press and release land in the same frame is dropped
-        // entirely. Reading the current key levels avoids both problems and
-        // matches the libretro frontend's event-driven input semantics.
+        // Sample current levels without waiting for minifb to report key edges.
         input_state.set_keyboard_keys(window.get_keys().into_iter().filter_map(minifb_host_key));
 
         let controller = gamepads.as_mut().and_then(gamepad::poll);

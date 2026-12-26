@@ -52,6 +52,21 @@ shortcut to exit; Escape is reserved for the emulated device.
 The exact labels and secondary functions are visible on the standalone device
 skin and depend on the selected model and firmware.
 
+## NC2000 Game Controls
+
+On firmware that includes `mario`, press `F11` (Network), select the game
+with Up or Down and press Enter. The game scans the keypad directly.
+If the character starts moving on its own, the demo is running. Press
+`F4` to return to the title, release it, then press `F4` again to start.
+
+| Action | PC key | NC2000 key |
+|--------|--------|------------|
+| Start, pause or resume | `F4` | F4 |
+| Move left | `[` | Help |
+| Move right | `\` | Input method |
+| Jump | Right arrow | Right |
+| Quit to the clock | `Q` | Q |
+
 ## RetroArch Keyboard Focus
 
 RetroArch reserves Escape and several function keys for frontend commands. Turn

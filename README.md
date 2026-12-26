@@ -74,6 +74,11 @@ layout has to be reorganized.
 If your NC1020 firmware includes 黄金英雄坛说, press the Network hotkey
 (`F11` on a host keyboard), then confirm 应用程序 and select 黄金英雄坛说.
 
+If your NC2000 firmware lists `mario` under Network (`F11`), select it with
+`Enter`. Press `F4` on the title screen to start and `Q` to quit. See the
+[NC2000 game controls](docs/Keyboard-Controls.md#nc2000-game-controls) for
+movement and jumping.
+
 Pass a compatible application to `wqx-emu` to install it in the emulated
 device's flash. The importer accepts native BIN, tokenized GVBASIC BAS on
 NC1020, and single-file LAV replacements on NC3000. Use `--state-file` to
@@ -218,7 +223,7 @@ For detailed architecture information, see [ARCHITECTURE.md](docs/ARCHITECTURE.m
 | NC1020 | ✅ Working | <img src="res/NC1020.png" width="120"> | Boots to menu, keyboard/NOR and standby/wake work |
 | PC1000 | ✅ Working | <img src="res/PC1000.png" width="120"> | Boots to menu, keyboard/NOR and standby/wake work |
 | CC800 | ✅ Working | <img src="res/CC800.png" width="120"> | Boots to menu, keyboard/NOR and standby/wake work |
-| NC2000 | ✅ Working | <img src="res/NC2000.png" width="120"> | Boots to clock screen, standby/wake works |
+| NC2000 | ✅ Working | <img src="res/NC2000.png" width="120"> | Boots to the clock, navigates the application list and supports standby/wake |
 | NC3000 | ✅ Working | <img src="res/NC3000.png" width="120"> | Boots to clock screen, standby/wake works |
 
 | Status | Description |

@@ -436,7 +436,10 @@ Real-Time Clock registers.
 
 #### NC2000-Specific
 
-- **0x18**: NAND control (CLE/ALE/CE)
+- **0x0F**: Bits 4–7 select output mode for P0.0, P0.1, P0.2–3 and P0.4–7 respectively.
+- **0x15**: Port 1 direction mask.
+- **0x18**: NAND control (CLE/ALE/CE). Reads also report ready on bit 5
+  because NAND operations finish synchronously. The output latch is unchanged.
 - **0x29**: NAND data register
 - **0x3A-0x3D**: Banked UART/interrupt-vector registers
 
@@ -627,14 +630,15 @@ pub struct RomFiles {
 - NOR controller: SPR4096 command sequences (software ID, byte program,
   block/mass erase, info block).
 - IO: SPDC1016 register model — timers (0x04-0x07, 0x0C, 0x10-0x14),
-  keypad ports (0x08/0x09/0x18), LCD address (0x06/0x0B/0x0C), RTC
+  keypad ports (0x08/0x09) and directions (0x0F/0x15), LCD address (0x06/0x0B/0x0C), RTC
   (0x3E/0x3F), banked UART/interrupt-vector registers (0x3A-0x3D), DSP
   (0x30-0x33), battery (0x1C). RTC interrupt acknowledge bits clear their
   matching pending vectors.
 - The one-bit LCD framebuffer is read from its fixed internal RAM window at
   0x19C0, preventing the bottom 20 rows from being displaced off-screen.
-- Keypad: 8x8 matrix with port conduction emulation driven by port
-  direction registers.
+- Keypad: the 8x8 matrix supports both scan directions. Applications can
+  drive columns on port 0 and read rows on port 1, or drive rows on port 1
+  and read columns on port 0.
 - Standby/wake: firmware switches the clock off (io[0x05] CKS=7) to enter
   standby; the CPU is suspended and a key press on matrix columns 0/1
   triggers a warm reset that restores the clock and restarts the CPU.
