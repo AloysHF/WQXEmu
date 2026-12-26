@@ -370,21 +370,8 @@ fn main() -> Result<()> {
     let mut wait_for_mouse_release = false;
 
     while window.is_open() {
-        // Process input
-        window
-            .get_keys_pressed(minifb::KeyRepeat::No)
-            .iter()
-            .for_each(|key| {
-                if let Some(host_key) = minifb_host_key(*key) {
-                    input_state.set_keyboard_key(host_key, true);
-                }
-            });
-
-        window.get_keys_released().iter().for_each(|key| {
-            if let Some(host_key) = minifb_host_key(*key) {
-                input_state.set_keyboard_key(host_key, false);
-            }
-        });
+        // Sample current levels without waiting for minifb to report key edges.
+        input_state.set_keyboard_keys(window.get_keys().into_iter().filter_map(minifb_host_key));
 
         let controller = gamepads.as_mut().and_then(gamepad::poll);
         let active = window.is_active();
