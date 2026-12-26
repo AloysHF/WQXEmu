@@ -104,6 +104,17 @@ impl FrontendInputState {
         }
     }
 
+    /// Replace the entire pressed keyboard set at once.
+    ///
+    /// Frontends that can read the current level of every key (e.g. minifb's
+    /// `Window::get_keys`) should use this instead of edge-based press/release
+    /// events: it cannot lose short taps or leave a key stuck after a missed
+    /// release edge.
+    pub fn set_keyboard_keys(&mut self, keys: impl IntoIterator<Item = HostKey>) {
+        self.keyboard.clear();
+        self.keyboard.extend(keys);
+    }
+
     pub fn set_controller_key(&mut self, key: HostKey, pressed: bool) {
         if pressed {
             self.controller.insert(key);
@@ -1771,6 +1782,33 @@ mod tests {
         input.set_keyboard_key(HostKey::Digit(1), false);
         input.sync(MachineModel::Nc2000, |key, down| events.push((key, down)));
         assert_eq!(events, vec![(0x26, true), (0x26, false)]);
+    }
+
+    #[test]
+    fn set_keyboard_keys_replaces_the_whole_level_snapshot() {
+        let mut input = FrontendInputState::default();
+        let mut events = Vec::new();
+        let model = MachineModel::Nc2000;
+
+        input.set_keyboard_keys([HostKey::Up, HostKey::Return]);
+        input.sync(model, |key, down| events.push((key, down)));
+        let up = key_id_for_host_key(model, HostKey::Up).unwrap();
+        let enter = key_id_for_host_key(model, HostKey::Return).unwrap();
+        assert!(input.pressed()[up as usize]);
+        assert!(input.pressed()[enter as usize]);
+
+        // A new frame with only Return held must release Up even though no
+        // explicit release edge was delivered.
+        input.set_keyboard_keys([HostKey::Return]);
+        input.sync(model, |key, down| events.push((key, down)));
+        assert!(!input.pressed()[up as usize]);
+        assert!(input.pressed()[enter as usize]);
+        assert_eq!(events, vec![(up, true), (enter, true), (up, false)]);
+
+        // An empty frame releases everything.
+        input.set_keyboard_keys([]);
+        input.sync(model, |key, down| events.push((key, down)));
+        assert!(input.pressed().iter().all(|&pressed| !pressed));
     }
 
     #[test]
