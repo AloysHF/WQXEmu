@@ -46,7 +46,12 @@ target/release/wqx-emu --model nc1020 --system-dir system
 - [Standalone Emulator](docs/Standalone-Emulator.md) — installation, firmware layout, options and controls
 - [RetroArch Core](docs/RetroArch-Core.md) and [Android](docs/Android-Libretro-Core.md) / [iOS](docs/iOS-Libretro-Core.md) / [PS Vita](docs/PSV-Libretro-Core.md) / [Switch](docs/Switch-Libretro-Core.md) / [EmulatorJS](docs/EmulatorJS-Core.md) cores
 - [Keyboard Controls](docs/Keyboard-Controls.md) and [Flash / Application Import](docs/Flash-Import.md)
-- [Contributing](docs/CONTRIBUTING.md) — development setup, smoke tests and acknowledgments
+- [Contributing](docs/CONTRIBUTING.md) — development setup and smoke tests
+
+## Acknowledgments
+
+- [wangyu-/NC2000](https://github.com/wangyu-/NC2000)
+- [banxian/Sim800](https://github.com/banxian/Sim800)
 
 ## License
 
