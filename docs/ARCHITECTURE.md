@@ -1,5 +1,38 @@
 # WQXEmu Architecture
 
+## Crate Structure
+
+```
+crates/
+├── wqxemu-core/               # Platform-independent emulator engine (library)
+│   └── src/
+│       ├── lib.rs             # Crate root
+│       ├── emulator.rs        # Main emulator orchestrator
+│       ├── cpu.rs             # 6502/W65C02 CPU emulation
+│       ├── memory.rs          # Memory bus with bank switching
+│       ├── lcd.rs             # LCD framebuffer (160×80, 4 grayscale)
+│       ├── input.rs           # Keyboard input handling
+│       ├── audio.rs           # Audio tone generation
+│       ├── timer.rs           # Timer system with interrupts
+│       ├── flash.rs           # NOR/NAND flash controller
+│       ├── io.rs              # IO register handling
+│       ├── save.rs            # Save state serialization
+│       └── machines/          # Per-model implementations
+│           ├── nc1020.rs      # NC1020 model
+│           ├── pc1000.rs      # PC1000 model
+│           ├── cc800.rs       # CC800 model
+│           ├── nc2000.rs      # NC2000 model
+│           └── nc3000.rs      # NC3000 model
+├── wqxemu/                    # Standalone binary (→ wqx-emu)
+│   └── src/
+│       └── main.rs            # Window loop and CLI frontend
+├── wqxemu-ui/                 # Shared device skin, LCD composition, and keypad
+└── wqxemu-libretro/           # libretro cdylib/staticlib (→ wqxemu.{dll,so,dylib},
+                               #   or the EmulatorJS wasm staticlib)
+    └── src/
+        └── lib.rs             # libretro API implementation
+```
+
 ## Overview
 
 WQXEmu emulates multiple Wenquxing (文曲星) models. All supported models
@@ -480,13 +513,19 @@ pub struct RomFiles {
 
 ## Model implementations (`machines/`)
 
-| Model | ROM files | Status |
-|-------|-----------|--------|
-| `nc1020.rs` | 24MB ROM (`obj_lu.bin`) + 1MB NOR (`nc1020.fls`) | Complete, boots to menu |
-| `pc1000.rs` | 12MB ROM (`pc1000.rom` = obj1+obj2+obj3) + 512KB NOR | Complete, boots to menu, keyboard + NOR work |
-| `cc800.rs` | 16MB ROM (`obj.bin`) + 512KB NOR (`cc800.fls`) | Complete, boots to menu, keyboard + NOR work |
-| `nc2000.rs` | NOR + NAND (`*.nor` / `*.nand`) | Boots to clock screen, standby/wake works |
-| `nc3000.rs` | 1MB NOR + ~66MB NAND (`*.nor` / `*.nand`) | Boots to clock screen, standby/wake works |
+| Model | ROM files | Status | Screenshot |
+|-------|-----------|--------|------------|
+| `nc1020.rs` | 24MB ROM (`obj_lu.bin`) + 1MB NOR (`nc1020.fls`) | Complete, boots to menu, keyboard/NOR and standby/wake work | <img src="../res/NC1020.png" width="120"> |
+| `pc1000.rs` | 12MB ROM (`pc1000.rom` = obj1+obj2+obj3) + 512KB NOR | Complete, boots to menu, keyboard/NOR and standby/wake work | <img src="../res/PC1000.png" width="120"> |
+| `cc800.rs` | 16MB ROM (`obj.bin`) + 512KB NOR (`cc800.fls`) | Complete, boots to menu, keyboard/NOR and standby/wake work | <img src="../res/CC800.png" width="120"> |
+| `nc2000.rs` | NOR + NAND (`*.nor` / `*.nand`) | Boots to the clock, navigates the application list and supports standby/wake | <img src="../res/NC2000.png" width="120"> |
+| `nc3000.rs` | 1MB NOR + ~66MB NAND (`*.nor` / `*.nand`) | Boots to clock screen, standby/wake works | <img src="../res/NC3000.png" width="120"> |
+
+If NC1020 firmware includes 黄金英雄坛说, press the Network hotkey (`F11` on
+a host keyboard), confirm 应用程序 and select 黄金英雄坛说. On NC2000 firmware
+that lists `mario` under Network (`F11`), select it with Enter, press `F4` on
+the title screen to start and `Q` to quit (see
+[Keyboard Controls](Keyboard-Controls.md#nc2000-game-controls)).
 
 ### NC1020
 

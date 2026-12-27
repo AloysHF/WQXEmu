@@ -85,7 +85,7 @@ cargo test --workspace
 There are smoke tests that load games and verify they run without panicking:
 
 ```bash
-# WQXEmu smoke test
+# WQXEmu smoke test (uses <repo>/tmp/games by default, or set WQX_GAME_DIR)
 cargo test -p wqxemu-core --test smoke -- --ignored --nocapture
 ```
 
@@ -149,3 +149,8 @@ Feature requests are welcome! Please:
 If you have questions about contributing, feel free to open an issue or reach out to the maintainers.
 
 Thank you for contributing to WQXEmu!
+
+## Acknowledgments
+
+Some work is based on [wangyu-/NC2000](https://github.com/wangyu-/NC2000)
+and [banxian/Sim800](https://github.com/banxian/Sim800).
