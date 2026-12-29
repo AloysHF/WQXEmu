@@ -7,7 +7,7 @@ use super::{
     SZ_TEXT,
 };
 
-pub(super) fn draw(canvas: &mut Canvas, screen: Rect, layout: &[KeyDef]) {
+pub(super) fn draw(canvas: &mut Canvas, screen: Rect, layout: &[KeyDef], model_label: &str) {
     canvas.gradient_rounded_rect(
         Rect {
             x: 38,
@@ -73,7 +73,7 @@ pub(super) fn draw(canvas: &mut Canvas, screen: Rect, layout: &[KeyDef]) {
     canvas.rounded_rect(Rect::centered(194, 620, 34, 22), 2, 0xC02020);
 
     canvas.text_centered("文曲星", 245, 84, 22, 0x9A9EA2);
-    canvas.text_centered("NC3000", 385, 84, SZ_INFO, 0x9A9EA2);
+    canvas.text_centered(model_label, 385, 84, SZ_INFO, 0x9A9EA2);
     canvas.text_centered("Electronic dictionary", 543, 664, SZ_INFO, 0x8E9296);
 
     draw_hinge(canvas, 0xA06438, 0xC9CBCD, 0x9A9DA1);

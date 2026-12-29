@@ -74,6 +74,10 @@ different case are not used. Only the selected model's files are required.
 | CC800 | `obj.bin`, `cc800.fls` | — |
 | NC2000 | `nc2000.nor`, `nc2000.nand`, `nc2000.nand0` | — |
 | NC3000 | `nc3000.nor`, `nc3000.nand` | `nc3000.nand0` |
+| TC1000 | `tc1000.nor`, `tc1000.nand` | `tc1000.nand0` |
+| TC1000S | `tc1000s.nor`, `tc1000s.nand` | `tc1000s.nand0` |
+| TC808 | `tc808.nor`, `tc808.nand` | `tc808.nand0` |
+| TC800 | `tc800.nor`, `tc800.nand` | `tc800.page12` |
 
 ### Firmware File Placement
 
@@ -93,13 +97,29 @@ system/
     │   ├── nc2000.nor
     │   ├── nc2000.nand
     │   └── nc2000.nand0
-    └── nc3000/
-        ├── nc3000.nor
-        ├── nc3000.nand
-        └── nc3000.nand0    # Optional
+    ├── nc3000/
+    │   ├── nc3000.nor
+    │   ├── nc3000.nand
+    │   └── nc3000.nand0    # Optional
+    ├── tc1000/
+    │   ├── tc1000.nor
+    │   ├── tc1000.nand
+    │   └── tc1000.nand0    # Optional
+    ├── tc1000s/
+    │   ├── tc1000s.nor
+    │   ├── tc1000s.nand
+    │   └── tc1000s.nand0    # Optional
+    ├── tc808/
+    │   ├── tc808.nor
+    │   ├── tc808.nand
+    │   └── tc808.nand0    # Optional
+    └── tc800/
+        ├── tc800.nor
+        ├── tc800.nand
+        └── tc800.page12    # Optional
 ```
 
-RetroArch's core information page lists the firmware for all five models. Those
+RetroArch's core information page lists the firmware for all supported models. Those
 entries are conditional: a complete set is required only for the model selected in
 Core Options. The core validates the selected set at startup and reports every
 missing file.
@@ -167,7 +187,7 @@ The standalone app uses the same default bindings by button position.
 
 ## Core Options
 
-**Machine Model** selects NC1020, PC1000, CC800, NC2000, or NC3000. NC1020 is the
+**Machine Model** selects NC1020, PC1000, CC800, NC2000, NC3000, TC1000, TC1000S, TC808, or TC800. NC1020 is the
 default, and a running machine must be restarted after this option changes.
 
 **Device Shell (Full Keyboard)** switches between the complete device shell

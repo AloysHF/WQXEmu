@@ -16,6 +16,7 @@ mod nc1020;
 mod nc2000;
 mod nc3000;
 mod pc1000;
+mod tc800;
 
 pub(super) const WINDOW_BACKGROUND: u32 = 0xF0F0F0;
 pub(super) const WHITE: u32 = 0xFFFFFF;
@@ -56,11 +57,27 @@ pub(super) fn render(
     canvas.resize(width, height)
 }
 
+pub(super) fn tc800_key_region(def: &KeyDef) -> Option<Rect> {
+    tc800::key_region(def)
+}
+
 fn draw_device(canvas: &mut Canvas, model: MachineModel, screen: Rect, layout: &[KeyDef]) {
     match model {
         MachineModel::Nc1020 => nc1020::draw(canvas, screen, layout),
         MachineModel::Nc2000 => nc2000::draw(canvas, screen, layout),
-        MachineModel::Nc3000 => nc3000::draw(canvas, screen, layout),
+        MachineModel::Nc3000
+        | MachineModel::Tc1000
+        | MachineModel::Tc1000s
+        | MachineModel::Tc808 => {
+            let label = match model {
+                MachineModel::Tc1000 => "TC1000",
+                MachineModel::Tc1000s => "TC1000S",
+                MachineModel::Tc808 => "TC808",
+                _ => "NC3000",
+            };
+            nc3000::draw(canvas, screen, layout, label)
+        }
+        MachineModel::Tc800 => tc800::draw(canvas, screen, layout),
         MachineModel::Pc1000 => pc1000::draw(canvas, screen, layout),
         MachineModel::Cc800 => cc800::draw(canvas, screen, layout),
     }
@@ -391,7 +408,11 @@ fn draw_key_captions(canvas: &mut Canvas, model: MachineModel, region: Rect, def
                     0x9B2A20,
                 );
             }
-            MachineModel::Nc3000 => {
+            MachineModel::Nc3000
+            | MachineModel::Tc1000
+            | MachineModel::Tc1000s
+            | MachineModel::Tc808
+            | MachineModel::Tc800 => {
                 canvas.text_centered(
                     caption,
                     region.x + region.width / 2,
@@ -534,7 +555,11 @@ fn key_style(model: MachineModel, def: &KeyDef) -> ButtonStyle {
             text: 0xF5F6F7,
             shape: ButtonShape::Rect(13),
         },
-        MachineModel::Nc3000 => ButtonStyle {
+        MachineModel::Nc3000
+        | MachineModel::Tc1000
+        | MachineModel::Tc1000s
+        | MachineModel::Tc808
+        | MachineModel::Tc800 => ButtonStyle {
             face: 0x4A4E54,
             border: 0x14161A,
             text: 0xF2F4F6,
@@ -695,7 +720,11 @@ fn segment_color(model: MachineModel) -> u32 {
         MachineModel::Pc1000 => 0x6FD1CF,
         MachineModel::Cc800 => 0xE8C040,
         MachineModel::Nc2000 => 0x4048C8,
-        MachineModel::Nc3000 => 0x7AC8CE,
+        MachineModel::Nc3000
+        | MachineModel::Tc1000
+        | MachineModel::Tc1000s
+        | MachineModel::Tc808
+        | MachineModel::Tc800 => 0x7AC8CE,
     }
 }
 
@@ -783,16 +812,28 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
         (_, 3, 9) => "输入",
         (_, 5, 0) => match model {
             MachineModel::Nc2000 => "变焦",
-            MachineModel::Nc3000 => "帮助",
+            MachineModel::Nc3000
+            | MachineModel::Tc1000
+            | MachineModel::Tc1000s
+            | MachineModel::Tc808
+            | MachineModel::Tc800 => "帮助",
             _ => "求助",
         },
         (_, 5, 1) => match model {
-            MachineModel::Nc3000 => "中英度",
+            MachineModel::Nc3000
+            | MachineModel::Tc1000
+            | MachineModel::Tc1000s
+            | MachineModel::Tc808
+            | MachineModel::Tc800 => "中英度",
             _ => "中英数",
         },
         (_, 5, 2) => "输入法",
         (_, 5, 3) => match model {
-            MachineModel::Nc3000 => "删除",
+            MachineModel::Nc3000
+            | MachineModel::Tc1000
+            | MachineModel::Tc1000s
+            | MachineModel::Tc808
+            | MachineModel::Tc800 => "删除",
             _ => "跳出",
         },
         (_, 5, 6) => "空格",
@@ -808,7 +849,11 @@ fn category_label(model: MachineModel, def: &KeyDef) -> Option<(&'static str, u3
         MachineModel::Pc1000 | MachineModel::Cc800 => {
             &["汉英", "记事", "换算", "测验", "游戏", "其他"]
         }
-        MachineModel::Nc3000 => &["游戏", "换算", "系统", "汉英", "词库", "学习"],
+        MachineModel::Nc3000
+        | MachineModel::Tc1000
+        | MachineModel::Tc1000s
+        | MachineModel::Tc808
+        | MachineModel::Tc800 => &["游戏", "换算", "系统", "汉英", "词库", "学习"],
     };
     let color = category_color(model);
     match (model, def.drow, def.dcol) {
@@ -928,7 +973,11 @@ fn sublabel_color(model: MachineModel) -> u32 {
         MachineModel::Nc1020 | MachineModel::Nc2000 => 0x2456B0,
         MachineModel::Pc1000 => 0x8ED4D2,
         MachineModel::Cc800 => 0x6FA8E0,
-        MachineModel::Nc3000 => 0x7AC8CE,
+        MachineModel::Nc3000
+        | MachineModel::Tc1000
+        | MachineModel::Tc1000s
+        | MachineModel::Tc808
+        | MachineModel::Tc800 => 0x7AC8CE,
     }
 }
 

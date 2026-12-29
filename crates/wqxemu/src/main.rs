@@ -55,7 +55,7 @@ struct Args {
     )]
     state_file: Option<PathBuf>,
 
-    /// Hardware model: nc1020, pc1000, cc800, nc2000 or nc3000
+    /// Hardware model: nc1020, pc1000, cc800, nc2000, nc3000, tc1000, tc1000s, tc808 or tc800
     #[arg(long, default_value = "nc1020")]
     model: String,
 
@@ -258,7 +258,7 @@ fn main() -> Result<()> {
     // Resolve the firmware set for the selected model
     let model = MachineModel::from_name(&args.model).ok_or_else(|| {
         anyhow::anyhow!(
-            "unknown model '{}': expected nc1020, pc1000, cc800, nc2000 or nc3000",
+            "unknown model '{}': expected nc1020, pc1000, cc800, nc2000, nc3000, tc1000, tc1000s, tc808 or tc800",
             args.model
         )
     })?;

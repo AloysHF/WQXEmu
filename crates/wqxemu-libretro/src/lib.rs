@@ -556,6 +556,10 @@ fn machine_model_tag(model: MachineModel) -> u8 {
         MachineModel::Cc800 => 2,
         MachineModel::Nc2000 => 3,
         MachineModel::Nc3000 => 4,
+        MachineModel::Tc1000 => 5,
+        MachineModel::Tc1000s => 6,
+        MachineModel::Tc808 => 7,
+        MachineModel::Tc800 => 8,
     }
 }
 
@@ -902,7 +906,7 @@ pub extern "C" fn retro_load_game(info: *const RetroGameInfo) -> bool {
             }
         };
         #[cfg(not(target_os = "emscripten"))]
-        if content.is_some() && matches!(model, MachineModel::Nc2000 | MachineModel::Nc3000) {
+        if content.is_some() && (model == MachineModel::Nc2000 || model.is_nc3000_family()) {
             report_error("This machine needs an explicit replacement target. Import the BIN in the desktop emulator.");
             return false;
         }
@@ -1293,7 +1297,8 @@ fn set_core_variables() {
     let variables = [
         RetroVariable {
             key: c"wqxemu_model".as_ptr(),
-            value: c"Machine Model (Restart); nc1020|pc1000|cc800|nc2000|nc3000".as_ptr(),
+            value: c"Machine Model (Restart); nc1020|pc1000|cc800|nc2000|nc3000|tc1000|tc1000s|tc808|tc800"
+                .as_ptr(),
         },
         #[cfg(not(target_os = "emscripten"))]
         presentation::DEVICE_SHELL_OPTION,

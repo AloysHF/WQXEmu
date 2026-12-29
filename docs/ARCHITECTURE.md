@@ -455,7 +455,8 @@ Real-Time Clock registers.
 `Machine` is the trait a model must implement:
 
 - `model()` / `MachineModel` — stable model identifier
-  (`nc1020`, `pc1000`, `cc800`, `nc2000`, `nc3000`)
+  (`nc1020`, `pc1000`, `cc800`, `nc2000`, `nc3000`, `tc1000`, `tc1000s`,
+  `tc808`, `tc800`)
 - `load_rom(&RomFiles)` — load ROM / NOR / NAND dumps
 - `reset()` / `step(&mut Cpu)` — reset and execute one instruction
 - `end_of_frame(&mut Cpu)` — per-frame LCD copy and wake-up handling
@@ -473,8 +474,9 @@ obtain it from `RomFiles::for_model`, which resolves the fixed layout:
 pub struct RomFiles {
     pub rom: Option<PathBuf>,   // NC1020/PC1000 system ROM
     pub nor: Option<PathBuf>,   // NOR Flash dump
-    pub nand: Option<PathBuf>,  // NC2000/NC3000 NAND dump
-    pub nand0: Option<PathBuf>, // NC2000/NC3000 first NAND plane
+    pub nand: Option<PathBuf>,  // NAND dump for NAND-based models
+    pub nand0: Option<PathBuf>, // first NAND plane for NAND-based models
+    pub page12: Option<PathBuf>, // TC800 Page12 NOR dump
 }
 ```
 
@@ -487,6 +489,8 @@ pub struct RomFiles {
 | `cc800.rs` | 16MB ROM (`obj.bin`) + 512KB NOR (`cc800.fls`) | Complete, boots to menu, keyboard + NOR work |
 | `nc2000.rs` | NOR + NAND (`*.nor` / `*.nand`) | Boots to clock screen, standby/wake works |
 | `nc3000.rs` | 1MB NOR + ~66MB NAND (`*.nor` / `*.nand`) | Boots to clock screen, standby/wake works |
+| `nc3000.rs` (TC1000 / TC1000S / TC808) | 1MB NOR + 32MB/64MB NAND (`*.nor` / `*.nand`) | TC1000 boots to menu after first-boot storage preparation and standby/wake; TC1000S/TC808 share the backend |
+| `tc800.rs` | 2.38MB NOR + ~33MB NAND + optional 128KB Page12 (`*.nor` / `*.nand` / `*.page12`) | Boots to menu, 16-level grayscale LCD and 8×8 keyboard work |
 
 ### NC1020
 
@@ -617,6 +621,50 @@ pub struct RomFiles {
   visible without frame alternation, and an explicit ON/OFF power cycle wakes
   to a persistently visible screen.
 
+### TC1000, TC1000S and TC808
+
+- These models share the NC3000 memory map, IO register model, NOR/NAND
+  controllers, keypad matrix and 64 Hz frame schedule, so `nc3000.rs` keeps a
+  per-model variant instead of duplicating the backend.
+- Differences handled by the variant: the NAND first-plane marker written when
+  `nand0` is absent (`ggv tc1000`, `ggv tc1001
+`, `ggv tc808
+`), and the
+  NAND READ_ID bytes returned by the selected flash chip.
+- The TC1000-family NAND allocation header uses signature byte `0x7B` and
+  accepts both the 32MB (65,472 pages) and 64MB (131,072 pages) layouts.
+  Application listing and replacement key off this signature instead of the
+  NC3000 `0x7A` layout.
+- The TC1000 keypad adds a repeat key at matrix position (7,2); the shared
+  code skin labels the device with the selected model name.
+- TC1000 cold boot shows a storage-preparation message, enters standby, and
+  enters the main menu after a power-key wake-up. TC1000S and TC808 have no
+  hardware dump verified and rely on the shared backend plus unit tests.
+- The persisted-state variant field is skipped by serde so existing NC3000
+  session files keep their binary layout.
+
+### TC800
+
+- TC800 is an independent architecture rather than a 6502 machine: it runs a
+  16-bit CPU core at 51.6096 MHz with a 30 Hz frame rate, driven from
+  `Machine::step()` without using the shared 6502 `Cpu`.
+- Storage consists of the NOR flash, the NAND flash, and the optional Page12
+  state: 2,490,368 bytes of NOR, 34,603,008 bytes of NAND (528-byte pages),
+  and a 131,072-byte Page12 NOR window. The NOR reset vector is read from the
+  end of the NOR image.
+- The LCD is 160×80 with 16 grayscale levels in addition to the 1-bit mode.
+  Grayscale frames are published through the LCD RGBA override; the classic
+  models keep the 1-bit path.
+- Peripherals cover the audio channels and timer A interrupt, UART, RTC,
+  NAND controller, GPIO, keypad scan matrix and Page12 NOR state machine.
+  IRQ lines 0, 4, 5, 6 and 7 map to audio, timer A, key, RTC/timebase and RTC
+  events respectively.
+- The machine is exposed through the shared `Machine` trait, and the
+  standalone, libretro and browser frontends select it like any other model.
+- Because the firmware is large, libretro save states serialize only CPU, RAM
+  and peripheral state through a compact snapshot; the firmware set is bound
+  by a fingerprint instead of being copied into the state.
+
 ### NC2000
 
 - No large ROM dump; firmware lives on NOR + NAND. Banks 0x00-0x0F select
@@ -654,8 +702,8 @@ pub struct RomFiles {
 Both frontends use the core's application installer to update the device's
 writable flash before the firmware boots. Device sessions persist the
 modified flash, and source firmware files are opened read-only.
-On NC2000 and NC3000, the tool resolves directory slots and the target's
-existing block allocation through active NOR records. The NAND output
+On NC2000, NC3000 and the TC1000 family, the tool resolves directory slots and
+the target's existing block allocation through active NOR records. The NAND output
 updates the selected directory entry and its data pages, including their
 ECC and checksums. See [Flash Import](Flash-Import.md).
 
@@ -706,7 +754,11 @@ its system directory:
     ├── cc800/{obj.bin, cc800.fls}
     ├── pc1000/{pc1000.rom, pc1000.nor}
     ├── nc2000/{nc2000.nor, nc2000.nand, nc2000.nand0}
-    └── nc3000/{nc3000.nor, nc3000.nand[, nc3000.nand0]}
+    ├── nc3000/{nc3000.nor, nc3000.nand[, nc3000.nand0]}
+    ├── tc1000/{tc1000.nor, tc1000.nand[, tc1000.nand0]}
+    ├── tc1000s/{tc1000s.nor, tc1000s.nand[, tc1000s.nand0]}
+    ├── tc808/{tc808.nor, tc808.nand[, tc808.nand0]}
+    └── tc800/{tc800.nor, tc800.nand[, tc800.page12]}
 ```
 
 The NC1020 and CC800 system ROMs keep their historical dump names
@@ -718,7 +770,8 @@ byte-for-byte, so `WQXEmu/`, `NC1020/` or `OBJ_LU.BIN` are rejected even on a
 case-insensitive filesystem. Every missing required file is reported.
 
 - Standalone frontend: `--system-dir <DIR>` (default `system`) and
-  `--model nc1020|pc1000|cc800|nc2000|nc3000` (default `nc1020`).
+  `--model nc1020|pc1000|cc800|nc2000|nc3000|tc1000|tc1000s|tc808|tc800`
+  (default `nc1020`).
 - Libretro frontend: reads the `wqxemu_model` core option, resolves that
   model's files under the frontend system directory, and starts without
   content. The core accepts `retro_load_game(NULL)` and ignores any content

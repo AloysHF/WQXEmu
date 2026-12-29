@@ -32,6 +32,7 @@ pub enum HostKey {
     Right,
     PageUp,
     PageDown,
+    Home,
     Period,
     Comma,
     Slash,
@@ -237,6 +238,7 @@ pub fn key_id_for_host_key(model: MachineModel, host_key: HostKey) -> Option<u8>
         HostKey::Right => Some("RT"),
         HostKey::PageUp | HostKey::Comma => Some("PGUP"),
         HostKey::PageDown | HostKey::Slash => Some("PGDN"),
+        HostKey::Home => Some("HOME"),
         HostKey::Period => Some("."),
         HostKey::LeftBracket => Some("HELP"),
         HostKey::RightBracket => Some("SHIFT"),
@@ -701,8 +703,11 @@ const LAYOUT_NC2000: &[KeyDef] = &[
     },
 ];
 
-/// NC3000 keypad: standard 6x10 keypad with hotkeys in matrix column 0.
-const LAYOUT_NC3000: &[KeyDef] = &[
+/// Shared NC3000-family key definitions, reused by the TC1000 series which
+/// adds one extra "复读" (repeat) key on top of the same physical layout.
+macro_rules! nc3000_layout {
+    ($($extra:expr),* $(,)?) => {
+        &[
     // Top row: 游戏 计算 时间 英汉 词库 学习.
     KeyDef {
         drow: 0,
@@ -1123,6 +1128,112 @@ const LAYOUT_NC3000: &[KeyDef] = &[
         label: "RT",
         hint: "RT",
     },
+        $($extra,)*
+        ]
+    };
+}
+
+/// NC3000 keypad: standard 6x10 keypad with hotkeys in matrix column 0.
+const LAYOUT_NC3000: &[KeyDef] = nc3000_layout!();
+
+/// TC1000 / TC1000S / TC808 share the NC3000 matrix and add a dedicated
+/// "复读" (repeat) key at row 7, column 2.
+const LAYOUT_TC1000: &[KeyDef] = nc3000_layout!(KeyDef {
+    drow: 0,
+    dcol: 6,
+    row: 7,
+    col: 2,
+    label: "REPT",
+    hint: "HOME",
+});
+
+/// Build a TC800 key definition from its 8x8 matrix position. The TC800 has a
+/// full 8x8 QWERTY matrix rather than the 6x10 keypad of the earlier models.
+const fn tc800_key(row: u8, col: u8, label: &'static str, hint: &'static str) -> KeyDef {
+    KeyDef {
+        drow: row,
+        dcol: col,
+        row,
+        col,
+        label,
+        hint,
+    }
+}
+
+/// TC800 keypad: 8x8 matrix (`drow`/`dcol` map directly to matrix row/col).
+const LAYOUT_TC800: &[KeyDef] = &[
+    // Column 0: shortcuts and power.
+    tc800_key(0, 0, "词库", "F8"),
+    tc800_key(1, 0, "网络", "F11"),
+    tc800_key(2, 0, "英汉", "F5"),
+    tc800_key(3, 0, "剑桥", "F6"),
+    tc800_key(4, 0, "新华", "F7"),
+    tc800_key(5, 0, "时间", "F10"),
+    tc800_key(6, 0, "报时", ""),
+    tc800_key(7, 0, "PWR", "F12"),
+    // Column 1: F1..F4 and 1..4.
+    tc800_key(0, 1, "F1", "F1"),
+    tc800_key(1, 1, "F2", "F2"),
+    tc800_key(2, 1, "F3", "F3"),
+    tc800_key(3, 1, "F4", "F4"),
+    tc800_key(4, 1, "1", "1"),
+    tc800_key(5, 1, "2", "2"),
+    tc800_key(6, 1, "3", "3"),
+    tc800_key(7, 1, "4", "4"),
+    // Column 2: 5..0, Q, W.
+    tc800_key(0, 2, "5", "5"),
+    tc800_key(1, 2, "6", "6"),
+    tc800_key(2, 2, "7", "7"),
+    tc800_key(3, 2, "8", "8"),
+    tc800_key(4, 2, "9", "9"),
+    tc800_key(5, 2, "0", "0"),
+    tc800_key(6, 2, "Q", "Q"),
+    tc800_key(7, 2, "W", "W"),
+    // Column 3: E..P.
+    tc800_key(0, 3, "E", "E"),
+    tc800_key(1, 3, "R", "R"),
+    tc800_key(2, 3, "T", "T"),
+    tc800_key(3, 3, "Y", "Y"),
+    tc800_key(4, 3, "U", "U"),
+    tc800_key(5, 3, "I", "I"),
+    tc800_key(6, 3, "O", "O"),
+    tc800_key(7, 3, "P", "P"),
+    // Column 4: A..K.
+    tc800_key(0, 4, "A", "A"),
+    tc800_key(1, 4, "S", "S"),
+    tc800_key(2, 4, "D", "D"),
+    tc800_key(3, 4, "F", "F"),
+    tc800_key(4, 4, "G", "G"),
+    tc800_key(5, 4, "H", "H"),
+    tc800_key(6, 4, "J", "J"),
+    tc800_key(7, 4, "K", "K"),
+    // Column 5: L, ., Z..N.
+    tc800_key(0, 5, "L", "L"),
+    tc800_key(1, 5, ".", "."),
+    tc800_key(2, 5, "Z", "Z"),
+    tc800_key(3, 5, "X", "X"),
+    tc800_key(4, 5, "C", "C"),
+    tc800_key(5, 5, "V", "V"),
+    tc800_key(6, 5, "B", "B"),
+    tc800_key(7, 5, "N", "N"),
+    // Column 6: M, -, modifiers, ESC and SPACE.
+    tc800_key(0, 6, "M", "M"),
+    tc800_key(1, 6, "-", "-"),
+    tc800_key(2, 6, "中英数", "SHIFT"),
+    tc800_key(3, 6, "输入法", "IME"),
+    tc800_key(4, 6, "发音", ""),
+    tc800_key(5, 6, "符号", ""),
+    tc800_key(6, 6, "跳出", "ESC"),
+    tc800_key(7, 6, "空格", "SPC"),
+    // Column 7: ENTER, arrows, page keys and HELP.
+    tc800_key(0, 7, "输入", "ENT"),
+    tc800_key(1, 7, "上", "UP"),
+    tc800_key(2, 7, "下", "DN"),
+    tc800_key(3, 7, "左", "LT"),
+    tc800_key(4, 7, "右", "RT"),
+    tc800_key(5, 7, "上翻页", "PGUP"),
+    tc800_key(6, 7, "下翻页", "PGDN"),
+    tc800_key(7, 7, "求助", "HELP"),
 ];
 
 /// PC1000 / CC800 keypad (same matrix, from the PC1000 reference keymap).
@@ -1634,6 +1745,8 @@ pub fn layout_for(model: MachineModel) -> &'static [KeyDef] {
         MachineModel::Nc1020 => LAYOUT_NC1020,
         MachineModel::Nc2000 => LAYOUT_NC2000,
         MachineModel::Nc3000 => LAYOUT_NC3000,
+        MachineModel::Tc1000 | MachineModel::Tc1000s | MachineModel::Tc808 => LAYOUT_TC1000,
+        MachineModel::Tc800 => LAYOUT_TC800,
         MachineModel::Pc1000 | MachineModel::Cc800 => LAYOUT_PC1000,
     }
 }
@@ -1674,6 +1787,10 @@ mod tests {
             (MachineModel::Cc800, 0x32),
             (MachineModel::Nc2000, 0x13),
             (MachineModel::Nc3000, 0x13),
+            (MachineModel::Tc1000, 0x13),
+            (MachineModel::Tc1000s, 0x13),
+            (MachineModel::Tc808, 0x13),
+            (MachineModel::Tc800, 0x0f),
         ];
 
         for (model, expected) in expectations {
@@ -1693,6 +1810,10 @@ mod tests {
             MachineModel::Cc800,
             MachineModel::Nc2000,
             MachineModel::Nc3000,
+            MachineModel::Tc1000,
+            MachineModel::Tc1000s,
+            MachineModel::Tc808,
+            MachineModel::Tc800,
         ] {
             assert_eq!(
                 key_id_for_host_key(model, HostKey::Function(12)),
@@ -1709,6 +1830,10 @@ mod tests {
             MachineModel::Cc800,
             MachineModel::Nc2000,
             MachineModel::Nc3000,
+            MachineModel::Tc1000,
+            MachineModel::Tc1000s,
+            MachineModel::Tc808,
+            MachineModel::Tc800,
         ] {
             for host_key in [
                 HostKey::LeftBracket,
@@ -1825,5 +1950,48 @@ mod tests {
         input.set_pointer_key(None);
         input.sync(MachineModel::Nc2000, |key, down| events.push((key, down)));
         assert_eq!(events, vec![(0x13, true), (0x13, false)]);
+    }
+
+    #[test]
+    fn tc1000_series_adds_repeat_key() {
+        for model in [
+            MachineModel::Tc1000,
+            MachineModel::Tc1000s,
+            MachineModel::Tc808,
+        ] {
+            assert_eq!(
+                layout_for(model).len(),
+                layout_for(MachineModel::Nc3000).len() + 1
+            );
+            assert_eq!(key_id_for_host_key(model, HostKey::Home), Some(0x3a));
+        }
+        assert_eq!(
+            key_id_for_host_key(MachineModel::Nc3000, HostKey::Home),
+            None
+        );
+    }
+
+    #[test]
+    fn tc800_uses_full_8x8_matrix() {
+        let layout = layout_for(MachineModel::Tc800);
+        assert_eq!(layout.len(), 64);
+        for def in layout {
+            assert_eq!(
+                key_id_for(MachineModel::Tc800, def.row, def.col),
+                def.drow * 8 + def.dcol
+            );
+        }
+        assert_eq!(
+            key_id_for_host_key(MachineModel::Tc800, HostKey::Letter('a')),
+            Some(0x04)
+        );
+        assert_eq!(
+            key_id_for_host_key(MachineModel::Tc800, HostKey::Return),
+            Some(0x07)
+        );
+        assert_eq!(
+            key_id_for_host_key(MachineModel::Tc800, HostKey::Escape),
+            Some(0x36)
+        );
     }
 }

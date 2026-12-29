@@ -122,9 +122,18 @@ enum NorCmd {
     PollStatus,
 }
 
+fn default_nc3000_variant() -> MachineModel {
+    MachineModel::Nc3000
+}
+
 /// NC3000 machine.
 #[derive(Serialize, Deserialize)]
 pub struct Nc3000Machine {
+    /// Model variant within the NC3000 hardware family. It is not stored in
+    /// persistent state so the serialized layout stays compatible with
+    /// sessions written before the family shared this backend.
+    #[serde(skip, default = "default_nc3000_variant")]
+    variant: MachineModel,
     #[serde(with = "BigArray")]
     io: [u8; 0x40],
     #[serde(with = "BigArray")]
@@ -204,7 +213,13 @@ pub struct Nc3000Machine {
 impl Nc3000Machine {
     /// Create the machine and load its NOR / NAND files.
     pub fn new(files: &RomFiles) -> Result<Self> {
+        Self::new_for_model(MachineModel::Nc3000, files)
+    }
+
+    /// Create a machine for any member of the NC3000 hardware family.
+    pub fn new_for_model(variant: MachineModel, files: &RomFiles) -> Result<Self> {
         let mut machine = Self {
+            variant,
             io: [0; 0x40],
             ext_reg: [0; 256],
             ram: vec![0; 0x10000],
@@ -344,8 +359,13 @@ impl Nc3000Machine {
     }
 
     fn initialize_first_nand_plane(&mut self) {
-        self.nand[NAND_MAGIC_OFFSET..NAND_MAGIC_OFFSET + NAND_MAGIC.len()]
-            .copy_from_slice(NAND_MAGIC);
+        let magic: &[u8] = match self.variant {
+            MachineModel::Tc1000 => b"ggv tc1000",
+            MachineModel::Tc1000s => b"ggv tc1001\n",
+            MachineModel::Tc808 => b"ggv tc808\n",
+            _ => NAND_MAGIC,
+        };
+        self.nand[NAND_MAGIC_OFFSET..NAND_MAGIC_OFFSET + magic.len()].copy_from_slice(magic);
     }
 
     /// Get the current bank window base for a bank index.
@@ -688,13 +708,18 @@ impl Nc3000Machine {
             && self.nand_addr.len() == 1
             && self.nand_addr[0] == 0x00
         {
+            let (manufacturer, device) = match self.variant {
+                MachineModel::Tc1000s => (0xEC, 0x76),
+                MachineModel::Tc808 => (0x98, 0x76),
+                _ => (0xEC, 0x75),
+            };
             if self.nand_read_cnt == 0 {
                 self.nand_read_cnt += 1;
-                return 0xEC;
+                return manufacturer;
             }
             if self.nand_read_cnt == 1 {
                 self.clear_nand_status();
-                return 0x75;
+                return device;
             }
             return 0;
         }
@@ -1412,7 +1437,7 @@ enum MemTarget {
 
 impl Machine for Nc3000Machine {
     fn model(&self) -> MachineModel {
-        MachineModel::Nc3000
+        self.variant
     }
 
     fn reset(&mut self) {
@@ -1574,9 +1599,11 @@ impl Machine for Nc3000Machine {
     }
 
     fn load_persistent_state(&mut self, data: &[u8]) -> Result<()> {
-        let restored =
+        let variant = self.variant;
+        let restored: Self =
             bincode::deserialize(data).context("Failed to deserialize NC3000 persistent state")?;
         *self = restored;
+        self.variant = variant;
         Ok(())
     }
 }

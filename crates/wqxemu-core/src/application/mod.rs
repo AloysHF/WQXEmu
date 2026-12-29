@@ -68,7 +68,10 @@ pub fn validate_name(model: Model, name: &str) -> Result<()> {
         Format::Lav if model != Model::Nc3000 => bail!("LAV import requires NC3000"),
         _ => {}
     }
-    if matches!(model, Model::Nc2000 | Model::Nc3000) {
+    if matches!(
+        model,
+        Model::Nc2000 | Model::Nc3000 | Model::Tc1000 | Model::Tc1000s | Model::Tc808
+    ) {
         let extension = if format == Format::Lav {
             ".lav"
         } else {
@@ -88,9 +91,11 @@ pub(crate) fn list(model: Model, nor: &[u8], nand: Option<&[u8]>) -> Result<Vec<
             block::validate(nor)?;
             Ok(block::list(nor))
         }
-        Model::Nc2000 | Model::Nc3000 => {
+        Model::Nc2000 => nand::list(model, nor, nand.context("Missing NAND image")?),
+        Model::Nc3000 | Model::Tc1000 | Model::Tc1000s | Model::Tc808 => {
             nand::list(model, nor, nand.context("Missing NAND image")?)
         }
+        Model::Tc800 => Ok(Vec::new()),
     }
 }
 
@@ -111,7 +116,7 @@ pub(crate) fn install(
     match model {
         Model::Nc1020 => gffs::inject(nor, &name, payload, replace, format),
         Model::Cc800 | Model::Pc1000 => block::inject(nor, &name, payload, replace, model),
-        Model::Nc2000 | Model::Nc3000 => nand::replace(
+        Model::Nc2000 => nand::replace(
             model,
             nor,
             nand.context("Missing NAND image")?,
@@ -119,6 +124,15 @@ pub(crate) fn install(
             payload,
             replace,
         ),
+        Model::Nc3000 | Model::Tc1000 | Model::Tc1000s | Model::Tc808 => nand::replace(
+            model,
+            nor,
+            nand.context("Missing NAND image")?,
+            &name,
+            payload,
+            replace,
+        ),
+        Model::Tc800 => bail!("TC800 application installation is not supported"),
     }
 }
 

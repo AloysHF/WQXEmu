@@ -10,6 +10,8 @@ with the usual firmware set in the system directory.
 | CC800 | Native BIN or a NOR bank image with its existing file header | Use a visible free NOR slot or name an existing application to replace |
 | NC2000 | Decoded native BIN | Replace an existing NAND application |
 | NC3000 | Decoded native BIN or single-file LAV | Replace an existing file of the same format in NAND |
+| TC1000 / TC1000S / TC808 | Decoded native BIN or single-file LAV | Replace an existing file of the same format in NAND |
+| TC800 | Not supported | — |
 
 The firmware revisions tested on CC800 show the first five entries. NAND
 imports need a paired NOR and NAND image with an application directory.

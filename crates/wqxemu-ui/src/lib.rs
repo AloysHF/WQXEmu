@@ -190,7 +190,10 @@ impl DeviceSkin {
             for x in x0..x1 {
                 let source_x = (x - x0) * LCD_WIDTH / (x1 - x0);
                 let lcd_pixel = lcd[source_y * LCD_WIDTH + source_x] & 0x00FF_FFFF;
-                output[y * self.width + x] = if lcd_pixel == 0x00FF_FFFF {
+                output[y * self.width + x] = if self.model == MachineModel::Tc800 {
+                    // TC800 renders its 16-gray LCD directly.
+                    lcd_pixel
+                } else if lcd_pixel == 0x00FF_FFFF {
                     self.spec.lcd_background
                 } else {
                     self.spec.lcd_foreground
@@ -266,7 +269,11 @@ fn spec_for(model: MachineModel) -> SkinSpec {
             lcd_background: 0x00A7_BA76,
             lcd_foreground: 0x0009_1604,
         },
-        MachineModel::Nc3000 => SkinSpec {
+        MachineModel::Nc3000
+        | MachineModel::Tc1000
+        | MachineModel::Tc1000s
+        | MachineModel::Tc808
+        | MachineModel::Tc800 => SkinSpec {
             screen: Rect {
                 x: 136,
                 y: 122,
@@ -280,6 +287,9 @@ fn spec_for(model: MachineModel) -> SkinSpec {
 }
 
 fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
+    if model == MachineModel::Tc800 {
+        return code_skin::tc800_key_region(def);
+    }
     if def.drow >= 2 {
         return keyboard_region(model, def.drow, def.dcol);
     }
@@ -288,7 +298,11 @@ fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
         MachineModel::Cc800 => cc800_special_region(def),
         MachineModel::Nc1020 => nc1020_special_region(def),
         MachineModel::Nc2000 => nc2000_special_region(def),
-        MachineModel::Nc3000 => nc3000_special_region(def),
+        MachineModel::Nc3000
+        | MachineModel::Tc1000
+        | MachineModel::Tc1000s
+        | MachineModel::Tc808 => nc3000_special_region(def),
+        MachineModel::Tc800 => None,
     }
 }
 
@@ -313,10 +327,14 @@ fn keyboard_region(model: MachineModel, row: u8, col: u8) -> Option<Rect> {
             &[108, 207, 304, 401, 499, 596, 693, 789, 886, 981],
             &[1029, 1112, 1195, 1277],
         ),
-        MachineModel::Nc3000 => (
+        MachineModel::Nc3000
+        | MachineModel::Tc1000
+        | MachineModel::Tc1000s
+        | MachineModel::Tc808 => (
             &[121, 219, 316, 413, 510, 607, 704, 800, 895, 980],
             &[1040, 1121, 1204, 1286],
         ),
+        MachineModel::Tc800 => unreachable!("TC800 uses the 8x8 key_region"),
     };
     Some(Rect::centered(
         columns[col as usize],
@@ -376,6 +394,8 @@ fn nc3000_special_region(def: &KeyDef) -> Option<Rect> {
         (1, col @ 2..=5) => Some(Rect::centered(518 + (col as usize - 2) * 84, 828, 50, 50)),
         (1, 8) => Some(Rect::centered(140, 828, 58, 58)),
         (1, 9) => Some(Rect::centered(132, 956, 56, 56)),
+        // TC1000-series extra "复读" key sits on the right navigator.
+        (0, 6) => Some(Rect::centered(905, 890, 60, 60)),
         _ => None,
     }
 }
@@ -385,12 +405,16 @@ mod tests {
     use super::*;
     use wqxemu_core::layout_for;
 
-    const MODELS: [MachineModel; 5] = [
+    const MODELS: [MachineModel; 9] = [
         MachineModel::Nc1020,
         MachineModel::Nc2000,
         MachineModel::Nc3000,
         MachineModel::Pc1000,
         MachineModel::Cc800,
+        MachineModel::Tc1000,
+        MachineModel::Tc1000s,
+        MachineModel::Tc808,
+        MachineModel::Tc800,
     ];
 
     fn render(skin: &DeviceSkin, lcd: &[u32], pressed: &[bool; 64]) -> Vec<u32> {

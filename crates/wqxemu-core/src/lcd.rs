@@ -37,6 +37,10 @@ pub struct Lcd {
     /// LCD framebuffer (160x80 pixels, 1 bit per pixel, packed bytes)
     /// Stored as raw bytes from RAM, converted to RGBA on output
     framebuffer: Vec<u8>,
+    /// Optional grayscale RGBA framebuffer used by machines with a
+    /// 16-level grayscale display. When present, the 1-bit buffer is ignored.
+    #[serde(default)]
+    rgba_override: Option<Vec<u8>>,
     /// Current LCD address in RAM
     pub lcd_addr: u32,
     /// Whether LCD has been updated this frame
@@ -48,6 +52,7 @@ impl Lcd {
     pub fn new() -> Self {
         Self {
             framebuffer: vec![0; LCD_BUFFER_SIZE],
+            rgba_override: None,
             lcd_addr: 0,
             dirty: false,
         }
@@ -56,8 +61,21 @@ impl Lcd {
     /// Reset LCD state
     pub fn reset(&mut self) {
         self.framebuffer.fill(0);
+        self.rgba_override = None;
         self.lcd_addr = 0;
         self.dirty = false;
+    }
+
+    /// Set a grayscale RGBA framebuffer (160*80*4 bytes). Clears any 1-bit
+    /// framebuffer source so the grayscale data is displayed directly.
+    pub fn set_rgba_override(&mut self, rgba: Vec<u8>) {
+        self.rgba_override = Some(rgba);
+        self.dirty = true;
+    }
+
+    /// Clear any grayscale override, reverting to the 1-bit framebuffer.
+    pub fn clear_rgba_override(&mut self) {
+        self.rgba_override = None;
     }
 
     /// Update LCD address from IO registers
@@ -83,6 +101,7 @@ impl Lcd {
         if addr + LCD_BUFFER_SIZE <= ram.len() {
             self.framebuffer
                 .copy_from_slice(&ram[addr..addr + LCD_BUFFER_SIZE]);
+            self.rgba_override = None;
             self.dirty = true;
             true
         } else {
@@ -99,6 +118,15 @@ impl Lcd {
     /// Returns 160*80 = 12800 u32 values
     pub fn framebuffer_xrgb8888(&self) -> Vec<u32> {
         let mut pixels = Vec::with_capacity(LCD_WIDTH * LCD_HEIGHT);
+        if let Some(rgba) = &self.rgba_override {
+            for chunk in rgba.as_chunks::<4>().0.iter().take(LCD_WIDTH * LCD_HEIGHT) {
+                let r = chunk[0] as u32;
+                let g = chunk[1] as u32;
+                let b = chunk[2] as u32;
+                pixels.push(0xFF000000 | (r << 16) | (g << 8) | b);
+            }
+            return pixels;
+        }
         let on_color: u32 = 0xFF000000; // Black (ARGB)
         let off_color: u32 = 0xFFFFFFFF; // White (ARGB)
 
@@ -120,6 +148,9 @@ impl Lcd {
     /// Get the framebuffer as RGBA8888 bytes (for standalone frontend)
     /// Returns 160*80*4 = 51200 bytes
     pub fn framebuffer_rgba8888(&self) -> Vec<u8> {
+        if let Some(rgba) = &self.rgba_override {
+            return rgba[..(LCD_WIDTH * LCD_HEIGHT * 4).min(rgba.len())].to_vec();
+        }
         let mut pixels = Vec::with_capacity(LCD_WIDTH * LCD_HEIGHT * 4);
         let on_color: [u8; 4] = [0x00, 0x00, 0x00, 0xFF]; // Black (RGBA)
         let off_color: [u8; 4] = [0xFF, 0xFF, 0xFF, 0xFF]; // White (RGBA)

@@ -28,6 +28,14 @@ pub enum MachineModel {
     Nc2000,
     /// NC3000 (10.24 MHz variant, 1MB NOR + two-plane NAND)
     Nc3000,
+    /// TC1000 (NC3000-family hardware with the 纯音王 firmware)
+    Tc1000,
+    /// TC1000S (TC1000 hardware variant)
+    Tc1000s,
+    /// TC808 (NC3000-family hardware variant)
+    Tc808,
+    /// TC800 (16-bit processor, 16-gray LCD, NOR + NAND + page12 Flash)
+    Tc800,
 }
 
 impl MachineModel {
@@ -39,6 +47,10 @@ impl MachineModel {
             MachineModel::Cc800 => "cc800",
             MachineModel::Nc2000 => "nc2000",
             MachineModel::Nc3000 => "nc3000",
+            MachineModel::Tc1000 => "tc1000",
+            MachineModel::Tc1000s => "tc1000s",
+            MachineModel::Tc808 => "tc808",
+            MachineModel::Tc800 => "tc800",
         }
     }
 
@@ -51,8 +63,24 @@ impl MachineModel {
             "cc800" => Some(MachineModel::Cc800),
             "nc2000" => Some(MachineModel::Nc2000),
             "nc3000" => Some(MachineModel::Nc3000),
+            "tc1000" => Some(MachineModel::Tc1000),
+            "tc1000s" => Some(MachineModel::Tc1000s),
+            "tc808" => Some(MachineModel::Tc808),
+            "tc800" => Some(MachineModel::Tc800),
             _ => None,
         }
+    }
+
+    /// Whether this model belongs to the NC3000 hardware family (shared
+    /// memory map, IO register model and NAND controller).
+    pub fn is_nc3000_family(self) -> bool {
+        matches!(
+            self,
+            MachineModel::Nc3000
+                | MachineModel::Tc1000
+                | MachineModel::Tc1000s
+                | MachineModel::Tc808
+        )
     }
 
     /// Folder name below the system directory that holds this model's dumps.
@@ -67,19 +95,27 @@ impl MachineModel {
             MachineModel::Nc1020 => Some("obj_lu.bin"),
             MachineModel::Pc1000 => Some("pc1000.rom"),
             MachineModel::Cc800 => Some("obj.bin"),
-            MachineModel::Nc2000 | MachineModel::Nc3000 => None,
+            MachineModel::Nc2000
+            | MachineModel::Nc3000
+            | MachineModel::Tc1000
+            | MachineModel::Tc1000s
+            | MachineModel::Tc808
+            | MachineModel::Tc800 => None,
         }
     }
 
     /// Name of the NOR Flash dump for this model. NC1020 and CC800 dumps use
     /// the historical `.fls` extension.
-    fn nor_file_name(self) -> &'static str {
+    fn nor_file_name(self) -> String {
         match self {
-            MachineModel::Nc1020 => "nc1020.fls",
-            MachineModel::Pc1000 => "pc1000.nor",
-            MachineModel::Cc800 => "cc800.fls",
-            MachineModel::Nc2000 => "nc2000.nor",
-            MachineModel::Nc3000 => "nc3000.nor",
+            MachineModel::Nc1020 => "nc1020.fls".to_owned(),
+            MachineModel::Pc1000 => "pc1000.nor".to_owned(),
+            MachineModel::Cc800 => "cc800.fls".to_owned(),
+            MachineModel::Nc2000 | MachineModel::Nc3000 => format!("{}.nor", self.name()),
+            MachineModel::Tc1000
+            | MachineModel::Tc1000s
+            | MachineModel::Tc808
+            | MachineModel::Tc800 => format!("{}.nor", self.name()),
         }
     }
 }
@@ -95,7 +131,11 @@ impl MachineModel {
 ///     ├── cc800/{obj.bin, cc800.fls}
 ///     ├── pc1000/{pc1000.rom, pc1000.nor}
 ///     ├── nc2000/{nc2000.nor, nc2000.nand, nc2000.nand0}
-///     └── nc3000/{nc3000.nor, nc3000.nand[, nc3000.nand0]}
+///     ├── nc3000/{nc3000.nor, nc3000.nand[, nc3000.nand0]}
+///     ├── tc1000/{tc1000.nor, tc1000.nand[, tc1000.nand0]}
+///     ├── tc1000s/{tc1000s.nor, tc1000s.nand[, tc1000s.nand0]}
+///     ├── tc808/{tc808.nor, tc808.nand[, tc808.nand0]}
+///     └── tc800/{tc800.nor, tc800.nand[, tc800.page12]}
 /// ```
 ///
 /// The NC1020 and CC800 system ROMs keep their historical dump names.
@@ -105,6 +145,8 @@ pub struct RomFiles {
     pub nor: Option<PathBuf>,
     pub nand: Option<PathBuf>,
     pub nand0: Option<PathBuf>,
+    /// Secondary 128KB NOR/page12 Flash used by the TC800.
+    pub page12: Option<PathBuf>,
 }
 
 /// Root folder below the system directory that holds every model.
@@ -143,6 +185,7 @@ impl RomFiles {
             nor,
             nand,
             nand0,
+            page12: None,
         }
     }
 
@@ -179,17 +222,25 @@ impl RomFiles {
                 if let Some(rom_name) = model.rom_file_name() {
                     files.rom = slot(rom_name, true);
                 }
-                files.nor = slot(model.nor_file_name(), true);
+                files.nor = slot(&model.nor_file_name(), true);
             }
             MachineModel::Nc2000 => {
-                files.nor = slot(model.nor_file_name(), true);
+                files.nor = slot(&model.nor_file_name(), true);
                 files.nand = slot(&format!("{name}.nand"), true);
                 files.nand0 = slot(&format!("{name}.nand0"), true);
             }
-            MachineModel::Nc3000 => {
-                files.nor = slot(model.nor_file_name(), true);
+            MachineModel::Nc3000
+            | MachineModel::Tc1000
+            | MachineModel::Tc1000s
+            | MachineModel::Tc808 => {
+                files.nor = slot(&model.nor_file_name(), true);
                 files.nand = slot(&format!("{name}.nand"), true);
                 files.nand0 = slot(&format!("{name}.nand0"), false);
+            }
+            MachineModel::Tc800 => {
+                files.nor = slot(&model.nor_file_name(), true);
+                files.nand = slot(&format!("{name}.nand"), true);
+                files.page12 = slot(&format!("{name}.page12"), false);
             }
         }
 
@@ -232,17 +283,29 @@ impl RomFiles {
                 require(&self.nor, "NOR Flash")?;
                 reject(&self.nand, "NAND Flash")?;
                 reject(&self.nand0, "NAND0")?;
+                reject(&self.page12, "page12 Flash")?;
             }
             MachineModel::Nc2000 => {
                 reject(&self.rom, "system ROM")?;
                 require(&self.nor, "NOR Flash")?;
                 require(&self.nand, "NAND Flash")?;
                 require(&self.nand0, "NAND0")?;
+                reject(&self.page12, "page12 Flash")?;
             }
-            MachineModel::Nc3000 => {
+            MachineModel::Nc3000
+            | MachineModel::Tc1000
+            | MachineModel::Tc1000s
+            | MachineModel::Tc808 => {
                 reject(&self.rom, "system ROM")?;
                 require(&self.nor, "NOR Flash")?;
                 require(&self.nand, "NAND Flash")?;
+                reject(&self.page12, "page12 Flash")?;
+            }
+            MachineModel::Tc800 => {
+                reject(&self.rom, "system ROM")?;
+                require(&self.nor, "NOR Flash")?;
+                require(&self.nand, "NAND Flash")?;
+                reject(&self.nand0, "NAND0")?;
             }
         }
 
@@ -253,7 +316,7 @@ impl RomFiles {
     pub fn fingerprint(&self) -> Result<u64> {
         let mut hash = 0xcbf2_9ce4_8422_2325u64;
         let mut buffer = [0u8; 64 * 1024];
-        for (slot, path) in [&self.rom, &self.nor, &self.nand, &self.nand0]
+        for (slot, path) in [&self.rom, &self.nor, &self.nand, &self.nand0, &self.page12]
             .into_iter()
             .enumerate()
         {
@@ -472,6 +535,33 @@ mod tests {
         std::fs::write(nc3000.join("nc3000.nand"), b"nand").unwrap();
         let files = RomFiles::for_model(root.path(), MachineModel::Nc3000).unwrap();
         assert!(files.nand0.is_none(), "nc3000.nand0 is optional");
+
+        for model in [
+            MachineModel::Tc1000,
+            MachineModel::Tc1000s,
+            MachineModel::Tc808,
+        ] {
+            let dir = root.path().join("wqxemu").join(model.name());
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join(format!("{}.nor", model.name())), b"nor").unwrap();
+            std::fs::write(dir.join(format!("{}.nand", model.name())), b"nand").unwrap();
+            let files = RomFiles::for_model(root.path(), model).unwrap();
+            assert!(files.nor.is_some());
+            assert!(files.nand.is_some());
+            assert!(files.nand0.is_none());
+            assert!(files.page12.is_none());
+        }
+
+        let tc800 = root.path().join("wqxemu").join("tc800");
+        std::fs::create_dir_all(&tc800).unwrap();
+        std::fs::write(tc800.join("tc800.nor"), b"nor").unwrap();
+        std::fs::write(tc800.join("tc800.nand"), b"nand").unwrap();
+        std::fs::write(tc800.join("tc800.page12"), b"p12").unwrap();
+        let files = RomFiles::for_model(root.path(), MachineModel::Tc800).unwrap();
+        assert!(files.nor.is_some());
+        assert!(files.nand.is_some());
+        assert!(files.page12.is_some());
+        assert!(files.nand0.is_none());
     }
 
     #[test]
@@ -534,6 +624,31 @@ mod tests {
             None,
         );
         assert!(unexpected_rom
+            .validate_for_model(MachineModel::Nc3000)
+            .is_err());
+
+        for model in [
+            MachineModel::Tc1000,
+            MachineModel::Tc1000s,
+            MachineModel::Tc808,
+        ] {
+            assert!(nc2000.validate_for_model(model).is_ok());
+            assert!(missing_nand0.validate_for_model(model).is_ok());
+        }
+        let tc800 = RomFiles::new(
+            None,
+            Some(PathBuf::from("tc800.nor")),
+            Some(PathBuf::from("tc800.nand")),
+            None,
+        );
+        let mut tc800_with_p12 = tc800.clone();
+        tc800_with_p12.page12 = Some(PathBuf::from("tc800.page12"));
+        assert!(tc800.validate_for_model(MachineModel::Tc800).is_ok());
+        assert!(tc800_with_p12
+            .validate_for_model(MachineModel::Tc800)
+            .is_ok());
+        assert!(nc2000.validate_for_model(MachineModel::Tc800).is_err());
+        assert!(tc800_with_p12
             .validate_for_model(MachineModel::Nc3000)
             .is_err());
     }

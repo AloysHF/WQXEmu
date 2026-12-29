@@ -629,6 +629,12 @@ html[lang="en"] .lang-zh {
     border: 1px solid rgba(90, 138, 106, 0.3);
 }
 
+.model-status.partial {
+    background: rgba(214, 166, 72, 0.18);
+    color: #D6A648;
+    border: 1px solid rgba(214, 166, 72, 0.32);
+}
+
 .model-desc {
     font-size: 0.9rem;
     color: var(--text-secondary);
