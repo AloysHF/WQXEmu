@@ -726,7 +726,8 @@ pub struct RomFiles {
   and 65,536 pages.
 - The NC2600C 3.2 firmware boots to the icon menu, lists its NAND
   applications, and supports standby/wake through the shared NC2000 path.
-  The code skin reuses the NC2000 shell with an `NC2600C` label.
+  The code skin has its own `code_skin/nc2600c.rs` shell drawn from
+  `res/NC2600C.png`.
 
 ### Offline flash import
 
@@ -828,9 +829,9 @@ Both frontends sample the same RetroPad bindings through
 
 The standalone app and native libretro core both use `wqxemu-ui` to draw the
 model's code skin, composite the live LCD, and hit-test the pictured keys.
-The TC1000/TC1000S, TC808, TC800 and TC806 shells live in
-`wqxemu-ui/src/code_skin/` (`tc1000.rs`, `tc808.rs`, `tc800.rs`, `tc806.rs`),
-each exporting its own key geometry and drawing routine.
+The NC2600C, TC1000/TC1000S, TC808, TC800 and TC806 shells live in
+`wqxemu-ui/src/code_skin/` (`nc2600c.rs`, `tc1000.rs`, `tc808.rs`, `tc800.rs`,
+`tc806.rs`), each exporting its own key geometry and drawing routine.
 The native libretro core converts normalized
 `RETRO_DEVICE_POINTER` coordinates to the shared canvas and switches between
 the device framebuffer and the raw LCD using libretro video geometry. The
