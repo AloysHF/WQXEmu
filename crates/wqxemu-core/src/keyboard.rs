@@ -1236,6 +1236,100 @@ const LAYOUT_TC800: &[KeyDef] = &[
     tc800_key(7, 7, "求助", "HELP"),
 ];
 
+/// Build a TC806 key definition. `drow`/`dcol` give the physical position on
+/// the device drawing, while `row`/`col` fill an 8x8 matrix sequentially.
+const fn tc806_key(
+    drow: u8,
+    dcol: u8,
+    index: u8,
+    label: &'static str,
+    hint: &'static str,
+) -> KeyDef {
+    KeyDef {
+        drow,
+        dcol,
+        row: index / 8,
+        col: index % 8,
+        label,
+        hint,
+    }
+}
+
+/// TC806 keypad: physical rows of the TC806 shell (placeholder model).
+const LAYOUT_TC806: &[KeyDef] = &[
+    // Row 0: top control row.
+    tc806_key(0, 0, 0, "PWR", "F12"),
+    tc806_key(0, 1, 1, "目录", "F5"),
+    tc806_key(0, 2, 2, "HELP", "HELP"),
+    tc806_key(0, 3, 3, "U盘", "F6"),
+    tc806_key(0, 4, 4, "录音笔", "F7"),
+    tc806_key(0, 5, 5, "发音", "F8"),
+    // Row 1: function shortcuts and two page keys.
+    tc806_key(1, 0, 6, "英汉", "F9"),
+    tc806_key(1, 1, 7, "名片", "F10"),
+    tc806_key(1, 2, 8, "计算", "F11"),
+    tc806_key(1, 3, 9, "测验", "F1"),
+    tc806_key(1, 4, 10, "时间", "F2"),
+    tc806_key(1, 5, 11, "报时", "F3"),
+    tc806_key(1, 6, 12, "PGUP", "PGUP"),
+    tc806_key(1, 7, 13, "PGDN", "PGDN"),
+    // Row 2: number keys.
+    tc806_key(2, 0, 14, "1", "1"),
+    tc806_key(2, 1, 15, "2", "2"),
+    tc806_key(2, 2, 16, "3", "3"),
+    tc806_key(2, 3, 17, "4", "4"),
+    tc806_key(2, 4, 18, "5", "5"),
+    tc806_key(2, 5, 19, "6", "6"),
+    tc806_key(2, 6, 20, "7", "7"),
+    tc806_key(2, 7, 21, "8", "8"),
+    tc806_key(2, 8, 22, "9", "9"),
+    tc806_key(2, 9, 23, "0", "0"),
+    // Row 3: QWERTY row with backspace.
+    tc806_key(3, 0, 24, "Q", "Q"),
+    tc806_key(3, 1, 25, "W", "W"),
+    tc806_key(3, 2, 26, "E", "E"),
+    tc806_key(3, 3, 27, "R", "R"),
+    tc806_key(3, 4, 28, "T", "T"),
+    tc806_key(3, 5, 29, "Y", "Y"),
+    tc806_key(3, 6, 30, "U", "U"),
+    tc806_key(3, 7, 31, "I", "I"),
+    tc806_key(3, 8, 32, "O", "O"),
+    tc806_key(3, 9, 33, "P", "P"),
+    tc806_key(3, 10, 34, "BKSP", ""),
+    // Row 4: home row.
+    tc806_key(4, 0, 35, "A", "A"),
+    tc806_key(4, 1, 36, "S", "S"),
+    tc806_key(4, 2, 37, "D", "D"),
+    tc806_key(4, 3, 38, "F", "F"),
+    tc806_key(4, 4, 39, "G", "G"),
+    tc806_key(4, 5, 40, "H", "H"),
+    tc806_key(4, 6, 41, "J", "J"),
+    tc806_key(4, 7, 42, "K", "K"),
+    tc806_key(4, 8, 43, "L", "L"),
+    tc806_key(4, 9, 44, ".", "."),
+    // Row 5: shift row.
+    tc806_key(5, 0, 45, "SHIFT", ""),
+    tc806_key(5, 1, 46, "Z", "Z"),
+    tc806_key(5, 2, 47, "X", "X"),
+    tc806_key(5, 3, 48, "C", "C"),
+    tc806_key(5, 4, 49, "V", "V"),
+    tc806_key(5, 5, 50, "B", "B"),
+    tc806_key(5, 6, 51, "N", "N"),
+    tc806_key(5, 7, 52, "M", "M"),
+    // Row 6: bottom row.
+    tc806_key(6, 0, 53, "符号", ""),
+    tc806_key(6, 1, 54, "输入法", "IME"),
+    tc806_key(6, 2, 55, "中/英", ""),
+    tc806_key(6, 3, 56, "ESC", "ESC"),
+    tc806_key(6, 4, 57, "SPC", "SPC"),
+    tc806_key(6, 5, 58, "输入", "ENT"),
+    // Row 7: navigation cluster.
+    tc806_key(7, 0, 59, "UP", "UP"),
+    tc806_key(7, 1, 60, "LT", "LT"),
+    tc806_key(7, 2, 61, "RT", "RT"),
+    tc806_key(7, 3, 62, "DN", "DN"),
+];
+
 /// PC1000 / CC800 keypad (same matrix, from the PC1000 reference keymap).
 const LAYOUT_PC1000: &[KeyDef] = &[
     // Top row: hotkeys.
@@ -1747,6 +1841,7 @@ pub fn layout_for(model: MachineModel) -> &'static [KeyDef] {
         MachineModel::Nc3000 => LAYOUT_NC3000,
         MachineModel::Tc1000 | MachineModel::Tc1000s | MachineModel::Tc808 => LAYOUT_TC1000,
         MachineModel::Tc800 => LAYOUT_TC800,
+        MachineModel::Tc806 => LAYOUT_TC806,
         MachineModel::Pc1000 | MachineModel::Cc800 => LAYOUT_PC1000,
     }
 }
@@ -1792,6 +1887,7 @@ mod tests {
             (MachineModel::Tc1000s, 0x13),
             (MachineModel::Tc808, 0x13),
             (MachineModel::Tc800, 0x0f),
+            (MachineModel::Tc806, 0x3b),
         ];
 
         for (model, expected) in expectations {
@@ -1816,6 +1912,7 @@ mod tests {
             MachineModel::Tc1000s,
             MachineModel::Tc808,
             MachineModel::Tc800,
+            MachineModel::Tc806,
         ] {
             assert_eq!(
                 key_id_for_host_key(model, HostKey::Function(12)),
@@ -1837,6 +1934,7 @@ mod tests {
             MachineModel::Tc1000s,
             MachineModel::Tc808,
             MachineModel::Tc800,
+            MachineModel::Tc806,
         ] {
             for host_key in [
                 HostKey::LeftBracket,

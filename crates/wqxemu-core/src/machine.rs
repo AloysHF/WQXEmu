@@ -38,6 +38,8 @@ pub enum MachineModel {
     Tc808,
     /// TC800 (16-bit processor, 16-gray LCD, NOR + NAND + page12 Flash)
     Tc800,
+    /// TC806 (placeholder: device shell and notice screen only)
+    Tc806,
 }
 
 impl MachineModel {
@@ -54,6 +56,7 @@ impl MachineModel {
             MachineModel::Tc1000s => "tc1000s",
             MachineModel::Tc808 => "tc808",
             MachineModel::Tc800 => "tc800",
+            MachineModel::Tc806 => "tc806",
         }
     }
 
@@ -71,6 +74,7 @@ impl MachineModel {
             "tc1000s" => Some(MachineModel::Tc1000s),
             "tc808" => Some(MachineModel::Tc808),
             "tc800" => Some(MachineModel::Tc800),
+            "tc806" => Some(MachineModel::Tc806),
             _ => None,
         }
     }
@@ -111,7 +115,8 @@ impl MachineModel {
             | MachineModel::Tc1000
             | MachineModel::Tc1000s
             | MachineModel::Tc808
-            | MachineModel::Tc800 => None,
+            | MachineModel::Tc800
+            | MachineModel::Tc806 => None,
         }
     }
 
@@ -128,7 +133,8 @@ impl MachineModel {
             MachineModel::Tc1000
             | MachineModel::Tc1000s
             | MachineModel::Tc808
-            | MachineModel::Tc800 => format!("{}.nor", self.name()),
+            | MachineModel::Tc800
+            | MachineModel::Tc806 => format!("{}.nor", self.name()),
         }
     }
 }
@@ -208,6 +214,11 @@ impl RomFiles {
     /// Only the files the model uses are read, by their exact names. Every
     /// missing required file is listed in the returned error.
     pub fn for_model(system_dir: &Path, model: MachineModel) -> Result<Self> {
+        if model == MachineModel::Tc806 {
+            // TC806 is a placeholder machine: it boots straight to the
+            // device shell and does not need firmware dumps yet.
+            return Ok(Self::default());
+        }
         let dir = firmware_directory(system_dir, model).ok_or_else(|| {
             anyhow::anyhow!(
                 "Firmware directory not found: {}/wqxemu/{}",
@@ -257,6 +268,7 @@ impl RomFiles {
                 files.nand = slot(&format!("{name}.nand"), true);
                 files.page12 = slot(&format!("{name}.page12"), false);
             }
+            MachineModel::Tc806 => unreachable!("TC806 returns before firmware lookup"),
         }
 
         if !missing.is_empty() {
@@ -322,6 +334,13 @@ impl RomFiles {
                 require(&self.nor, "NOR Flash")?;
                 require(&self.nand, "NAND Flash")?;
                 reject(&self.nand0, "NAND0")?;
+            }
+            MachineModel::Tc806 => {
+                reject(&self.rom, "system ROM")?;
+                reject(&self.nor, "NOR Flash")?;
+                reject(&self.nand, "NAND Flash")?;
+                reject(&self.nand0, "NAND0")?;
+                reject(&self.page12, "page12 Flash")?;
             }
         }
 

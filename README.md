@@ -16,13 +16,13 @@
   <a href="https://qm.qq.com/q/LAO7DKAWUC"><img src="https://img.shields.io/badge/QQ%E7%BE%A4-Join%20Us-12B7F5?logo=tencent-qq&logoColor=white" alt="QQ Group"></a>
 </p>
 
-A Wenquxing (文曲星) electronic dictionary emulator written in Rust, using Low-Level Emulation (LLE) to run real firmware. Supports NC1020, PC1000, CC800, NC2000, NC2600C, NC3000, TC1000, TC1000S, TC808, and TC800 models.
+A Wenquxing (文曲星) electronic dictionary emulator written in Rust, using Low-Level Emulation (LLE) to run real firmware. Supports NC1020, PC1000, CC800, NC2000, NC2600C, NC3000, TC1000, TC1000S, TC808, and TC800 models, plus a device-shell preview for TC806.
 
 ## Features
 
 - **6502/W65C02 CPU emulation** — cycle-accurate instruction execution with BCD support, plus a dedicated 16-bit CPU core for TC800
 - **Bank-switched memory** — full memory map with NOR/NAND flash, RAM, and IO registers
-- **Multi-model architecture** — shared `Machine` trait with NC1020 / PC1000 / CC800 / NC2000 / NC2600C / NC3000 / TC1000 / TC1000S / TC808 / TC800 backends (PC1000 and CC800 boot to the main menu; NC1020/PC1000/CC800/NC2000/NC2600C/NC3000/TC1000/TC1000S/TC808 support standby/wake)
+- **Multi-model architecture** — shared `Machine` trait with NC1020 / PC1000 / CC800 / NC2000 / NC2600C / NC3000 / TC1000 / TC1000S / TC808 / TC800 backends (PC1000 and CC800 boot to the main menu; NC1020/PC1000/CC800/NC2000/NC2600C/NC3000/TC1000/TC1000S/TC808 support standby/wake). TC806 currently only boots a placeholder device shell whose LCD reports that the model is not supported yet
 - **LCD display** — 160×80 pixel display with model-correct framebuffer placement, 4 grayscale levels and ghosting on the classic models, and 16 grayscale levels on TC800
 - **Keyboard and controller input** — complete QWERTY keyboard matrix emulation and shared RetroPad bindings in the standalone app and RetroArch
 - **Device skins and virtual keypad** — the standalone app and RetroArch share the code-drawn device with a live LCD, interactive keys, and pressed-key highlights.
@@ -71,6 +71,7 @@ tmp/system/
 | TC1000S | `tc1000s.nor` + `tc1000s.nand` (+ optional `tc1000s.nand0`) |
 | TC808 | `tc808.nor` + `tc808.nand` (+ optional `tc808.nand0`) |
 | TC800 | `tc800.nor` + `tc800.nand` (+ optional `tc800.page12`) |
+| TC806 | No firmware required; boots the device-shell preview and shows a not-supported notice on the LCD |
 
 The folder name must match `--model` exactly, and the file names are matched
 byte-for-byte. Existing dumps keep their original names; only the folder
@@ -209,7 +210,8 @@ crates/
 │           ├── cc800.rs       # CC800 model
 │           ├── nc2000.rs      # NC2000 / NC2600C models
 │           ├── nc3000.rs      # NC3000 / TC1000 / TC1000S / TC808 models
-│           └── tc800.rs       # TC800 model (16-bit CPU)
+│           ├── tc800.rs       # TC800 model (16-bit CPU)
+│           └── tc806.rs       # TC806 placeholder (device-shell preview)
 ├── wqxemu/                    # Standalone binary (→ wqx-emu)
 │   └── src/
 │       └── main.rs            # Window loop and CLI frontend
@@ -236,11 +238,13 @@ For detailed architecture information, see [ARCHITECTURE.md](docs/ARCHITECTURE.m
 | TC1000S | ⚠️ Partial | <img src="res/TC1000S.png" width="120"> | Shares the TC1000 backend with TC1000S flash ID and NAND marker; no hardware dump verified |
 | TC808 | ⚠️ Partial | <img src="res/TC808.png" width="120"> | Shares the TC1000 backend with TC808 flash ID and NAND marker; no hardware dump verified |
 | TC800 | ✅ Working | <img src="res/TC800.png" width="120"> | Boots to menu, 16-level grayscale LCD and keyboard work |
+| TC806 | 🚧 Preview | <img src="res/TC806.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 
 | Status | Description |
 |--------|-------------|
 | ✅ Working | Model boots and runs correctly |
 | ⚠️ Partial | Model boots but has issues |
+| 🚧 Preview | Device shell is drawn and the model boots to a placeholder screen |
 | ❌ Not Working | Model does not boot or crashes |
 
 ## Contributing

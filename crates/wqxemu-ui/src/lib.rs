@@ -269,11 +269,7 @@ fn spec_for(model: MachineModel) -> SkinSpec {
             lcd_background: 0x00A7_BA76,
             lcd_foreground: 0x0009_1604,
         },
-        MachineModel::Nc3000
-        | MachineModel::Tc1000
-        | MachineModel::Tc1000s
-        | MachineModel::Tc808
-        | MachineModel::Tc800 => SkinSpec {
+        MachineModel::Nc3000 => SkinSpec {
             screen: Rect {
                 x: 136,
                 y: 122,
@@ -283,12 +279,70 @@ fn spec_for(model: MachineModel) -> SkinSpec {
             lcd_background: 0x008D_AE78,
             lcd_foreground: 0x0013_2715,
         },
+        // TC skins keep the printed F-key label margin to the right of the
+        // active LCD; the skin paints that margin in the LCD background color.
+        MachineModel::Tc1000 => SkinSpec {
+            screen: Rect {
+                x: 146,
+                y: 99,
+                width: 716,
+                height: 370,
+            },
+            lcd_background: 0x0066_7361,
+            lcd_foreground: 0x001A_2219,
+        },
+        MachineModel::Tc1000s => SkinSpec {
+            screen: Rect {
+                x: 142,
+                y: 95,
+                width: 712,
+                height: 374,
+            },
+            lcd_background: 0x0069_7563,
+            lcd_foreground: 0x001A_2219,
+        },
+        MachineModel::Tc808 => SkinSpec {
+            screen: Rect {
+                x: 144,
+                y: 92,
+                width: 752,
+                height: 358,
+            },
+            lcd_background: 0x0068_7463,
+            lcd_foreground: 0x0018_2015,
+        },
+        MachineModel::Tc800 => SkinSpec {
+            screen: Rect {
+                x: 133,
+                y: 108,
+                width: 828,
+                height: 416,
+            },
+            lcd_background: 0x006B_7665,
+            lcd_foreground: 0x001A_2219,
+        },
+        MachineModel::Tc806 => SkinSpec {
+            screen: Rect {
+                x: 164,
+                y: 117,
+                width: 756,
+                height: 485,
+            },
+            lcd_background: 0x006A_7464,
+            lcd_foreground: 0x001A_2219,
+        },
     }
 }
 
 fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
-    if model == MachineModel::Tc800 {
-        return code_skin::tc800_key_region(def);
+    match model {
+        MachineModel::Tc1000 | MachineModel::Tc1000s => {
+            return code_skin::tc1000_key_region(model, def);
+        }
+        MachineModel::Tc808 => return code_skin::tc808_key_region(def),
+        MachineModel::Tc800 => return code_skin::tc800_key_region(def),
+        MachineModel::Tc806 => return code_skin::tc806_key_region(def),
+        _ => {}
     }
     if def.drow >= 2 {
         return keyboard_region(model, def.drow, def.dcol);
@@ -298,11 +352,12 @@ fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
         MachineModel::Cc800 => cc800_special_region(def),
         MachineModel::Nc1020 => nc1020_special_region(def),
         MachineModel::Nc2000 | MachineModel::Nc2600c => nc2000_special_region(def),
-        MachineModel::Nc3000
-        | MachineModel::Tc1000
+        MachineModel::Nc3000 => nc3000_special_region(def),
+        MachineModel::Tc1000
         | MachineModel::Tc1000s
-        | MachineModel::Tc808 => nc3000_special_region(def),
-        MachineModel::Tc800 => None,
+        | MachineModel::Tc808
+        | MachineModel::Tc800
+        | MachineModel::Tc806 => unreachable!("TC models return above"),
     }
 }
 
@@ -327,14 +382,15 @@ fn keyboard_region(model: MachineModel, row: u8, col: u8) -> Option<Rect> {
             &[108, 207, 304, 401, 499, 596, 693, 789, 886, 981],
             &[1029, 1112, 1195, 1277],
         ),
-        MachineModel::Nc3000
-        | MachineModel::Tc1000
-        | MachineModel::Tc1000s
-        | MachineModel::Tc808 => (
+        MachineModel::Nc3000 => (
             &[121, 219, 316, 413, 510, 607, 704, 800, 895, 980],
             &[1040, 1121, 1204, 1286],
         ),
-        MachineModel::Tc800 => unreachable!("TC800 uses the 8x8 key_region"),
+        MachineModel::Tc1000
+        | MachineModel::Tc1000s
+        | MachineModel::Tc808
+        | MachineModel::Tc800
+        | MachineModel::Tc806 => unreachable!("TC models use their own key regions"),
     };
     Some(Rect::centered(
         columns[col as usize],
@@ -405,7 +461,7 @@ mod tests {
     use super::*;
     use wqxemu_core::layout_for;
 
-    const MODELS: [MachineModel; 10] = [
+    const MODELS: [MachineModel; 11] = [
         MachineModel::Nc1020,
         MachineModel::Nc2000,
         MachineModel::Nc2600c,
@@ -416,6 +472,7 @@ mod tests {
         MachineModel::Tc1000s,
         MachineModel::Tc808,
         MachineModel::Tc800,
+        MachineModel::Tc806,
     ];
 
     fn render(skin: &DeviceSkin, lcd: &[u32], pressed: &[bool; 64]) -> Vec<u32> {

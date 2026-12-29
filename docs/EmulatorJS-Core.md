@@ -102,7 +102,9 @@ nc1020.zip
 ```
 
 The folder name selects the model (`nc1020`, `pc1000`, `cc800`, `nc2000`,
-`nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`). EmulatorJS exposes no core-option UI, so the archive itself names
+`nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `tc806`).
+`tc806` is a device-shell preview that needs no firmware files (the folder
+can be empty); its LCD reports that the model is not supported yet. EmulatorJS exposes no core-option UI, so the archive itself names
 the model. An archive with zero or several model folders is rejected rather
 than guessed, and the single-file content that a game-oriented frontend would
 provide cannot boot these machines.
@@ -121,6 +123,7 @@ File names are case-sensitive and must match the table below exactly.
 | TC1000S | `tc1000s.nor`, `tc1000s.nand` (`tc1000s.nand0` optional) |
 | TC808 | `tc808.nor`, `tc808.nand` (`tc808.nand0` optional) |
 | TC800 | `tc800.nor`, `tc800.nand` (`tc800.page12` optional) |
+| TC806 | none (shell preview only; empty `wqxemu/tc806/` folder selects it) |
 
 Firmware dumps are copyrighted; this bundle ships none. Guest writes to
 NOR/NAND stay in the wasm filesystem and are lost when the page is reloaded.

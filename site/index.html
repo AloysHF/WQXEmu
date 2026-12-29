@@ -60,7 +60,7 @@
             </h1>
             <p class="hero-desc" data-i18n="heroDesc">
                 以 Rust 编写的文曲星电子词典模拟器，采用低级仿真(LLE)技术运行真实固件。<br>
-                支持 NC1020、PC1000、CC800、NC2000、NC2600C、NC3000、TC1000、TC1000S、TC808、TC800 十款机型。
+                支持 NC1020、PC1000、CC800、NC2000、NC2600C、NC3000、TC1000、TC1000S、TC808、TC800 十款机型，并提供 TC806 界面预览。
             </p>
             <div class="hero-actions">
                 <a href="play.html" class="btn btn-primary">
@@ -179,7 +179,7 @@
         <section class="section models" id="models">
             <div class="container">
                 <h2 class="section-title" data-i18n="modelsTitle">支持机型</h2>
-                <p class="section-subtitle" data-i18n="modelsSubtitle">十款文曲星机型，完整硬件仿真</p>
+                <p class="section-subtitle" data-i18n="modelsSubtitle">十款文曲星机型，完整硬件仿真，另附 TC806 界面预览</p>
                 <div class="models-grid">
                     <div class="model-card" data-model="nc1020">
                         <div class="model-img-wrap">
@@ -279,6 +279,16 @@
                             <h3 class="model-name">TC800</h3>
                             <span class="model-status working" data-i18n="statusWorking">正常运行</span>
                             <p class="model-desc" data-i18n="tc800Desc">启动到主菜单，16 级灰阶 LCD 与 8×8 键盘正常工作</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="tc806">
+                        <div class="model-img-wrap">
+                            <img src="res/TC806.png" alt="TC806" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">TC806</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="tc806Desc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
                         </div>
                     </div>
                 </div>
@@ -474,6 +484,7 @@
                                 <tr><td>TC1000S</td><td><code>tc1000s.nor</code> + <code>tc1000s.nand</code></td><td><code>tc1000s.nand0</code></td></tr>
                                 <tr><td>TC808</td><td><code>tc808.nor</code> + <code>tc808.nand</code></td><td><code>tc808.nand0</code></td></tr>
                                 <tr><td>TC800</td><td><code>tc800.nor</code> + <code>tc800.nand</code></td><td><code>tc800.page12</code></td></tr>
+                                <tr><td>TC806</td><td>—（仅界面预览）</td><td>—</td></tr>
                             </tbody>
                         </table>
                     </div>

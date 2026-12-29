@@ -17,6 +17,8 @@ def find_font(*candidates):
 # Latin / symbol font — must cover Unicode superscripts and math symbols.
 LATIN_FONT = find_font(
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    r"C:\Windows\Fonts\segoeui.ttf",
+    r"C:\Windows\Fonts\seguisym.ttf",
     r"C:\Windows\Fonts\msyh.ttc",
     "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
 )
@@ -43,6 +45,14 @@ STRINGS = [
     "剑桥", "根查字", "解析", "词库", "学习", "系统", "帮助", "零点", "翻页",
     "查看", "翻译", "双解", "英解", "汉解", "税", "合",
     "复读", "朗读", "变速", "暂停",
+    # TC1000 / TC1000S / TC808 / TC806 / TC800 shell labels.
+    "全真人发音", "纯音王", "完整内置", "新华词典", "剑桥美国英语词典", "资讯",
+    "百科", "新华", "美音", "英音", "数码辞典", "相关字", "美式发音", "英式发音",
+    "娱乐", "助理", "目录", "辞库", "U盘", "录音笔", "慢三", "慢二", "慢一",
+    "正常", "快一", "新增", "编辑", "反义", "复数", "开关", "该机型尚未支持",
+    "中/英", "返回", "同义", "上市", "触摸", "辞典", "汉字", "发音王", "英汉双解",
+    "新旧", "空白", "文字", "大小", "亮度", "对比度", "自动", "关机", "开机",
+    "角度", "视听教材", "数码辞典",
 ]
 LABEL_SIZES = [12, 14, 16, 20, 22, 24, 28, 34, 40, 48, 52, 58, 68, 72]
 BRAND_SIZES = [22, 34, 40, 48, 52, 58, 68, 72]

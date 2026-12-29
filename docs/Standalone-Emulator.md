@@ -66,10 +66,11 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
     │   ├── tc808.nor
     │   ├── tc808.nand
     │   └── tc808.nand0    # optional
-    └── tc800/
-        ├── tc800.nor
-        ├── tc800.nand
-        └── tc800.page12    # optional
+    ├── tc800/
+    │   ├── tc800.nor
+    │   ├── tc800.nand
+    │   └── tc800.page12    # optional
+    └── tc806/              # shell preview only; no files required
 ```
 
 | Model | Required files | Optional files |
@@ -84,6 +85,7 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
 | TC1000S | `tc1000s.nor`, `tc1000s.nand` | `tc1000s.nand0` |
 | TC808 | `tc808.nor`, `tc808.nand` | `tc808.nand0` |
 | TC800 | `tc800.nor`, `tc800.nand` | `tc800.page12` |
+| TC806 | none (shell preview only) | — |
 
 The folder names and file names are compared byte-for-byte. `WQXEmu/`,
 `NC1020/` or `OBJ_LU.BIN` are not recognized; only `wqxemu/`, `nc1020/`
@@ -111,7 +113,7 @@ wqx-emu [OPTIONS] [APP]
 ### Model and Firmware
 
 - `--model <MODEL>` — Model to emulate (default: `nc1020`)
-  - One of `nc1020`, `pc1000`, `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`
+  - One of `nc1020`, `pc1000`, `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `tc806`
   - Selects `<system-dir>/wqxemu/<MODEL>/`
 - `--system-dir <DIR>` — Root that contains the `wqxemu/` folder (default: `system`)
 
@@ -239,6 +241,9 @@ wqx-emu --model tc1000 --system-dir system
 # TC800 with NOR, NAND, and Page12 (Page12 optional)
 wqx-emu --model tc800 --system-dir system
 
+# TC806 device-shell preview (no firmware required)
+wqx-emu --model tc806 --system-dir system
+
 # 2x scale device window
 wqx-emu --model nc1020 --system-dir system --scale 2
 
@@ -264,7 +269,8 @@ wqx-emu --model nc2000 --system-dir system --state-file nc2000.wqxs
    missing file. File names are case-sensitive; place the dumps with the
    exact names from the table above.
 3. **"unknown model '...'"** — Use one of `nc1020`, `pc1000`, `cc800`,
-   `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`.
+   `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`,
+   `tc806`.
 4. **"State file mismatch"** — Use a state file created with the same model
    and firmware.
 

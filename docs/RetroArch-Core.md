@@ -79,6 +79,7 @@ different case are not used. Only the selected model's files are required.
 | TC1000S | `tc1000s.nor`, `tc1000s.nand` | `tc1000s.nand0` |
 | TC808 | `tc808.nor`, `tc808.nand` | `tc808.nand0` |
 | TC800 | `tc800.nor`, `tc800.nand` | `tc800.page12` |
+| TC806 | none (shell preview only) | — |
 
 ### Firmware File Placement
 
@@ -118,10 +119,11 @@ system/
     │   ├── tc808.nor
     │   ├── tc808.nand
     │   └── tc808.nand0    # Optional
-    └── tc800/
-        ├── tc800.nor
-        ├── tc800.nand
-        └── tc800.page12    # Optional
+    ├── tc800/
+    │   ├── tc800.nor
+    │   ├── tc800.nand
+    │   └── tc800.page12    # Optional
+    └── tc806/              # Shell preview only; no files required
 ```
 
 RetroArch's core information page lists the firmware for all supported models. Those

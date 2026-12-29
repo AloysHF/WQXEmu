@@ -16,7 +16,10 @@ mod nc1020;
 mod nc2000;
 mod nc3000;
 mod pc1000;
+mod tc1000;
 mod tc800;
+mod tc806;
+mod tc808;
 
 pub(super) const WINDOW_BACKGROUND: u32 = 0xF0F0F0;
 pub(super) const WHITE: u32 = 0xFFFFFF;
@@ -57,8 +60,20 @@ pub(super) fn render(
     canvas.resize(width, height)
 }
 
+pub(super) fn tc1000_key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
+    tc1000::key_region(model, def)
+}
+
+pub(super) fn tc808_key_region(def: &KeyDef) -> Option<Rect> {
+    tc808::key_region(def)
+}
+
 pub(super) fn tc800_key_region(def: &KeyDef) -> Option<Rect> {
     tc800::key_region(def)
+}
+
+pub(super) fn tc806_key_region(def: &KeyDef) -> Option<Rect> {
+    tc806::key_region(def)
 }
 
 fn draw_device(canvas: &mut Canvas, model: MachineModel, screen: Rect, layout: &[KeyDef]) {
@@ -66,19 +81,12 @@ fn draw_device(canvas: &mut Canvas, model: MachineModel, screen: Rect, layout: &
         MachineModel::Nc1020 => nc1020::draw(canvas, screen, layout),
         MachineModel::Nc2000 => nc2000::draw(canvas, screen, layout, MachineModel::Nc2000),
         MachineModel::Nc2600c => nc2000::draw(canvas, screen, layout, MachineModel::Nc2600c),
-        MachineModel::Nc3000
-        | MachineModel::Tc1000
-        | MachineModel::Tc1000s
-        | MachineModel::Tc808 => {
-            let label = match model {
-                MachineModel::Tc1000 => "TC1000",
-                MachineModel::Tc1000s => "TC1000S",
-                MachineModel::Tc808 => "TC808",
-                _ => "NC3000",
-            };
-            nc3000::draw(canvas, screen, layout, label)
-        }
+        MachineModel::Nc3000 => nc3000::draw(canvas, screen, layout, "NC3000"),
+        MachineModel::Tc1000 => tc1000::draw(canvas, screen, layout, tc1000::Variant::Tc1000),
+        MachineModel::Tc1000s => tc1000::draw(canvas, screen, layout, tc1000::Variant::Tc1000s),
+        MachineModel::Tc808 => tc808::draw(canvas, screen, layout),
         MachineModel::Tc800 => tc800::draw(canvas, screen, layout),
+        MachineModel::Tc806 => tc806::draw(canvas, screen, layout),
         MachineModel::Pc1000 => pc1000::draw(canvas, screen, layout),
         MachineModel::Cc800 => cc800::draw(canvas, screen, layout),
     }
@@ -413,7 +421,8 @@ fn draw_key_captions(canvas: &mut Canvas, model: MachineModel, region: Rect, def
             | MachineModel::Tc1000
             | MachineModel::Tc1000s
             | MachineModel::Tc808
-            | MachineModel::Tc800 => {
+            | MachineModel::Tc800
+            | MachineModel::Tc806 => {
                 canvas.text_centered(
                     caption,
                     region.x + region.width / 2,
@@ -482,6 +491,45 @@ pub(super) fn draw_styled_button(
         mix(style.face, WHITE, 7, 1),
     );
     (inset, inner_radius)
+}
+
+/// Draw a raised keycap with explicit gradient stops and return its inset
+/// face rectangle. Newer skins use this directly so each model can pick its
+/// own face colors without going through the shared legacy style table.
+pub(super) fn draw_gradient_button(
+    canvas: &mut Canvas,
+    region: Rect,
+    radius: usize,
+    border: u32,
+    top: u32,
+    bottom: u32,
+) -> Rect {
+    let shadow = Rect {
+        x: region.x + 2,
+        y: region.y + 4,
+        ..region
+    };
+    canvas.rounded_rect(shadow, radius, mix(border, WHITE, 2, 1));
+    canvas.rounded_rect(region, radius, border);
+    let inset = Rect {
+        x: region.x + 3,
+        y: region.y + 3,
+        width: region.width.saturating_sub(6),
+        height: region.height.saturating_sub(7),
+    };
+    let inner_radius = radius.saturating_sub(2).max(2);
+    canvas.gradient_rounded_rect(inset, inner_radius, top, bottom);
+    canvas.rounded_rect(
+        Rect {
+            x: inset.x + 4,
+            y: inset.y + 2,
+            width: inset.width.saturating_sub(8),
+            height: 2,
+        },
+        1,
+        mix(top, WHITE, 7, 1),
+    );
+    inset
 }
 
 pub(super) fn draw_aux_button(
@@ -560,7 +608,8 @@ fn key_style(model: MachineModel, def: &KeyDef) -> ButtonStyle {
         | MachineModel::Tc1000
         | MachineModel::Tc1000s
         | MachineModel::Tc808
-        | MachineModel::Tc800 => ButtonStyle {
+        | MachineModel::Tc800
+        | MachineModel::Tc806 => ButtonStyle {
             face: 0x4A4E54,
             border: 0x14161A,
             text: 0xF2F4F6,
@@ -726,7 +775,8 @@ fn segment_color(model: MachineModel) -> u32 {
         | MachineModel::Tc1000
         | MachineModel::Tc1000s
         | MachineModel::Tc808
-        | MachineModel::Tc800 => 0x7AC8CE,
+        | MachineModel::Tc800
+        | MachineModel::Tc806 => 0x7AC8CE,
     }
 }
 
@@ -818,7 +868,8 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
             | MachineModel::Tc1000
             | MachineModel::Tc1000s
             | MachineModel::Tc808
-            | MachineModel::Tc800 => "帮助",
+            | MachineModel::Tc800
+            | MachineModel::Tc806 => "帮助",
             _ => "求助",
         },
         (_, 5, 1) => match model {
@@ -826,7 +877,8 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
             | MachineModel::Tc1000
             | MachineModel::Tc1000s
             | MachineModel::Tc808
-            | MachineModel::Tc800 => "中英度",
+            | MachineModel::Tc800
+            | MachineModel::Tc806 => "中英度",
             _ => "中英数",
         },
         (_, 5, 2) => "输入法",
@@ -835,7 +887,8 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
             | MachineModel::Tc1000
             | MachineModel::Tc1000s
             | MachineModel::Tc808
-            | MachineModel::Tc800 => "删除",
+            | MachineModel::Tc800
+            | MachineModel::Tc806 => "删除",
             _ => "跳出",
         },
         (_, 5, 6) => "空格",
@@ -857,7 +910,8 @@ fn category_label(model: MachineModel, def: &KeyDef) -> Option<(&'static str, u3
         | MachineModel::Tc1000
         | MachineModel::Tc1000s
         | MachineModel::Tc808
-        | MachineModel::Tc800 => &["游戏", "换算", "系统", "汉英", "词库", "学习"],
+        | MachineModel::Tc800
+        | MachineModel::Tc806 => &["游戏", "换算", "系统", "汉英", "词库", "学习"],
     };
     let color = category_color(model);
     match (model, def.drow, def.dcol) {
@@ -983,7 +1037,8 @@ fn sublabel_color(model: MachineModel) -> u32 {
         | MachineModel::Tc1000
         | MachineModel::Tc1000s
         | MachineModel::Tc808
-        | MachineModel::Tc800 => 0x7AC8CE,
+        | MachineModel::Tc800
+        | MachineModel::Tc806 => 0x7AC8CE,
     }
 }
 

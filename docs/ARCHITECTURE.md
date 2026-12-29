@@ -456,7 +456,7 @@ Real-Time Clock registers.
 
 - `model()` / `MachineModel` — stable model identifier
   (`nc1020`, `pc1000`, `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`,
-  `tc1000s`, `tc808`, `tc800`)
+  `tc1000s`, `tc808`, `tc800`, `tc806`)
 - `load_rom(&RomFiles)` — load ROM / NOR / NAND dumps
 - `reset()` / `step(&mut Cpu)` — reset and execute one instruction
 - `end_of_frame(&mut Cpu)` — per-frame LCD copy and wake-up handling
@@ -491,6 +491,7 @@ pub struct RomFiles {
 | `nc3000.rs` | 1MB NOR + ~66MB NAND (`*.nor` / `*.nand`) | Boots to clock screen, standby/wake works |
 | `nc3000.rs` (TC1000 / TC1000S / TC808) | 1MB NOR + 32MB/64MB NAND (`*.nor` / `*.nand`) | TC1000 boots to menu after first-boot storage preparation and standby/wake; TC1000S/TC808 share the backend |
 | `tc800.rs` | 2.38MB NOR + ~33MB NAND + optional 128KB Page12 (`*.nor` / `*.nand` / `*.page12`) | Boots to menu, 16-level grayscale LCD and 8×8 keyboard work |
+| `tc806.rs` | None (boots without firmware) | Placeholder: draws the device shell and shows a not-supported notice on the LCD |
 
 ### NC1020
 
@@ -665,6 +666,20 @@ pub struct RomFiles {
   and peripheral state through a compact snapshot; the firmware set is bound
   by a fingerprint instead of being copied into the state.
 
+### TC806 (device-shell preview)
+
+- TC806 has no native emulation yet. `tc806.rs` implements the `Machine`
+  trait as a placeholder so the model can be selected and started without
+  firmware: it accepts an empty `RomFiles` set, ignores key presses and
+  repaints a fixed 160×80 notice ("该机型尚未支持") every frame.
+- State handling is intentionally minimal: save states carry the default
+  CPU snapshot, persistent sessions only store a format version, and both
+  restore paths repaint the notice. Application listing is empty and
+  installation is rejected.
+- The shell, LCD bezel and 63-key keyboard are drawn by
+  `wqxemu-ui/src/code_skin/tc806.rs`; the green LCD notice uses 16×16 bitmap
+  glyphs embedded in `tc806.rs`.
+
 ### NC2000
 
 - No large ROM dump; firmware lives on NOR + NAND. Banks 0x00-0x0F select
@@ -775,7 +790,8 @@ its system directory:
     ├── tc1000/{tc1000.nor, tc1000.nand[, tc1000.nand0]}
     ├── tc1000s/{tc1000s.nor, tc1000s.nand[, tc1000s.nand0]}
     ├── tc808/{tc808.nor, tc808.nand[, tc808.nand0]}
-    └── tc800/{tc800.nor, tc800.nand[, tc800.page12]}
+    ├── tc800/{tc800.nor, tc800.nand[, tc800.page12]}
+    └── tc806/ (no firmware required)
 ```
 
 The NC1020 and CC800 system ROMs keep their historical dump names
@@ -787,7 +803,7 @@ byte-for-byte, so `WQXEmu/`, `NC1020/` or `OBJ_LU.BIN` are rejected even on a
 case-insensitive filesystem. Every missing required file is reported.
 
 - Standalone frontend: `--system-dir <DIR>` (default `system`) and
-  `--model nc1020|pc1000|cc800|nc2000|nc2600c|nc3000|tc1000|tc1000s|tc808|tc800`
+  `--model nc1020|pc1000|cc800|nc2000|nc2600c|nc3000|tc1000|tc1000s|tc808|tc800|tc806`
   (default `nc1020`).
 - Libretro frontend: reads the `wqxemu_model` core option, resolves that
   model's files under the frontend system directory, and starts without
@@ -812,6 +828,9 @@ Both frontends sample the same RetroPad bindings through
 
 The standalone app and native libretro core both use `wqxemu-ui` to draw the
 model's code skin, composite the live LCD, and hit-test the pictured keys.
+The TC1000/TC1000S, TC808, TC800 and TC806 shells live in
+`wqxemu-ui/src/code_skin/` (`tc1000.rs`, `tc808.rs`, `tc800.rs`, `tc806.rs`),
+each exporting its own key geometry and drawing routine.
 The native libretro core converts normalized
 `RETRO_DEVICE_POINTER` coordinates to the shared canvas and switches between
 the device framebuffer and the raw LCD using libretro video geometry. The
