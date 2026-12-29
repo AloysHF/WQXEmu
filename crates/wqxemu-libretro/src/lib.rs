@@ -562,6 +562,7 @@ fn machine_model_tag(model: MachineModel) -> u8 {
         MachineModel::Tc808 => 7,
         MachineModel::Tc800 => 8,
         MachineModel::Tc806 => 10,
+        MachineModel::Cc100 => 11,
     }
 }
 
@@ -1299,7 +1300,7 @@ fn set_core_variables() {
     let variables = [
         RetroVariable {
             key: c"wqxemu_model".as_ptr(),
-            value: c"Machine Model (Restart); nc1020|pc1000|cc800|nc2000|nc2600c|nc3000|tc1000|tc1000s|tc808|tc800|tc806"
+            value: c"Machine Model (Restart); nc1020|pc1000|cc800|nc2000|nc2600c|nc3000|tc1000|tc1000s|tc808|tc800|tc806|cc100"
                 .as_ptr(),
         },
         #[cfg(not(target_os = "emscripten"))]

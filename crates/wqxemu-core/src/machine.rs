@@ -40,6 +40,8 @@ pub enum MachineModel {
     Tc800,
     /// TC806 (placeholder: device shell and notice screen only)
     Tc806,
+    /// CC100 (placeholder: device shell and notice screen only)
+    Cc100,
 }
 
 impl MachineModel {
@@ -57,6 +59,7 @@ impl MachineModel {
             MachineModel::Tc808 => "tc808",
             MachineModel::Tc800 => "tc800",
             MachineModel::Tc806 => "tc806",
+            MachineModel::Cc100 => "cc100",
         }
     }
 
@@ -75,6 +78,7 @@ impl MachineModel {
             "tc808" => Some(MachineModel::Tc808),
             "tc800" => Some(MachineModel::Tc800),
             "tc806" => Some(MachineModel::Tc806),
+            "cc100" => Some(MachineModel::Cc100),
             _ => None,
         }
     }
@@ -83,7 +87,7 @@ impl MachineModel {
     /// drawn shell and needs no firmware, while the LCD reports that the
     /// model is not supported yet.
     pub fn is_preview(self) -> bool {
-        matches!(self, MachineModel::Tc806)
+        matches!(self, MachineModel::Tc806 | MachineModel::Cc100)
     }
 
     /// Whether this model belongs to the NC2000 hardware family (shared
@@ -123,7 +127,8 @@ impl MachineModel {
             | MachineModel::Tc1000s
             | MachineModel::Tc808
             | MachineModel::Tc800
-            | MachineModel::Tc806 => None,
+            | MachineModel::Tc806
+            | MachineModel::Cc100 => None,
         }
     }
 
@@ -141,7 +146,8 @@ impl MachineModel {
             | MachineModel::Tc1000s
             | MachineModel::Tc808
             | MachineModel::Tc800
-            | MachineModel::Tc806 => format!("{}.nor", self.name()),
+            | MachineModel::Tc806
+            | MachineModel::Cc100 => format!("{}.nor", self.name()),
         }
     }
 }
@@ -275,7 +281,9 @@ impl RomFiles {
                 files.nand = slot(&format!("{name}.nand"), true);
                 files.page12 = slot(&format!("{name}.page12"), false);
             }
-            MachineModel::Tc806 => unreachable!("preview models return before firmware lookup"),
+            MachineModel::Tc806 | MachineModel::Cc100 => {
+                unreachable!("preview models return before firmware lookup")
+            }
         }
 
         if !missing.is_empty() {
@@ -342,7 +350,7 @@ impl RomFiles {
                 require(&self.nand, "NAND Flash")?;
                 reject(&self.nand0, "NAND0")?;
             }
-            MachineModel::Tc806 => {
+            MachineModel::Tc806 | MachineModel::Cc100 => {
                 reject(&self.rom, "system ROM")?;
                 reject(&self.nor, "NOR Flash")?;
                 reject(&self.nand, "NAND Flash")?;

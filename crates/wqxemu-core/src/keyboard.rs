@@ -1832,6 +1832,65 @@ const LAYOUT_NC1020: &[KeyDef] = &[
     nc1020_key(5, 9, 0x1F, "RT", "RT"),
 ];
 
+/// Build a CC100 key definition: `drow`/`dcol` are the physical 9x4 key
+/// grid of the shell, `index` fills the 8x8 matrix sequentially.
+const fn cc100_key(
+    drow: u8,
+    dcol: u8,
+    index: u8,
+    label: &'static str,
+    hint: &'static str,
+) -> KeyDef {
+    KeyDef {
+        drow,
+        dcol,
+        row: index / 8,
+        col: index % 8,
+        label,
+        hint,
+    }
+}
+
+/// CC100 keypad: nine columns by four rows of the landscape body.
+const LAYOUT_CC100: &[KeyDef] = &[
+    cc100_key(0, 0, 0, "Q", "Q"),
+    cc100_key(0, 1, 1, "W", "W"),
+    cc100_key(0, 2, 2, "E", "E"),
+    cc100_key(0, 3, 3, "R", "R"),
+    cc100_key(0, 4, 4, "T/7", "T"),
+    cc100_key(0, 5, 5, "Y/8", "Y"),
+    cc100_key(0, 6, 6, "U/9", "U"),
+    cc100_key(0, 7, 7, "I", "I"),
+    cc100_key(0, 8, 8, "O", "O"),
+    cc100_key(1, 0, 9, "A", "A"),
+    cc100_key(1, 1, 10, "S", "S"),
+    cc100_key(1, 2, 11, "D", "D"),
+    cc100_key(1, 3, 12, "F", "F"),
+    cc100_key(1, 4, 13, "G/4", "G"),
+    cc100_key(1, 5, 14, "H/5", "H"),
+    cc100_key(1, 6, 15, "J/6", "J"),
+    cc100_key(1, 7, 16, "K", "K"),
+    cc100_key(1, 8, 17, "L", "L"),
+    cc100_key(2, 0, 18, "Z", "Z"),
+    cc100_key(2, 1, 19, "X", "X"),
+    cc100_key(2, 2, 20, "C", "C"),
+    cc100_key(2, 3, 21, "V", "V"),
+    cc100_key(2, 4, 22, "B/1", "B"),
+    cc100_key(2, 5, 23, "N/2", "N"),
+    cc100_key(2, 6, 24, "M/3", "M"),
+    cc100_key(2, 7, 25, "UP", "UP"),
+    cc100_key(2, 8, 26, "输入", "ENT"),
+    cc100_key(3, 0, 27, "ON/OFF", "F12"),
+    cc100_key(3, 1, 28, "求助", "HELP"),
+    cc100_key(3, 2, 29, "中英数", "SHIFT"),
+    cc100_key(3, 3, 30, "跳出", "ESC"),
+    cc100_key(3, 4, 31, "P/0", "P"),
+    cc100_key(3, 5, 32, ".", "."),
+    cc100_key(3, 6, 33, "LT", "LT"),
+    cc100_key(3, 7, 34, "DN", "DN"),
+    cc100_key(3, 8, 35, "RT", "RT"),
+];
+
 /// Keypad layout for a model, used by frontends to draw the virtual
 /// keypad and translate mouse clicks.
 pub fn layout_for(model: MachineModel) -> &'static [KeyDef] {
@@ -1842,6 +1901,7 @@ pub fn layout_for(model: MachineModel) -> &'static [KeyDef] {
         MachineModel::Tc1000 | MachineModel::Tc1000s | MachineModel::Tc808 => LAYOUT_TC1000,
         MachineModel::Tc800 => LAYOUT_TC800,
         MachineModel::Tc806 => LAYOUT_TC806,
+        MachineModel::Cc100 => LAYOUT_CC100,
         MachineModel::Pc1000 | MachineModel::Cc800 => LAYOUT_PC1000,
     }
 }

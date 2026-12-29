@@ -341,6 +341,16 @@ fn spec_for(model: MachineModel) -> SkinSpec {
             lcd_background: 0x006A_7464,
             lcd_foreground: 0x001A_2219,
         },
+        MachineModel::Cc100 => SkinSpec {
+            screen: Rect {
+                x: 61,
+                y: 472,
+                width: 718,
+                height: 207,
+            },
+            lcd_background: 0x008D_9C89,
+            lcd_foreground: 0x001A_2219,
+        },
     }
 }
 
@@ -352,6 +362,7 @@ fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
         MachineModel::Tc808 => return code_skin::tc808_key_region(def),
         MachineModel::Tc800 => return code_skin::tc800_key_region(def),
         MachineModel::Tc806 => return code_skin::tc806_key_region(def),
+        MachineModel::Cc100 => return code_skin::cc100_key_region(def),
         MachineModel::Nc2600c => return code_skin::nc2600c_key_region(def),
         _ => {}
     }
@@ -369,7 +380,8 @@ fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
         | MachineModel::Tc1000s
         | MachineModel::Tc808
         | MachineModel::Tc800
-        | MachineModel::Tc806 => unreachable!("TC models return above"),
+        | MachineModel::Tc806
+        | MachineModel::Cc100 => unreachable!("TC models return above"),
     }
 }
 
@@ -402,7 +414,8 @@ fn keyboard_region(model: MachineModel, row: u8, col: u8) -> Option<Rect> {
         | MachineModel::Tc1000s
         | MachineModel::Tc808
         | MachineModel::Tc800
-        | MachineModel::Tc806 => unreachable!("TC models use their own key regions"),
+        | MachineModel::Tc806
+        | MachineModel::Cc100 => unreachable!("TC models use their own key regions"),
     };
     Some(Rect::centered(
         columns[col as usize],
@@ -473,7 +486,7 @@ mod tests {
     use super::*;
     use wqxemu_core::layout_for;
 
-    const MODELS: [MachineModel; 11] = [
+    const MODELS: [MachineModel; 12] = [
         MachineModel::Nc1020,
         MachineModel::Nc2000,
         MachineModel::Nc2600c,
@@ -485,6 +498,7 @@ mod tests {
         MachineModel::Tc808,
         MachineModel::Tc800,
         MachineModel::Tc806,
+        MachineModel::Cc100,
     ];
 
     fn render(skin: &DeviceSkin, lcd: &[u32], pressed: &[bool; 64]) -> Vec<u32> {
@@ -594,6 +608,15 @@ mod tests {
 
     /// A device body must cover most of the canvas; a partially drawn skin
     /// would leave the window background visible across the shell.
+    /// Landscape shells are aspect-fitted, so their body fills a smaller
+    /// share of the portrait canvas.
+    fn minimum_painted_percent(model: MachineModel) -> usize {
+        match model {
+            MachineModel::Cc100 => 40,
+            _ => 50,
+        }
+    }
+
     #[test]
     fn code_skin_paints_most_of_the_canvas() {
         for model in MODELS {
@@ -605,7 +628,7 @@ mod tests {
                 .count();
             let percent = painted * 100 / skin.pixels.len();
             assert!(
-                percent > 50,
+                percent > minimum_painted_percent(model),
                 "{} skin covers only {percent}% of the canvas",
                 model.name()
             );
