@@ -259,7 +259,7 @@ fn spec_for(model: MachineModel) -> SkinSpec {
             lcd_background: 0x0090_A872,
             lcd_foreground: 0x0010_220B,
         },
-        MachineModel::Nc2000 | MachineModel::Nc2600c => SkinSpec {
+        MachineModel::Nc2000 => SkinSpec {
             screen: Rect {
                 x: 107,
                 y: 90,
@@ -268,6 +268,16 @@ fn spec_for(model: MachineModel) -> SkinSpec {
             },
             lcd_background: 0x00A7_BA76,
             lcd_foreground: 0x0009_1604,
+        },
+        MachineModel::Nc2600c => SkinSpec {
+            screen: Rect {
+                x: 94,
+                y: 100,
+                width: 852,
+                height: 402,
+            },
+            lcd_background: 0x00AB_B7A4,
+            lcd_foreground: 0x0016_1F16,
         },
         MachineModel::Nc3000 => SkinSpec {
             screen: Rect {
@@ -342,6 +352,7 @@ fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
         MachineModel::Tc808 => return code_skin::tc808_key_region(def),
         MachineModel::Tc800 => return code_skin::tc800_key_region(def),
         MachineModel::Tc806 => return code_skin::tc806_key_region(def),
+        MachineModel::Nc2600c => return code_skin::nc2600c_key_region(def),
         _ => {}
     }
     if def.drow >= 2 {
@@ -351,8 +362,9 @@ fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
         MachineModel::Pc1000 => pc1000_special_region(def),
         MachineModel::Cc800 => cc800_special_region(def),
         MachineModel::Nc1020 => nc1020_special_region(def),
-        MachineModel::Nc2000 | MachineModel::Nc2600c => nc2000_special_region(def),
+        MachineModel::Nc2000 => nc2000_special_region(def),
         MachineModel::Nc3000 => nc3000_special_region(def),
+        MachineModel::Nc2600c => unreachable!("NC2600C uses its own key regions"),
         MachineModel::Tc1000
         | MachineModel::Tc1000s
         | MachineModel::Tc808

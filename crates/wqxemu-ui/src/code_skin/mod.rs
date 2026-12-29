@@ -14,6 +14,7 @@ mod font;
 mod cc800;
 mod nc1020;
 mod nc2000;
+mod nc2600c;
 mod nc3000;
 mod pc1000;
 mod tc1000;
@@ -60,6 +61,10 @@ pub(super) fn render(
     canvas.resize(width, height)
 }
 
+pub(super) fn nc2600c_key_region(def: &KeyDef) -> Option<Rect> {
+    nc2600c::key_region(def)
+}
+
 pub(super) fn tc1000_key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
     tc1000::key_region(model, def)
 }
@@ -80,7 +85,7 @@ fn draw_device(canvas: &mut Canvas, model: MachineModel, screen: Rect, layout: &
     match model {
         MachineModel::Nc1020 => nc1020::draw(canvas, screen, layout),
         MachineModel::Nc2000 => nc2000::draw(canvas, screen, layout, MachineModel::Nc2000),
-        MachineModel::Nc2600c => nc2000::draw(canvas, screen, layout, MachineModel::Nc2600c),
+        MachineModel::Nc2600c => nc2600c::draw(canvas, screen, layout),
         MachineModel::Nc3000 => nc3000::draw(canvas, screen, layout, "NC3000"),
         MachineModel::Tc1000 => tc1000::draw(canvas, screen, layout, tc1000::Variant::Tc1000),
         MachineModel::Tc1000s => tc1000::draw(canvas, screen, layout, tc1000::Variant::Tc1000s),
@@ -1097,6 +1102,38 @@ impl Canvas {
             let weight = row.min(span);
             mix(top, bottom, (span - weight) as u32, weight as u32)
         });
+    }
+
+    pub(super) fn horizontal_gradient_rounded_rect(
+        &mut self,
+        rect: Rect,
+        radius: usize,
+        left: u32,
+        right: u32,
+    ) {
+        let span = rect.width.max(1).saturating_sub(1);
+        let x1 = (rect.x + rect.width).min(SOURCE_WIDTH);
+        let y1 = (rect.y + rect.height).min(SOURCE_HEIGHT);
+        let radius = radius.min(rect.width / 2).min(rect.height / 2);
+        for y in rect.y.min(SOURCE_HEIGHT)..y1 {
+            for x in rect.x.min(SOURCE_WIDTH)..x1 {
+                let dx = if x < rect.x + radius {
+                    rect.x + radius - x
+                } else {
+                    x.saturating_sub(rect.x + rect.width - radius - 1)
+                };
+                let dy = if y < rect.y + radius {
+                    rect.y + radius - y
+                } else {
+                    y.saturating_sub(rect.y + rect.height - radius - 1)
+                };
+                if dx == 0 || dy == 0 || dx * dx + dy * dy <= radius * radius {
+                    let weight = (x - rect.x).min(span);
+                    self.pixels[y * SOURCE_WIDTH + x] =
+                        mix(left, right, (span - weight) as u32, weight as u32);
+                }
+            }
+        }
     }
 
     fn paint_rounded_rect(&mut self, rect: Rect, radius: usize, color: impl Fn(usize) -> u32) {
