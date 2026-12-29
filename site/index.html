@@ -60,7 +60,7 @@
             </h1>
             <p class="hero-desc" data-i18n="heroDesc">
                 以 Rust 编写的文曲星电子词典模拟器，采用低级仿真(LLE)技术运行真实固件。<br>
-                支持 NC1020、PC1000、CC800、NC2000、NC3000、TC1000、TC1000S、TC808、TC800 九款机型。
+                支持 NC1020、PC1000、CC800、NC2000、NC2600C、NC3000、TC1000、TC1000S、TC808、TC800 十款机型。
             </p>
             <div class="hero-actions">
                 <a href="play.html" class="btn btn-primary">
@@ -82,7 +82,7 @@
             </div>
             <div class="hero-stats">
                 <div class="stat">
-                    <span class="stat-num">9</span>
+                    <span class="stat-num">10</span>
                     <span class="stat-label" data-i18n="statModels">款机型</span>
                 </div>
                 <div class="stat-divider"></div>
@@ -108,6 +108,7 @@
                 <img src="res/PC1000.png" alt="PC1000" class="device-img" data-model="PC1000">
                 <img src="res/CC800.png" alt="CC800" class="device-img" data-model="CC800">
                 <img src="res/NC2000.png" alt="NC2000" class="device-img" data-model="NC2000">
+                <img src="res/NC2600C.png" alt="NC2600C" class="device-img" data-model="NC2600C">
                 <img src="res/NC3000.png" alt="NC3000" class="device-img" data-model="NC3000">
                 <img src="res/TC1000.png" alt="TC1000" class="device-img" data-model="TC1000">
                 <img src="res/TC800.png" alt="TC800" class="device-img" data-model="TC800">
@@ -117,9 +118,10 @@
                 <button class="device-dot" data-index="1" aria-label="PC1000"></button>
                 <button class="device-dot" data-index="2" aria-label="CC800"></button>
                 <button class="device-dot" data-index="3" aria-label="NC2000"></button>
-                <button class="device-dot" data-index="4" aria-label="NC3000"></button>
-                <button class="device-dot" data-index="5" aria-label="TC1000"></button>
-                <button class="device-dot" data-index="6" aria-label="TC800"></button>
+                <button class="device-dot" data-index="4" aria-label="NC2600C"></button>
+                <button class="device-dot" data-index="5" aria-label="NC3000"></button>
+                <button class="device-dot" data-index="6" aria-label="TC1000"></button>
+                <button class="device-dot" data-index="7" aria-label="TC800"></button>
             </div>
         </div>
         <div class="hero-scroll-hint">
@@ -177,7 +179,7 @@
         <section class="section models" id="models">
             <div class="container">
                 <h2 class="section-title" data-i18n="modelsTitle">支持机型</h2>
-                <p class="section-subtitle" data-i18n="modelsSubtitle">九款文曲星机型，完整硬件仿真</p>
+                <p class="section-subtitle" data-i18n="modelsSubtitle">十款文曲星机型，完整硬件仿真</p>
                 <div class="models-grid">
                     <div class="model-card" data-model="nc1020">
                         <div class="model-img-wrap">
@@ -217,6 +219,16 @@
                             <h3 class="model-name">NC2000</h3>
                             <span class="model-status working" data-i18n="statusWorking">正常运行</span>
                             <p class="model-desc" data-i18n="nc2000Desc">支持时钟、应用列表导航和待机唤醒</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="nc2600c">
+                        <div class="model-img-wrap">
+                            <img src="res/NC2600C.png" alt="NC2600C" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">NC2600C</h3>
+                            <span class="model-status working" data-i18n="statusWorking">正常运行</span>
+                            <p class="model-desc" data-i18n="nc2600cDesc">启动到主菜单，应用列表与待机唤醒正常工作</p>
                         </div>
                     </div>
                     <div class="model-card" data-model="nc3000">
@@ -456,6 +468,7 @@
                                 <tr><td>PC1000</td><td><code>pc1000.rom</code> + <code>pc1000.nor</code></td><td>—</td></tr>
                                 <tr><td>CC800</td><td><code>obj.bin</code> + <code>cc800.fls</code></td><td>—</td></tr>
                                 <tr><td>NC2000</td><td><code>nc2000.nor</code> + <code>nc2000.nand</code> + <code>nc2000.nand0</code></td><td>—</td></tr>
+                                <tr><td>NC2600C</td><td><code>nc2600c.nor</code> + <code>nc2600c.nand</code></td><td><code>nc2600c.nand0</code></td></tr>
                                 <tr><td>NC3000</td><td><code>nc3000.nor</code> + <code>nc3000.nand</code></td><td><code>nc3000.nand0</code></td></tr>
                                 <tr><td>TC1000</td><td><code>tc1000.nor</code> + <code>tc1000.nand</code></td><td><code>tc1000.nand0</code></td></tr>
                                 <tr><td>TC1000S</td><td><code>tc1000s.nor</code> + <code>tc1000s.nand</code></td><td><code>tc1000s.nand0</code></td></tr>

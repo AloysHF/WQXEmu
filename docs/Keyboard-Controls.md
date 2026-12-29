@@ -39,7 +39,7 @@ shortcut to exit; Escape is reserved for the emulated device.
 
 ## Model Hotkeys
 
-| PC key | NC1020 / PC1000 / CC800 / NC2000 | NC3000 / TC1000 / TC1000S / TC808 | TC800 |
+| PC key | NC1020 / PC1000 / CC800 / NC2000 / NC2600C | NC3000 / TC1000 / TC1000S / TC808 | TC800 |
 |--------|------------------------------------|------------------------------------|-------|
 | F5 | Dictionary | Game | Game |
 | F6 | Card / Contacts | Calculator | Calculator |
@@ -49,6 +49,7 @@ shortcut to exit; Escape is reserved for the emulated device.
 | F10 | Time | Lexicon | Lexicon |
 | F11 | Network | Study | Study |
 
+NC2600C uses the same 6×10 keypad and host bindings as NC2000.
 TC1000, TC1000S and TC808 add a REPT (repeat) key on their shared 6×10 keypad.
 TC800 uses an 8×8 QWERTY keypad; its physical-key bindings follow the labels
 printed on the TC800 skin.

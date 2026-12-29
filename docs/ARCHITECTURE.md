@@ -455,8 +455,8 @@ Real-Time Clock registers.
 `Machine` is the trait a model must implement:
 
 - `model()` / `MachineModel` — stable model identifier
-  (`nc1020`, `pc1000`, `cc800`, `nc2000`, `nc3000`, `tc1000`, `tc1000s`,
-  `tc808`, `tc800`)
+  (`nc1020`, `pc1000`, `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`,
+  `tc1000s`, `tc808`, `tc800`)
 - `load_rom(&RomFiles)` — load ROM / NOR / NAND dumps
 - `reset()` / `step(&mut Cpu)` — reset and execute one instruction
 - `end_of_frame(&mut Cpu)` — per-frame LCD copy and wake-up handling
@@ -487,7 +487,7 @@ pub struct RomFiles {
 | `nc1020.rs` | 24MB ROM (`obj_lu.bin`) + 1MB NOR (`nc1020.fls`) | Complete, boots to menu |
 | `pc1000.rs` | 12MB ROM (`pc1000.rom` = obj1+obj2+obj3) + 512KB NOR | Complete, boots to menu, keyboard + NOR work |
 | `cc800.rs` | 16MB ROM (`obj.bin`) + 512KB NOR (`cc800.fls`) | Complete, boots to menu, keyboard + NOR work |
-| `nc2000.rs` | NOR + NAND (`*.nor` / `*.nand`) | Boots to clock screen, standby/wake works |
+| `nc2000.rs` (NC2000 / NC2600C) | NOR + NAND (`*.nor` / `*.nand`) | NC2000 boots to clock screen; NC2600C boots to menu; standby/wake works |
 | `nc3000.rs` | 1MB NOR + ~66MB NAND (`*.nor` / `*.nand`) | Boots to clock screen, standby/wake works |
 | `nc3000.rs` (TC1000 / TC1000S / TC808) | 1MB NOR + 32MB/64MB NAND (`*.nor` / `*.nand`) | TC1000 boots to menu after first-boot storage preparation and standby/wake; TC1000S/TC808 share the backend |
 | `tc800.rs` | 2.38MB NOR + ~33MB NAND + optional 128KB Page12 (`*.nor` / `*.nand` / `*.page12`) | Boots to menu, 16-level grayscale LCD and 8×8 keyboard work |
@@ -697,12 +697,28 @@ pub struct RomFiles {
   enters standby and wakes on key press. UART and infrared file transfer are
   outside the current emulation scope.
 
+### NC2600C
+
+- NC2600C shares the NC2000 memory map, IO register model, keypad matrix and
+  NAND controller, so `nc2000.rs` keeps a per-model variant instead of a
+  separate backend. The variant is skipped by serde to preserve existing
+  NC2000 session files.
+- The firmware identifies its first NAND plane with the `ggv nc2010` marker
+  instead of `ggv nc2000`. When `nc2600c.nand0` is absent, the emulator
+  synthesizes the 64-page first plane and writes this marker.
+- The main NAND dump is 32MB (65,472 pages) and uses the NC2000 allocation
+  signature `0x79`; application listing and replacement accept both 65,472
+  and 65,536 pages.
+- The NC2600C 3.2 firmware boots to the icon menu, lists its NAND
+  applications, and supports standby/wake through the shared NC2000 path.
+  The code skin reuses the NC2000 shell with an `NC2600C` label.
+
 ### Offline flash import
 
 Both frontends use the core's application installer to update the device's
 writable flash before the firmware boots. Device sessions persist the
 modified flash, and source firmware files are opened read-only.
-On NC2000, NC3000 and the TC1000 family, the tool resolves directory slots and
+On NC2000, NC2600C, NC3000 and the TC1000 family, the tool resolves directory slots and
 the target's existing block allocation through active NOR records. The NAND output
 updates the selected directory entry and its data pages, including their
 ECC and checksums. See [Flash Import](Flash-Import.md).
@@ -754,6 +770,7 @@ its system directory:
     ├── cc800/{obj.bin, cc800.fls}
     ├── pc1000/{pc1000.rom, pc1000.nor}
     ├── nc2000/{nc2000.nor, nc2000.nand, nc2000.nand0}
+    ├── nc2600c/{nc2600c.nor, nc2600c.nand[, nc2600c.nand0]}
     ├── nc3000/{nc3000.nor, nc3000.nand[, nc3000.nand0]}
     ├── tc1000/{tc1000.nor, tc1000.nand[, tc1000.nand0]}
     ├── tc1000s/{tc1000s.nor, tc1000s.nand[, tc1000s.nand0]}
@@ -770,7 +787,7 @@ byte-for-byte, so `WQXEmu/`, `NC1020/` or `OBJ_LU.BIN` are rejected even on a
 case-insensitive filesystem. Every missing required file is reported.
 
 - Standalone frontend: `--system-dir <DIR>` (default `system`) and
-  `--model nc1020|pc1000|cc800|nc2000|nc3000|tc1000|tc1000s|tc808|tc800`
+  `--model nc1020|pc1000|cc800|nc2000|nc2600c|nc3000|tc1000|tc1000s|tc808|tc800`
   (default `nc1020`).
 - Libretro frontend: reads the `wqxemu_model` core option, resolves that
   model's files under the frontend system directory, and starts without

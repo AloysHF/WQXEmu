@@ -23,6 +23,7 @@
         "pc1000",
         "cc800",
         "nc2000",
+        "nc2600c",
         "nc3000",
         "tc1000",
         "tc1000s",
@@ -103,6 +104,31 @@
       "hint": {
         "en": "NC2000 first NAND plane; needed when the NC2000 model is selected.",
         "zh": "NC2000 第一 NAND 平面；选择 NC2000 机型时需要。"
+      }
+    },
+    {
+      "file": "wqxemu/nc2600c/nc2600c.nor",
+      "required": false,
+      "hint": {
+        "en": "NC2600C NOR Flash dump; needed when the NC2600C model is selected.",
+        "zh": "NC2600C NOR Flash 转储；选择 NC2600C 机型时需要。"
+      }
+    },
+    {
+      "file": "wqxemu/nc2600c/nc2600c.nand",
+      "required": false,
+      "hint": {
+        "en": "NC2600C NAND Flash dump; needed when the NC2600C model is selected.",
+        "zh": "NC2600C NAND Flash 转储；选择 NC2600C 机型时需要。"
+      }
+    },
+    {
+      "file": "wqxemu/nc2600c/nc2600c.nand0",
+      "required": false,
+      "optional": true,
+      "hint": {
+        "en": "NC2600C first NAND plane; optional, the emulator supplies the first-plane marker when absent.",
+        "zh": "NC2600C 第一 NAND 平面；可选，缺失时模拟器会写入首平面标记。"
       }
     },
     {
@@ -241,7 +267,7 @@
     "pixel_format": "xrgb8888"
   },
   "notes": {
-    "en": "Boots the original firmware of Wenquxing NC1020, PC1000, CC800, NC2000, NC3000, TC1000, TC1000S, TC808 and TC800 electronic dictionaries. Firmware is user-supplied: put the dumps of the chosen model under the system directory as wqxemu/<model>/ using the exact case-sensitive file names, then pick the model before starting. There is no game content; the core boots from firmware alone. The wqxemu_device_shell option defaults to enabled and shows the full device shell with its own on-screen keys; set it to disabled (or press L3) to show the bare LCD and use the frontend gamepad. Input uses the libretro keyboard interface, with the directional keys also mapped to the RetroPad.",
-    "zh": "运行文曲星 NC1020、PC1000、CC800、NC2000、NC3000、TC1000、TC1000S、TC808、TC800 电子词典的原机固件。固件需用户自备：把所选机型的转储按区分大小写的固定文件名放到系统目录 wqxemu/<model>/ 下，启动前选择机型。本机没有游戏内容，核心仅凭固件启动。wqxemu_device_shell 选项默认为 enabled，显示完整整机外壳并自带屏幕按键；设为 disabled（或按 L3）可切换为纯 LCD 并使用前端手柄。输入使用 libretro 键盘接口，方向键同时映射到 RetroPad。"
+    "en": "Boots the original firmware of Wenquxing NC1020, PC1000, CC800, NC2000, NC2600C, NC3000, TC1000, TC1000S, TC808 and TC800 electronic dictionaries. Firmware is user-supplied: put the dumps of the chosen model under the system directory as wqxemu/<model>/ using the exact case-sensitive file names, then pick the model before starting. There is no game content; the core boots from firmware alone. The wqxemu_device_shell option defaults to enabled and shows the full device shell with its own on-screen keys; set it to disabled (or press L3) to show the bare LCD and use the frontend gamepad. Input uses the libretro keyboard interface, with the directional keys also mapped to the RetroPad.",
+    "zh": "运行文曲星 NC1020、PC1000、CC800、NC2000、NC2600C、NC3000、TC1000、TC1000S、TC808、TC800 电子词典的原机固件。固件需用户自备：把所选机型的转储按区分大小写的固定文件名放到系统目录 wqxemu/<model>/ 下，启动前选择机型。本机没有游戏内容，核心仅凭固件启动。wqxemu_device_shell 选项默认为 enabled，显示完整整机外壳并自带屏幕按键；设为 disabled（或按 L3）可切换为纯 LCD 并使用前端手柄。输入使用 libretro 键盘接口，方向键同时映射到 RetroPad。"
   }
 }

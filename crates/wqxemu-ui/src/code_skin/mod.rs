@@ -64,7 +64,8 @@ pub(super) fn tc800_key_region(def: &KeyDef) -> Option<Rect> {
 fn draw_device(canvas: &mut Canvas, model: MachineModel, screen: Rect, layout: &[KeyDef]) {
     match model {
         MachineModel::Nc1020 => nc1020::draw(canvas, screen, layout),
-        MachineModel::Nc2000 => nc2000::draw(canvas, screen, layout),
+        MachineModel::Nc2000 => nc2000::draw(canvas, screen, layout, MachineModel::Nc2000),
+        MachineModel::Nc2600c => nc2000::draw(canvas, screen, layout, MachineModel::Nc2600c),
         MachineModel::Nc3000
         | MachineModel::Tc1000
         | MachineModel::Tc1000s
@@ -381,7 +382,7 @@ fn draw_key_captions(canvas: &mut Canvas, model: MachineModel, region: Rect, def
                     0x3A3E42,
                 );
             }
-            MachineModel::Nc2000 => {
+            MachineModel::Nc2000 | MachineModel::Nc2600c => {
                 canvas.text_centered(
                     &format!("F{} {caption}", def.dcol - 1),
                     region.x + region.width / 2,
@@ -537,7 +538,7 @@ fn key_style(model: MachineModel, def: &KeyDef) -> ButtonStyle {
             text: 0x2A2418,
             shape: ButtonShape::Rect(8),
         },
-        MachineModel::Nc2000 => ButtonStyle {
+        MachineModel::Nc2000 | MachineModel::Nc2600c => ButtonStyle {
             face: 0xF8F8F8,
             border: 0x2A2E32,
             text: 0x1B1D1F,
@@ -657,25 +658,26 @@ fn key_style(model: MachineModel, def: &KeyDef) -> ButtonStyle {
             text: 0xF2FFFB,
             shape: ButtonShape::Rect(13),
         },
-        (MachineModel::Nc2000, 0, _) => ButtonStyle {
+        (MachineModel::Nc2000 | MachineModel::Nc2600c, 0, _) => ButtonStyle {
             face: 0x3A9A78,
             border: 0x2A2E32,
             text: 0xF0FFF8,
             shape: ButtonShape::Rect(3),
         },
-        (MachineModel::Nc2000, 1, 2..=5) | (MachineModel::Nc2000, 1, 8) => ButtonStyle {
+        (MachineModel::Nc2000 | MachineModel::Nc2600c, 1, 2..=5)
+        | (MachineModel::Nc2000 | MachineModel::Nc2600c, 1, 8) => ButtonStyle {
             face: 0xF0F0F0,
             border: 0x2A2E32,
             text: 0x2A3C78,
             shape: ButtonShape::Rect(3),
         },
-        (MachineModel::Nc2000, 3, 9) => ButtonStyle {
+        (MachineModel::Nc2000 | MachineModel::Nc2600c, 3, 9) => ButtonStyle {
             face: 0x5FC0C8,
             border: 0x2A2E32,
             text: 0x0F3540,
             shape: ButtonShape::Rect(3),
         },
-        (MachineModel::Nc2000, 5, 0) => ButtonStyle {
+        (MachineModel::Nc2000 | MachineModel::Nc2600c, 5, 0) => ButtonStyle {
             face: 0xF0F0F0,
             border: 0x2A2E32,
             text: 0xE06010,
@@ -719,7 +721,7 @@ fn segment_color(model: MachineModel) -> u32 {
         MachineModel::Nc1020 => 0x1A5ECC,
         MachineModel::Pc1000 => 0x6FD1CF,
         MachineModel::Cc800 => 0xE8C040,
-        MachineModel::Nc2000 => 0x4048C8,
+        MachineModel::Nc2000 | MachineModel::Nc2600c => 0x4048C8,
         MachineModel::Nc3000
         | MachineModel::Tc1000
         | MachineModel::Tc1000s
@@ -738,7 +740,7 @@ fn segment_text_color(model: MachineModel) -> u32 {
 fn arrow_color(model: MachineModel, _label: &str) -> u32 {
     match model {
         MachineModel::Nc1020 => 0xC4202C,
-        MachineModel::Nc2000 => 0xF08228,
+        MachineModel::Nc2000 | MachineModel::Nc2600c => 0xF08228,
         _ => 0xE884B4,
     }
 }
@@ -764,13 +766,13 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
             (MachineModel::Nc1020, 4) => "测验",
             (MachineModel::Nc1020, 5) => "时间",
             (MachineModel::Nc1020, 6) => "网络",
-            (MachineModel::Nc2000, 0) => "英汉",
-            (MachineModel::Nc2000, 1) => "名片",
-            (MachineModel::Nc2000, 2) => "计算",
-            (MachineModel::Nc2000, 3) => "行程",
-            (MachineModel::Nc2000, 4) => "测验",
-            (MachineModel::Nc2000, 5) => "时间",
-            (MachineModel::Nc2000, 6) => "网络",
+            (MachineModel::Nc2000 | MachineModel::Nc2600c, 0) => "英汉",
+            (MachineModel::Nc2000 | MachineModel::Nc2600c, 1) => "名片",
+            (MachineModel::Nc2000 | MachineModel::Nc2600c, 2) => "计算",
+            (MachineModel::Nc2000 | MachineModel::Nc2600c, 3) => "行程",
+            (MachineModel::Nc2000 | MachineModel::Nc2600c, 4) => "测验",
+            (MachineModel::Nc2000 | MachineModel::Nc2600c, 5) => "时间",
+            (MachineModel::Nc2000 | MachineModel::Nc2600c, 6) => "网络",
             (MachineModel::Pc1000 | MachineModel::Cc800, 0) => "英汉",
             (MachineModel::Pc1000 | MachineModel::Cc800, 1) => "名片",
             (MachineModel::Pc1000 | MachineModel::Cc800, 2) => "计算",
@@ -789,9 +791,9 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
     }
     match (model, def.drow, def.dcol) {
         (MachineModel::Cc800, 1, 8) => "",
-        (MachineModel::Nc2000, 1, 8) => "",
+        (MachineModel::Nc2000 | MachineModel::Nc2600c, 1, 8) => "",
         (MachineModel::Pc1000, 1, 8) => "",
-        (MachineModel::Nc2000, 1, 2..=5) => "",
+        (MachineModel::Nc2000 | MachineModel::Nc2600c, 1, 2..=5) => "",
         (MachineModel::Nc3000, 1, 8) => "",
         (MachineModel::Nc3000, 1, 2..=5) => match def.dcol {
             2 => "F1",
@@ -811,7 +813,7 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
         },
         (_, 3, 9) => "输入",
         (_, 5, 0) => match model {
-            MachineModel::Nc2000 => "变焦",
+            MachineModel::Nc2000 | MachineModel::Nc2600c => "变焦",
             MachineModel::Nc3000
             | MachineModel::Tc1000
             | MachineModel::Tc1000s
@@ -845,7 +847,9 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
 fn category_label(model: MachineModel, def: &KeyDef) -> Option<(&'static str, u32)> {
     let entries: &[&str] = match model {
         MachineModel::Nc1020 => &["汉英", "通讯", "换算", "资料", "游戏", "其他"],
-        MachineModel::Nc2000 => &["汉英", "通讯", "换算", "记事", "游戏", "其他"],
+        MachineModel::Nc2000 | MachineModel::Nc2600c => {
+            &["汉英", "通讯", "换算", "记事", "游戏", "其他"]
+        }
         MachineModel::Pc1000 | MachineModel::Cc800 => {
             &["汉英", "记事", "换算", "测验", "游戏", "其他"]
         }
@@ -891,8 +895,8 @@ fn key_superscript(model: MachineModel, def: &KeyDef) -> Option<(&'static str, u
     let color = superscript_color(model);
     if def.drow == 5 {
         return match (model, def.dcol) {
-            (MachineModel::Nc2000, 2) => Some(("反查CAPS", color)),
-            (MachineModel::Nc2000, 4) => Some(("录音", color)),
+            (MachineModel::Nc2000 | MachineModel::Nc2600c, 2) => Some(("反查CAPS", color)),
+            (MachineModel::Nc2000 | MachineModel::Nc2600c, 4) => Some(("录音", color)),
             (MachineModel::Cc800, 4) => Some(("继 续", color)),
             (MachineModel::Nc3000, 4) => Some(("双解", color)),
             (MachineModel::Nc3000, 5) => Some(("英解 −", color)),
@@ -928,7 +932,7 @@ fn key_superscript(model: MachineModel, def: &KeyDef) -> Option<(&'static str, u
 
 fn superscript_color(model: MachineModel) -> u32 {
     match model {
-        MachineModel::Nc3000 | MachineModel::Nc2000 => 0x2A3C78,
+        MachineModel::Nc3000 | MachineModel::Nc2000 | MachineModel::Nc2600c => 0x2A3C78,
         MachineModel::Pc1000 => 0x1A3298,
         _ => 0xC0202C,
     }
@@ -959,8 +963,10 @@ fn key_sublabel(model: MachineModel, def: &KeyDef) -> Option<(&'static str, u32)
     };
     // V key's "c" subscript is red on the reference device.
     let color = if matches!((def.drow, def.dcol), (5, 3) | (4, 3))
-        && matches!(model, MachineModel::Nc1020 | MachineModel::Nc2000)
-    {
+        && matches!(
+            model,
+            MachineModel::Nc1020 | MachineModel::Nc2000 | MachineModel::Nc2600c
+        ) {
         0xC0202C
     } else {
         sublabel_color(model)
@@ -970,7 +976,7 @@ fn key_sublabel(model: MachineModel, def: &KeyDef) -> Option<(&'static str, u32)
 
 fn sublabel_color(model: MachineModel) -> u32 {
     match model {
-        MachineModel::Nc1020 | MachineModel::Nc2000 => 0x2456B0,
+        MachineModel::Nc1020 | MachineModel::Nc2000 | MachineModel::Nc2600c => 0x2456B0,
         MachineModel::Pc1000 => 0x8ED4D2,
         MachineModel::Cc800 => 0x6FA8E0,
         MachineModel::Nc3000

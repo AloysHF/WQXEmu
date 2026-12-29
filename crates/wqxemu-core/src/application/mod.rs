@@ -70,7 +70,12 @@ pub fn validate_name(model: Model, name: &str) -> Result<()> {
     }
     if matches!(
         model,
-        Model::Nc2000 | Model::Nc3000 | Model::Tc1000 | Model::Tc1000s | Model::Tc808
+        Model::Nc2000
+            | Model::Nc2600c
+            | Model::Nc3000
+            | Model::Tc1000
+            | Model::Tc1000s
+            | Model::Tc808
     ) {
         let extension = if format == Format::Lav {
             ".lav"
@@ -91,7 +96,9 @@ pub(crate) fn list(model: Model, nor: &[u8], nand: Option<&[u8]>) -> Result<Vec<
             block::validate(nor)?;
             Ok(block::list(nor))
         }
-        Model::Nc2000 => nand::list(model, nor, nand.context("Missing NAND image")?),
+        Model::Nc2000 | Model::Nc2600c => {
+            nand::list(model, nor, nand.context("Missing NAND image")?)
+        }
         Model::Nc3000 | Model::Tc1000 | Model::Tc1000s | Model::Tc808 => {
             nand::list(model, nor, nand.context("Missing NAND image")?)
         }
@@ -116,7 +123,7 @@ pub(crate) fn install(
     match model {
         Model::Nc1020 => gffs::inject(nor, &name, payload, replace, format),
         Model::Cc800 | Model::Pc1000 => block::inject(nor, &name, payload, replace, model),
-        Model::Nc2000 => nand::replace(
+        Model::Nc2000 | Model::Nc2600c => nand::replace(
             model,
             nor,
             nand.context("Missing NAND image")?,

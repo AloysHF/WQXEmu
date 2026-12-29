@@ -22,7 +22,9 @@ pub fn create_machine(model: MachineModel, files: &RomFiles) -> Result<Box<dyn M
         MachineModel::Cc800 => Ok(Box::new(cc800::Cc800Machine::new(files)?)),
         MachineModel::Nc1020 => Ok(Box::new(nc1020::Nc1020Machine::new(files)?)),
         MachineModel::Pc1000 => Ok(Box::new(pc1000::Pc1000Machine::new(files)?)),
-        MachineModel::Nc2000 => Ok(Box::new(nc2000::Nc2000Machine::new(files)?)),
+        MachineModel::Nc2000 | MachineModel::Nc2600c => Ok(Box::new(
+            nc2000::Nc2000Machine::new_for_model(model, files)?,
+        )),
         MachineModel::Nc3000
         | MachineModel::Tc1000
         | MachineModel::Tc1000s

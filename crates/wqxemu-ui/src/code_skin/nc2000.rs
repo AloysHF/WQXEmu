@@ -7,7 +7,7 @@ use super::{
     SZ_TEXT,
 };
 
-pub(super) fn draw(canvas: &mut Canvas, screen: Rect, layout: &[KeyDef]) {
+pub(super) fn draw(canvas: &mut Canvas, screen: Rect, layout: &[KeyDef], model: MachineModel) {
     canvas.gradient_rounded_rect(
         Rect {
             x: 40,
@@ -78,14 +78,19 @@ pub(super) fn draw(canvas: &mut Canvas, screen: Rect, layout: &[KeyDef]) {
     canvas.dot_grid((112, 764), 20, 10, 16, 4, 0x4E5866);
     canvas.text_centered("www.ggv.com.cn", 866, 788, SZ_TEXT, 0x6E7276);
     canvas.text_centered("文曲星", 790, 862, 34, 0x5A5E6A);
-    canvas.text_centered("NC2000A", 940, 862, SZ_INFO, 0x5A5E6A);
+    let label = if model == MachineModel::Nc2600c {
+        "NC2600C"
+    } else {
+        "NC2000A"
+    };
+    canvas.text_centered(label, 940, 862, SZ_INFO, 0x5A5E6A);
     canvas.dot_grid((640, 900), 12, 1, 22, 2, 0xB9BCC4);
 
     canvas.text_centered("文曲星", 285, 650, 34, 0x5A5E6A);
     canvas.rounded_rect(Rect::centered(505, 650, 122, 40), 20, 0xFFFFFF);
     canvas.text_centered("真人发音", 505, 650, SZ_TEXT, 0x5A5E6A);
 
-    draw_keys(canvas, MachineModel::Nc2000, layout);
+    draw_keys(canvas, model, layout);
 
     // ON/OFF label above the round power button (text outside, not inside).
     canvas.text_centered("ON/OFF", 179, 552, SZ_INFO, 0x3A3E42);

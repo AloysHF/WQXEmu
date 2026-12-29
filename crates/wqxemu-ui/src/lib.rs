@@ -259,7 +259,7 @@ fn spec_for(model: MachineModel) -> SkinSpec {
             lcd_background: 0x0090_A872,
             lcd_foreground: 0x0010_220B,
         },
-        MachineModel::Nc2000 => SkinSpec {
+        MachineModel::Nc2000 | MachineModel::Nc2600c => SkinSpec {
             screen: Rect {
                 x: 107,
                 y: 90,
@@ -297,7 +297,7 @@ fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
         MachineModel::Pc1000 => pc1000_special_region(def),
         MachineModel::Cc800 => cc800_special_region(def),
         MachineModel::Nc1020 => nc1020_special_region(def),
-        MachineModel::Nc2000 => nc2000_special_region(def),
+        MachineModel::Nc2000 | MachineModel::Nc2600c => nc2000_special_region(def),
         MachineModel::Nc3000
         | MachineModel::Tc1000
         | MachineModel::Tc1000s
@@ -323,7 +323,7 @@ fn keyboard_region(model: MachineModel, row: u8, col: u8) -> Option<Rect> {
             &[105, 202, 300, 397, 494, 591, 688, 786, 883, 980],
             &[1033, 1116, 1199, 1290],
         ),
-        MachineModel::Nc2000 => (
+        MachineModel::Nc2000 | MachineModel::Nc2600c => (
             &[108, 207, 304, 401, 499, 596, 693, 789, 886, 981],
             &[1029, 1112, 1195, 1277],
         ),
@@ -405,9 +405,10 @@ mod tests {
     use super::*;
     use wqxemu_core::layout_for;
 
-    const MODELS: [MachineModel; 9] = [
+    const MODELS: [MachineModel; 10] = [
         MachineModel::Nc1020,
         MachineModel::Nc2000,
+        MachineModel::Nc2600c,
         MachineModel::Nc3000,
         MachineModel::Pc1000,
         MachineModel::Cc800,

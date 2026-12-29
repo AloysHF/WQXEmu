@@ -1743,7 +1743,7 @@ const LAYOUT_NC1020: &[KeyDef] = &[
 pub fn layout_for(model: MachineModel) -> &'static [KeyDef] {
     match model {
         MachineModel::Nc1020 => LAYOUT_NC1020,
-        MachineModel::Nc2000 => LAYOUT_NC2000,
+        MachineModel::Nc2000 | MachineModel::Nc2600c => LAYOUT_NC2000,
         MachineModel::Nc3000 => LAYOUT_NC3000,
         MachineModel::Tc1000 | MachineModel::Tc1000s | MachineModel::Tc808 => LAYOUT_TC1000,
         MachineModel::Tc800 => LAYOUT_TC800,
@@ -1786,6 +1786,7 @@ mod tests {
             (MachineModel::Pc1000, 0x32),
             (MachineModel::Cc800, 0x32),
             (MachineModel::Nc2000, 0x13),
+            (MachineModel::Nc2600c, 0x13),
             (MachineModel::Nc3000, 0x13),
             (MachineModel::Tc1000, 0x13),
             (MachineModel::Tc1000s, 0x13),
@@ -1809,6 +1810,7 @@ mod tests {
             MachineModel::Pc1000,
             MachineModel::Cc800,
             MachineModel::Nc2000,
+            MachineModel::Nc2600c,
             MachineModel::Nc3000,
             MachineModel::Tc1000,
             MachineModel::Tc1000s,
@@ -1829,6 +1831,7 @@ mod tests {
             MachineModel::Pc1000,
             MachineModel::Cc800,
             MachineModel::Nc2000,
+            MachineModel::Nc2600c,
             MachineModel::Nc3000,
             MachineModel::Tc1000,
             MachineModel::Tc1000s,

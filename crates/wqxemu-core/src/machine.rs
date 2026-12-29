@@ -26,6 +26,8 @@ pub enum MachineModel {
     Cc800,
     /// NC2000 (ROM is replaced by NAND Flash)
     Nc2000,
+    /// NC2600C (NC2000-family hardware with its own flash marker and NAND layout)
+    Nc2600c,
     /// NC3000 (10.24 MHz variant, 1MB NOR + two-plane NAND)
     Nc3000,
     /// TC1000 (NC3000-family hardware with the 纯音王 firmware)
@@ -46,6 +48,7 @@ impl MachineModel {
             MachineModel::Pc1000 => "pc1000",
             MachineModel::Cc800 => "cc800",
             MachineModel::Nc2000 => "nc2000",
+            MachineModel::Nc2600c => "nc2600c",
             MachineModel::Nc3000 => "nc3000",
             MachineModel::Tc1000 => "tc1000",
             MachineModel::Tc1000s => "tc1000s",
@@ -62,6 +65,7 @@ impl MachineModel {
             "pc1000" => Some(MachineModel::Pc1000),
             "cc800" => Some(MachineModel::Cc800),
             "nc2000" => Some(MachineModel::Nc2000),
+            "nc2600c" => Some(MachineModel::Nc2600c),
             "nc3000" => Some(MachineModel::Nc3000),
             "tc1000" => Some(MachineModel::Tc1000),
             "tc1000s" => Some(MachineModel::Tc1000s),
@@ -69,6 +73,12 @@ impl MachineModel {
             "tc800" => Some(MachineModel::Tc800),
             _ => None,
         }
+    }
+
+    /// Whether this model belongs to the NC2000 hardware family (shared
+    /// memory map, IO register model, keypad matrix and NAND controller).
+    pub fn is_nc2000_family(self) -> bool {
+        matches!(self, MachineModel::Nc2000 | MachineModel::Nc2600c)
     }
 
     /// Whether this model belongs to the NC3000 hardware family (shared
@@ -96,6 +106,7 @@ impl MachineModel {
             MachineModel::Pc1000 => Some("pc1000.rom"),
             MachineModel::Cc800 => Some("obj.bin"),
             MachineModel::Nc2000
+            | MachineModel::Nc2600c
             | MachineModel::Nc3000
             | MachineModel::Tc1000
             | MachineModel::Tc1000s
@@ -111,7 +122,9 @@ impl MachineModel {
             MachineModel::Nc1020 => "nc1020.fls".to_owned(),
             MachineModel::Pc1000 => "pc1000.nor".to_owned(),
             MachineModel::Cc800 => "cc800.fls".to_owned(),
-            MachineModel::Nc2000 | MachineModel::Nc3000 => format!("{}.nor", self.name()),
+            MachineModel::Nc2000 | MachineModel::Nc2600c | MachineModel::Nc3000 => {
+                format!("{}.nor", self.name())
+            }
             MachineModel::Tc1000
             | MachineModel::Tc1000s
             | MachineModel::Tc808
@@ -131,6 +144,7 @@ impl MachineModel {
 ///     ├── cc800/{obj.bin, cc800.fls}
 ///     ├── pc1000/{pc1000.rom, pc1000.nor}
 ///     ├── nc2000/{nc2000.nor, nc2000.nand, nc2000.nand0}
+///     ├── nc2600c/{nc2600c.nor, nc2600c.nand[, nc2600c.nand0]}
 ///     ├── nc3000/{nc3000.nor, nc3000.nand[, nc3000.nand0]}
 ///     ├── tc1000/{tc1000.nor, tc1000.nand[, tc1000.nand0]}
 ///     ├── tc1000s/{tc1000s.nor, tc1000s.nand[, tc1000s.nand0]}
@@ -229,7 +243,8 @@ impl RomFiles {
                 files.nand = slot(&format!("{name}.nand"), true);
                 files.nand0 = slot(&format!("{name}.nand0"), true);
             }
-            MachineModel::Nc3000
+            MachineModel::Nc2600c
+            | MachineModel::Nc3000
             | MachineModel::Tc1000
             | MachineModel::Tc1000s
             | MachineModel::Tc808 => {
@@ -292,7 +307,8 @@ impl RomFiles {
                 require(&self.nand0, "NAND0")?;
                 reject(&self.page12, "page12 Flash")?;
             }
-            MachineModel::Nc3000
+            MachineModel::Nc2600c
+            | MachineModel::Nc3000
             | MachineModel::Tc1000
             | MachineModel::Tc1000s
             | MachineModel::Tc808 => {
@@ -537,6 +553,7 @@ mod tests {
         assert!(files.nand0.is_none(), "nc3000.nand0 is optional");
 
         for model in [
+            MachineModel::Nc2600c,
             MachineModel::Tc1000,
             MachineModel::Tc1000s,
             MachineModel::Tc808,
@@ -635,6 +652,10 @@ mod tests {
             assert!(nc2000.validate_for_model(model).is_ok());
             assert!(missing_nand0.validate_for_model(model).is_ok());
         }
+        assert!(nc2000.validate_for_model(MachineModel::Nc2600c).is_ok());
+        assert!(missing_nand0
+            .validate_for_model(MachineModel::Nc2600c)
+            .is_ok());
         let tc800 = RomFiles::new(
             None,
             Some(PathBuf::from("tc800.nor")),

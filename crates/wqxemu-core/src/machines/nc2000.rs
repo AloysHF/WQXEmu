@@ -30,6 +30,8 @@ const NOR_PAGE_SIZE: usize = 0x8000;
 const INTERNAL_RAM_SIZE: usize = 0x6000;
 /// Fixed start of the one-bit LCD framebuffer in internal RAM.
 const LCD_BUFFER_ADDR: usize = 0x19C0;
+/// Offset of the first-plane marker inside page 0 of NAND0.
+const NAND_MAGIC_OFFSET: usize = 0x210;
 
 /// IO register indexes used by the SPDC1016 model.
 #[allow(dead_code)]
@@ -109,9 +111,17 @@ enum NorCmd {
     PollStatus,
 }
 
+fn default_nc2000_variant() -> MachineModel {
+    MachineModel::Nc2000
+}
+
 /// NC2000 machine.
 #[derive(Serialize, Deserialize)]
 pub struct Nc2000Machine {
+    /// Model variant within the NC2000 hardware family. It is not stored in
+    /// serialized state so older NC2000 sessions keep their binary layout.
+    #[serde(skip, default = "default_nc2000_variant")]
+    variant: MachineModel,
     #[serde(with = "BigArray")]
     io: [u8; 0x40],
     #[serde(with = "BigArray")]
@@ -193,9 +203,15 @@ pub struct Nc2000Machine {
 }
 
 impl Nc2000Machine {
-    /// Create the machine and load its NOR / NAND files.
+    /// Create an NC2000 machine and load its NOR / NAND files.
     pub fn new(files: &RomFiles) -> Result<Self> {
+        Self::new_for_model(MachineModel::Nc2000, files)
+    }
+
+    /// Create an NC2000-family machine for `variant` and load its files.
+    pub fn new_for_model(variant: MachineModel, files: &RomFiles) -> Result<Self> {
         let mut machine = Self {
+            variant,
             io: [0; 0x40],
             ext_reg: [0; 256],
             ram: vec![0; 0x10000],
@@ -285,6 +301,11 @@ impl Nc2000Machine {
                 format!("Failed to read NC2000 NAND0: {}", nand0_path.display())
             })?;
             self.load_first_nand_plane(&data);
+        } else if self.variant == MachineModel::Nc2600c {
+            // NC2600C firmware identifies its first NAND plane by this marker.
+            let magic = b"ggv nc2010
+";
+            self.nand[NAND_MAGIC_OFFSET..NAND_MAGIC_OFFSET + magic.len()].copy_from_slice(magic);
         }
         Ok(())
     }
@@ -1394,7 +1415,7 @@ enum MemTarget {
 
 impl Machine for Nc2000Machine {
     fn model(&self) -> MachineModel {
-        MachineModel::Nc2000
+        self.variant
     }
 
     fn reset(&mut self) {
@@ -1522,9 +1543,11 @@ impl Machine for Nc2000Machine {
     }
 
     fn load_persistent_state(&mut self, data: &[u8]) -> Result<()> {
+        let variant = self.variant;
         let restored =
             bincode::deserialize(data).context("Failed to deserialize NC2000 persistent state")?;
         *self = restored;
+        self.variant = variant;
         Ok(())
     }
 }
@@ -2049,5 +2072,26 @@ mod tests {
             "cold boot should draw the clock screen, max nonzero {}",
             max_nonzero
         );
+    }
+
+    #[test]
+    fn nc2600c_variant_synthesizes_its_first_plane_marker() {
+        let machine =
+            Nc2000Machine::new_for_model(MachineModel::Nc2600c, &RomFiles::default()).unwrap();
+        assert_eq!(machine.model(), MachineModel::Nc2600c);
+        assert_eq!(
+            &machine.nand[NAND_MAGIC_OFFSET..NAND_MAGIC_OFFSET + 11],
+            b"ggv nc2010
+"
+        );
+        assert!(machine.nand[..NAND_MAGIC_OFFSET]
+            .iter()
+            .all(|&byte| byte == 0xFF));
+
+        let nc2000 = Nc2000Machine::new(&RomFiles::default()).unwrap();
+        assert_eq!(nc2000.model(), MachineModel::Nc2000);
+        assert!(nc2000.nand[..NAND0_PAGES * NAND_PAGE_SIZE]
+            .iter()
+            .all(|&byte| byte == 0xFF));
     }
 }

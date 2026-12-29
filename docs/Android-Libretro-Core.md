@@ -138,10 +138,12 @@ Rules the core follows for any Android host:
 - The profile sets `no_game: true` and lists every supported model in
   `boot_options`; RetroDroid stores the selection as the `wqxemu_model` core
   option and starts the core with `retro_load_game(NULL)`.
-- The optional first-plane dumps (`nc3000.nand0`, `tc1000.nand0`,
-  `tc1000s.nand0`, `tc808.nand0`) and the optional `tc800.page12` are marked
-  `optional: true` in the profile, so a host can tell that those models boot
-  without them. The NC2000 needs both NAND planes.
+- The optional first-plane dumps (`nc2600c.nand0`, `nc3000.nand0`,
+  `tc1000.nand0`, `tc1000s.nand0`, `tc808.nand0`) and the optional
+  `tc800.page12` are marked `optional: true` in the profile, so a host can
+  tell that those models boot without them. The NC2000 needs both NAND
+  planes; NC2600C supplies its first-plane marker when `nc2600c.nand0` is
+  omitted.
 - Load failures are reported with `RETRO_ENVIRONMENT_SET_MESSAGE` and through
   the frontend log interface, never as a silent `false`.
 - Panics are caught at the C ABI boundary (`catch_unwind` in every exported

@@ -102,7 +102,7 @@ nc1020.zip
 ```
 
 The folder name selects the model (`nc1020`, `pc1000`, `cc800`, `nc2000`,
-`nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`). EmulatorJS exposes no core-option UI, so the archive itself names
+`nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`). EmulatorJS exposes no core-option UI, so the archive itself names
 the model. An archive with zero or several model folders is rejected rather
 than guessed, and the single-file content that a game-oriented frontend would
 provide cannot boot these machines.
@@ -115,6 +115,7 @@ File names are case-sensitive and must match the table below exactly.
 | PC1000 | `pc1000.rom`, `pc1000.nor` |
 | CC800  | `obj.bin`, `cc800.fls` |
 | NC2000 | `nc2000.nor`, `nc2000.nand`, `nc2000.nand0` |
+| NC2600C | `nc2600c.nor`, `nc2600c.nand` (`nc2600c.nand0` optional) |
 | NC3000 | `nc3000.nor`, `nc3000.nand` (`nc3000.nand0` optional) |
 | TC1000 | `tc1000.nor`, `tc1000.nand` (`tc1000.nand0` optional) |
 | TC1000S | `tc1000s.nor`, `tc1000s.nand` (`tc1000s.nand0` optional) |

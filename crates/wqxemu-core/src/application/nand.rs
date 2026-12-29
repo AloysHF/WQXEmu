@@ -112,6 +112,9 @@ fn layout<'a>(
     let pages = nand.len() / PAGE_SIZE;
     let (nor_len, signature, supported_pages) = match model {
         Model::Nc2000 => (0x80000, 0x79, pages == 65536),
+        // NC2600C keeps the NC2000 allocation signature; its 32MB dump
+        // stores 65,472 main pages alongside a separate 64-page NAND0.
+        Model::Nc2600c => (0x80000, 0x79, matches!(pages, 65472 | 65536)),
         Model::Nc3000 => (0x100000, 0x7a, matches!(pages, 131008 | 131072)),
         // TC1000 family: the allocation header carries its own signature byte
         // (0x7B on TC1000) and the NAND may be the 32MB or 64MB variant.

@@ -46,6 +46,10 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
     │   ├── nc2000.nor
     │   ├── nc2000.nand
     │   └── nc2000.nand0
+    ├── nc2600c/
+    │   ├── nc2600c.nor
+    │   ├── nc2600c.nand
+    │   └── nc2600c.nand0    # optional
     ├── nc3000/
     │   ├── nc3000.nor
     │   ├── nc3000.nand
@@ -74,6 +78,7 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
 | PC1000 | `pc1000.rom`, `pc1000.nor` | — |
 | CC800 | `obj.bin`, `cc800.fls` | — |
 | NC2000 | `nc2000.nor`, `nc2000.nand`, `nc2000.nand0` | — |
+| NC2600C | `nc2600c.nor`, `nc2600c.nand` | `nc2600c.nand0` |
 | NC3000 | `nc3000.nor`, `nc3000.nand` | `nc3000.nand0` |
 | TC1000 | `tc1000.nor`, `tc1000.nand` | `tc1000.nand0` |
 | TC1000S | `tc1000s.nor`, `tc1000s.nand` | `tc1000s.nand0` |
@@ -106,7 +111,7 @@ wqx-emu [OPTIONS] [APP]
 ### Model and Firmware
 
 - `--model <MODEL>` — Model to emulate (default: `nc1020`)
-  - One of `nc1020`, `pc1000`, `cc800`, `nc2000`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`
+  - One of `nc1020`, `pc1000`, `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`
   - Selects `<system-dir>/wqxemu/<MODEL>/`
 - `--system-dir <DIR>` — Root that contains the `wqxemu/` folder (default: `system`)
 
@@ -115,7 +120,7 @@ wqx-emu [OPTIONS] [APP]
 - `APP` installs a compatible BIN, NC1020 tokenized BAS, or NC3000/TC1000-family LAV before booting. TC800 application installation is not supported.
 - `--name <NAME>` sets the device filename.
 - `--list-apps` lists the applications stored in the selected device session.
-- `--replace <NAME>` replaces the exact installed filename. NC2000, NC3000 and TC1000-family models require this option.
+- `--replace <NAME>` replaces the exact installed filename. NC2000, NC2600C, NC3000 and TC1000-family models require this option.
 - `--state-file <PATH>` keeps installed applications and other device data across launches.
 
 ### Display Options
@@ -222,6 +227,9 @@ wqx-emu --model cc800 --system-dir system
 # NC2000 with NOR, NAND, and NAND0
 wqx-emu --model nc2000 --system-dir system
 
+# NC2600C with NOR and NAND (NAND0 optional)
+wqx-emu --model nc2600c --system-dir system
+
 # NC3000 with NOR and NAND (NAND0 optional)
 wqx-emu --model nc3000 --system-dir system
 
@@ -256,7 +264,7 @@ wqx-emu --model nc2000 --system-dir system --state-file nc2000.wqxs
    missing file. File names are case-sensitive; place the dumps with the
    exact names from the table above.
 3. **"unknown model '...'"** — Use one of `nc1020`, `pc1000`, `cc800`,
-   `nc2000`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`.
+   `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`.
 4. **"State file mismatch"** — Use a state file created with the same model
    and firmware.
 
