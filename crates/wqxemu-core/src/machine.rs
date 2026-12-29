@@ -44,6 +44,8 @@ pub enum MachineModel {
     Cc100,
     /// CC180 (placeholder: device shell and notice screen only)
     Cc180,
+    /// CC300 (placeholder: device shell and notice screen only)
+    Cc300,
 }
 
 impl MachineModel {
@@ -63,6 +65,7 @@ impl MachineModel {
             MachineModel::Tc806 => "tc806",
             MachineModel::Cc100 => "cc100",
             MachineModel::Cc180 => "cc180",
+            MachineModel::Cc300 => "cc300",
         }
     }
 
@@ -83,6 +86,7 @@ impl MachineModel {
             "tc806" => Some(MachineModel::Tc806),
             "cc100" => Some(MachineModel::Cc100),
             "cc180" => Some(MachineModel::Cc180),
+            "cc300" => Some(MachineModel::Cc300),
             _ => None,
         }
     }
@@ -93,7 +97,7 @@ impl MachineModel {
     pub fn is_preview(self) -> bool {
         matches!(
             self,
-            MachineModel::Tc806 | MachineModel::Cc100 | MachineModel::Cc180
+            MachineModel::Tc806 | MachineModel::Cc100 | MachineModel::Cc180 | MachineModel::Cc300
         )
     }
 
@@ -136,7 +140,8 @@ impl MachineModel {
             | MachineModel::Tc800
             | MachineModel::Tc806
             | MachineModel::Cc100
-            | MachineModel::Cc180 => None,
+            | MachineModel::Cc180
+            | MachineModel::Cc300 => None,
         }
     }
 
@@ -156,7 +161,8 @@ impl MachineModel {
             | MachineModel::Tc800
             | MachineModel::Tc806
             | MachineModel::Cc100
-            | MachineModel::Cc180 => format!("{}.nor", self.name()),
+            | MachineModel::Cc180
+            | MachineModel::Cc300 => format!("{}.nor", self.name()),
         }
     }
 }
@@ -290,7 +296,10 @@ impl RomFiles {
                 files.nand = slot(&format!("{name}.nand"), true);
                 files.page12 = slot(&format!("{name}.page12"), false);
             }
-            MachineModel::Tc806 | MachineModel::Cc100 | MachineModel::Cc180 => {
+            MachineModel::Tc806
+            | MachineModel::Cc100
+            | MachineModel::Cc180
+            | MachineModel::Cc300 => {
                 unreachable!("preview models return before firmware lookup")
             }
         }
@@ -359,7 +368,10 @@ impl RomFiles {
                 require(&self.nand, "NAND Flash")?;
                 reject(&self.nand0, "NAND0")?;
             }
-            MachineModel::Tc806 | MachineModel::Cc100 | MachineModel::Cc180 => {
+            MachineModel::Tc806
+            | MachineModel::Cc100
+            | MachineModel::Cc180
+            | MachineModel::Cc300 => {
                 reject(&self.rom, "system ROM")?;
                 reject(&self.nor, "NOR Flash")?;
                 reject(&self.nand, "NAND Flash")?;

@@ -1952,6 +1952,81 @@ const LAYOUT_CC180: &[KeyDef] = &[
     cc180_key(4, 2, 37, "M+", ""),
 ];
 
+/// Build a CC300 key definition: `drow`/`dcol` are the physical rows of the
+/// clamshell keypad, `index` fills the 8x8 matrix sequentially.
+const fn cc300_key(
+    drow: u8,
+    dcol: u8,
+    index: u8,
+    label: &'static str,
+    hint: &'static str,
+) -> KeyDef {
+    KeyDef {
+        drow,
+        dcol,
+        row: index / 8,
+        col: index % 8,
+        label,
+        hint,
+    }
+}
+
+/// CC300 keypad: ten-column letter rows, a control row, the six hotkeys and
+/// the F-key strip.
+const LAYOUT_CC300: &[KeyDef] = &[
+    cc300_key(0, 0, 0, "Q", "Q"),
+    cc300_key(0, 1, 1, "W", "W"),
+    cc300_key(0, 2, 2, "E", "E"),
+    cc300_key(0, 3, 3, "R", "R"),
+    cc300_key(0, 4, 4, "T/7", "T"),
+    cc300_key(0, 5, 5, "Y/8", "Y"),
+    cc300_key(0, 6, 6, "U/9", "U"),
+    cc300_key(0, 7, 7, "I", "I"),
+    cc300_key(0, 8, 8, "O", "O"),
+    cc300_key(0, 9, 9, "P", "P"),
+    cc300_key(1, 0, 10, "A", "A"),
+    cc300_key(1, 1, 11, "S", "S"),
+    cc300_key(1, 2, 12, "D", "D"),
+    cc300_key(1, 3, 13, "F", "F"),
+    cc300_key(1, 4, 14, "G/4", "G"),
+    cc300_key(1, 5, 15, "H/5", "H"),
+    cc300_key(1, 6, 16, "J/6", "J"),
+    cc300_key(1, 7, 17, "K", "K"),
+    cc300_key(1, 8, 18, "L", "L"),
+    cc300_key(1, 9, 19, "MR", ""),
+    cc300_key(2, 0, 20, "Z", "Z"),
+    cc300_key(2, 1, 21, "X", "X"),
+    cc300_key(2, 2, 22, "C", "C"),
+    cc300_key(2, 3, 23, "V", "V"),
+    cc300_key(2, 4, 24, "B/1", "B"),
+    cc300_key(2, 5, 25, "N/2", "N"),
+    cc300_key(2, 6, 26, "M/3", "M"),
+    cc300_key(2, 7, 27, "搜索", ""),
+    cc300_key(2, 8, 28, "输入", "ENT"),
+    cc300_key(2, 9, 29, "M+", ""),
+    cc300_key(3, 0, 30, "求助", "HELP"),
+    cc300_key(3, 1, 31, "中英数", "SHIFT"),
+    cc300_key(3, 2, 32, "输入法", "IME"),
+    cc300_key(3, 3, 33, "跳出", "ESC"),
+    cc300_key(3, 4, 34, "符号", ""),
+    cc300_key(3, 5, 35, "0", "0"),
+    cc300_key(3, 6, 36, "=", "="),
+    cc300_key(3, 7, 37, "空格", "SPC"),
+    cc300_key(3, 8, 38, "RT", "RT"),
+    cc300_key(3, 9, 39, "M+", ""),
+    cc300_key(4, 0, 40, "英汉", "F5"),
+    cc300_key(4, 1, 41, "名片", "F6"),
+    cc300_key(4, 2, 42, "计算", "F7"),
+    cc300_key(4, 3, 43, "提醒", "F8"),
+    cc300_key(4, 4, 44, "资料", "F9"),
+    cc300_key(4, 5, 45, "时间", "F10"),
+    cc300_key(5, 0, 46, "F1", "F1"),
+    cc300_key(5, 1, 47, "F2", "F2"),
+    cc300_key(5, 2, 48, "F3", "F3"),
+    cc300_key(5, 3, 49, "F4", "F4"),
+    cc300_key(5, 4, 50, "ON/OFF", "F12"),
+];
+
 /// Keypad layout for a model, used by frontends to draw the virtual
 /// keypad and translate mouse clicks.
 pub fn layout_for(model: MachineModel) -> &'static [KeyDef] {
@@ -1964,6 +2039,7 @@ pub fn layout_for(model: MachineModel) -> &'static [KeyDef] {
         MachineModel::Tc806 => LAYOUT_TC806,
         MachineModel::Cc100 => LAYOUT_CC100,
         MachineModel::Cc180 => LAYOUT_CC180,
+        MachineModel::Cc300 => LAYOUT_CC300,
         MachineModel::Pc1000 | MachineModel::Cc800 => LAYOUT_PC1000,
     }
 }
