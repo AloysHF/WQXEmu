@@ -102,7 +102,9 @@ pub(crate) fn list(model: Model, nor: &[u8], nand: Option<&[u8]>) -> Result<Vec<
         Model::Nc3000 | Model::Tc1000 | Model::Tc1000s | Model::Tc808 => {
             nand::list(model, nor, nand.context("Missing NAND image")?)
         }
-        Model::Tc800 | Model::Tc806 | Model::Cc100 | Model::Cc180 | Model::Cc300 => Ok(Vec::new()),
+        Model::Tc800 | Model::Tc806 | Model::Cc100 | Model::Cc180 | Model::Cc300 | Model::Cc360 => {
+            Ok(Vec::new())
+        }
     }
 }
 
@@ -140,7 +142,7 @@ pub(crate) fn install(
             replace,
         ),
         Model::Tc800 => bail!("TC800 application installation is not supported"),
-        Model::Tc806 | Model::Cc100 | Model::Cc180 | Model::Cc300 => {
+        Model::Tc806 | Model::Cc100 | Model::Cc180 | Model::Cc300 | Model::Cc360 => {
             bail!("{} is not supported yet", model.name().to_uppercase())
         }
     }
