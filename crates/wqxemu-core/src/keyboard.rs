@@ -1891,6 +1891,67 @@ const LAYOUT_CC100: &[KeyDef] = &[
     cc100_key(3, 8, 35, "RT", "RT"),
 ];
 
+/// Build a CC180 key definition: `drow`/`dcol` are the physical rows of the
+/// clamshell keypad, `index` fills the 8x8 matrix sequentially.
+const fn cc180_key(
+    drow: u8,
+    dcol: u8,
+    index: u8,
+    label: &'static str,
+    hint: &'static str,
+) -> KeyDef {
+    KeyDef {
+        drow,
+        dcol,
+        row: index / 8,
+        col: index % 8,
+        label,
+        hint,
+    }
+}
+
+/// CC180 keypad: ten-column letter rows, a control row and the memory cluster.
+const LAYOUT_CC180: &[KeyDef] = &[
+    cc180_key(0, 0, 0, "Q", "Q"),
+    cc180_key(0, 1, 1, "W", "W"),
+    cc180_key(0, 2, 2, "E", "E"),
+    cc180_key(0, 3, 3, "R", "R"),
+    cc180_key(0, 4, 4, "T/7", "T"),
+    cc180_key(0, 5, 5, "Y/8", "Y"),
+    cc180_key(0, 6, 6, "U/9", "U"),
+    cc180_key(0, 7, 7, "I", "I"),
+    cc180_key(0, 8, 8, "O", "O"),
+    cc180_key(0, 9, 9, "P", "P"),
+    cc180_key(1, 0, 10, "A", "A"),
+    cc180_key(1, 1, 11, "S", "S"),
+    cc180_key(1, 2, 12, "D", "D"),
+    cc180_key(1, 3, 13, "F", "F"),
+    cc180_key(1, 4, 14, "G/4", "G"),
+    cc180_key(1, 5, 15, "H/5", "H"),
+    cc180_key(1, 6, 16, "J/6", "J"),
+    cc180_key(1, 7, 17, "K", "K"),
+    cc180_key(1, 8, 18, "L", "L"),
+    cc180_key(1, 9, 19, "求助", "HELP"),
+    cc180_key(2, 0, 20, "Z", "Z"),
+    cc180_key(2, 1, 21, "X", "X"),
+    cc180_key(2, 2, 22, "C", "C"),
+    cc180_key(2, 3, 23, "V", "V"),
+    cc180_key(2, 4, 24, "B/1", "B"),
+    cc180_key(2, 5, 25, "N/2", "N"),
+    cc180_key(2, 6, 26, "M/3", "M"),
+    cc180_key(2, 7, 27, "M-", ""),
+    cc180_key(2, 8, 28, "输入", "ENT"),
+    cc180_key(3, 0, 29, "ON/OFF", "F12"),
+    cc180_key(3, 1, 30, "中英数", "SHIFT"),
+    cc180_key(3, 2, 31, "跳出", "ESC"),
+    cc180_key(3, 3, 32, "符号", ""),
+    cc180_key(3, 4, 33, "扩展", ""),
+    cc180_key(3, 5, 34, "空格", "SPC"),
+    cc180_key(4, 0, 35, "MR", ""),
+    cc180_key(4, 1, 36, "MC", ""),
+    cc180_key(4, 2, 37, "M+", ""),
+];
+
 /// Keypad layout for a model, used by frontends to draw the virtual
 /// keypad and translate mouse clicks.
 pub fn layout_for(model: MachineModel) -> &'static [KeyDef] {
@@ -1902,6 +1963,7 @@ pub fn layout_for(model: MachineModel) -> &'static [KeyDef] {
         MachineModel::Tc800 => LAYOUT_TC800,
         MachineModel::Tc806 => LAYOUT_TC806,
         MachineModel::Cc100 => LAYOUT_CC100,
+        MachineModel::Cc180 => LAYOUT_CC180,
         MachineModel::Pc1000 | MachineModel::Cc800 => LAYOUT_PC1000,
     }
 }

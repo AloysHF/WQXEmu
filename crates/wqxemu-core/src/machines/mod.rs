@@ -33,7 +33,7 @@ pub fn create_machine(model: MachineModel, files: &RomFiles) -> Result<Box<dyn M
             model, files,
         )?)),
         MachineModel::Tc800 => Ok(Box::new(tc800::Tc800Machine::new(files)?)),
-        MachineModel::Tc806 | MachineModel::Cc100 => {
+        MachineModel::Tc806 | MachineModel::Cc100 | MachineModel::Cc180 => {
             Ok(Box::new(preview::PreviewMachine::new(model)?))
         }
     }

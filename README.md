@@ -240,6 +240,7 @@ For detailed architecture information, see [ARCHITECTURE.md](docs/ARCHITECTURE.m
 | TC800 | ✅ Working | <img src="res/TC800.png" width="120"> | Boots to menu, 16-level grayscale LCD and keyboard work |
 | TC806 | 🚧 Preview | <img src="res/TC806.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 | CC100 | 🚧 Preview | <img src="res/CC100.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| CC180 | 🚧 Preview | <img src="res/CC180.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 
 | Status | Description |
 |--------|-------------|

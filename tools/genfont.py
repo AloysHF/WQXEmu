@@ -56,6 +56,8 @@ STRINGS = [
     # CC100 shell labels (traditional Chinese) and weekday strip.
     "日一二三四五六", "文曲星電子字典", "計算", "換算", "時間", "電話",
     "其他", "遊戲", "英漢", "漢英",
+    # CC180 shell labels.
+    "练习", "扩展", "其它", "汉英",
 ]
 LABEL_SIZES = [12, 14, 16, 20, 22, 24, 28, 34, 40, 48, 52, 58, 68, 72]
 BRAND_SIZES = [22, 34, 40, 48, 52, 58, 68, 72]
