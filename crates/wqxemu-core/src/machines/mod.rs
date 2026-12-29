@@ -14,8 +14,8 @@ pub mod nc1020;
 pub mod nc2000;
 pub mod nc3000;
 pub mod pc1000;
+pub mod preview;
 pub mod tc800;
-pub mod tc806;
 
 /// Create a machine for the given model, loading its ROM files.
 pub fn create_machine(model: MachineModel, files: &RomFiles) -> Result<Box<dyn Machine>> {
@@ -33,6 +33,6 @@ pub fn create_machine(model: MachineModel, files: &RomFiles) -> Result<Box<dyn M
             model, files,
         )?)),
         MachineModel::Tc800 => Ok(Box::new(tc800::Tc800Machine::new(files)?)),
-        MachineModel::Tc806 => Ok(Box::new(tc806::Tc806Machine::new(files)?)),
+        MachineModel::Tc806 => Ok(Box::new(preview::PreviewMachine::new(model)?)),
     }
 }

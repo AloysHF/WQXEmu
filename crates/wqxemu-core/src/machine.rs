@@ -79,6 +79,13 @@ impl MachineModel {
         }
     }
 
+    /// Whether this model is a device-shell preview: it boots to the
+    /// drawn shell and needs no firmware, while the LCD reports that the
+    /// model is not supported yet.
+    pub fn is_preview(self) -> bool {
+        matches!(self, MachineModel::Tc806)
+    }
+
     /// Whether this model belongs to the NC2000 hardware family (shared
     /// memory map, IO register model, keypad matrix and NAND controller).
     pub fn is_nc2000_family(self) -> bool {
@@ -214,9 +221,9 @@ impl RomFiles {
     /// Only the files the model uses are read, by their exact names. Every
     /// missing required file is listed in the returned error.
     pub fn for_model(system_dir: &Path, model: MachineModel) -> Result<Self> {
-        if model == MachineModel::Tc806 {
-            // TC806 is a placeholder machine: it boots straight to the
-            // device shell and does not need firmware dumps yet.
+        if model.is_preview() {
+            // Preview models are placeholders: they boot straight to the
+            // device shell and do not need firmware dumps yet.
             return Ok(Self::default());
         }
         let dir = firmware_directory(system_dir, model).ok_or_else(|| {
@@ -268,7 +275,7 @@ impl RomFiles {
                 files.nand = slot(&format!("{name}.nand"), true);
                 files.page12 = slot(&format!("{name}.page12"), false);
             }
-            MachineModel::Tc806 => unreachable!("TC806 returns before firmware lookup"),
+            MachineModel::Tc806 => unreachable!("preview models return before firmware lookup"),
         }
 
         if !missing.is_empty() {

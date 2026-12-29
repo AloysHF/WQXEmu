@@ -1,8 +1,9 @@
-// TC806 placeholder machine implementation.
+// Placeholder "preview" machine shared by models that only have a
+// device-shell preview.
 //
-// Native TC806 emulation is not implemented yet. The machine still boots
-// so frontends can present the device shell; the LCD shows a notice that
-// the model is not supported yet.
+// Native emulation for these models is not implemented yet. The machine
+// still boots so frontends can present the device shell; the LCD shows a
+// notice that the model is not supported yet.
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -48,7 +49,9 @@ const NOTICE_GLYPHS: [[u16; 16]; 7] = [
     ],
 ];
 
-pub struct Tc806Machine {
+/// Placeholder machine for a model that only has a device-shell preview.
+pub struct PreviewMachine {
+    model: MachineModel,
     lcd: Lcd,
     framebuffer: Vec<u8>,
     #[allow(dead_code)]
@@ -56,13 +59,15 @@ pub struct Tc806Machine {
 }
 
 #[derive(Serialize, Deserialize)]
-struct Tc806PersistentState {
+struct PreviewPersistentState {
     version: u8,
 }
 
-impl Tc806Machine {
-    pub fn new(_files: &RomFiles) -> Result<Self> {
+impl PreviewMachine {
+    pub fn new(model: MachineModel) -> Result<Self> {
+        debug_assert!(model.is_preview());
         let mut machine = Self {
+            model,
             lcd: Lcd::new(),
             framebuffer: vec![0; LCD_BUFFER_SIZE],
             keys: [false; 64],
@@ -95,9 +100,9 @@ impl Tc806Machine {
     }
 }
 
-impl Machine for Tc806Machine {
+impl Machine for PreviewMachine {
     fn model(&self) -> MachineModel {
-        MachineModel::Tc806
+        self.model
     }
 
     fn reset(&mut self) {
@@ -119,7 +124,10 @@ impl Machine for Tc806Machine {
         _payload: &[u8],
         _replace: Option<&str>,
     ) -> Result<()> {
-        anyhow::bail!("TC806 application installation is not supported yet")
+        anyhow::bail!(
+            "{} application installation is not supported yet",
+            self.model.name().to_uppercase()
+        )
     }
 
     fn set_key(&mut self, key_id: u8, pressed: bool) {
@@ -177,17 +185,19 @@ impl Machine for Tc806Machine {
     }
 
     fn save_persistent_state(&self) -> Result<Vec<u8>> {
-        bincode::serialize(&Tc806PersistentState { version: 1 }).map_err(Into::into)
+        bincode::serialize(&PreviewPersistentState { version: 1 }).map_err(Into::into)
     }
 
     fn load_persistent_state(&mut self, data: &[u8]) -> Result<()> {
-        let _: Tc806PersistentState = bincode::deserialize(data)?;
+        let _: PreviewPersistentState = bincode::deserialize(data)?;
         self.paint_notice();
         Ok(())
     }
 
     fn persistent_state_identity(&self) -> u64 {
-        crate::machine::fnv1a(0, NOTICE.as_bytes())
+        let mut hash = crate::machine::fnv1a(0, self.model.name().as_bytes());
+        hash = crate::machine::fnv1a(hash, NOTICE.as_bytes());
+        hash
     }
 }
 
@@ -195,35 +205,74 @@ impl Machine for Tc806Machine {
 mod tests {
     use super::*;
 
+    fn preview_models() -> Vec<MachineModel> {
+        [
+            MachineModel::Nc1020,
+            MachineModel::Pc1000,
+            MachineModel::Cc800,
+            MachineModel::Nc2000,
+            MachineModel::Nc2600c,
+            MachineModel::Nc3000,
+            MachineModel::Tc1000,
+            MachineModel::Tc1000s,
+            MachineModel::Tc808,
+            MachineModel::Tc800,
+            MachineModel::Tc806,
+        ]
+        .into_iter()
+        .filter(|model| model.is_preview())
+        .collect()
+    }
+
     #[test]
     fn boots_as_a_placeholder_and_paints_the_notice() {
-        let mut machine = Tc806Machine::new(&RomFiles::default()).unwrap();
-        assert_eq!(machine.model(), MachineModel::Tc806);
-        let lit = machine
-            .lcd()
-            .framebuffer_raw()
-            .iter()
-            .map(|byte| byte.count_ones() as usize)
-            .sum::<usize>();
-        assert!(lit > 0, "LCD notice should contain lit pixels");
-        assert_eq!(machine.lcd().framebuffer_raw().len(), LCD_BUFFER_SIZE);
+        let models = preview_models();
+        assert!(!models.is_empty());
+        for model in models {
+            let mut machine = PreviewMachine::new(model).unwrap();
+            assert_eq!(machine.model(), model);
+            let lit = machine
+                .lcd()
+                .framebuffer_raw()
+                .iter()
+                .map(|byte| byte.count_ones() as usize)
+                .sum::<usize>();
+            assert!(lit > 0, "LCD notice should contain lit pixels");
+            assert_eq!(machine.lcd().framebuffer_raw().len(), LCD_BUFFER_SIZE);
 
-        let mut cpu = Cpu::new();
-        machine.run_frame(&mut cpu);
-        assert!(machine.cycles_per_frame() > 0);
-        assert_eq!(machine.frame_rate(), 30);
-        let after_run = machine.lcd().framebuffer_raw().to_vec();
-        assert!(after_run.iter().any(|byte| *byte != 0));
+            let mut cpu = Cpu::new();
+            machine.run_frame(&mut cpu);
+            assert!(machine.cycles_per_frame() > 0);
+            assert_eq!(machine.frame_rate(), 30);
+            let after_run = machine.lcd().framebuffer_raw().to_vec();
+            assert!(after_run.iter().any(|byte| *byte != 0));
 
-        machine.set_key(0, true);
-        machine.set_key(0, false);
-        machine.reset();
-        assert_eq!(machine.peek(0x8000), 0);
-        assert!(machine.installed_applications().unwrap().is_empty());
-        assert!(machine.install_application("a.bin", b"x", None).is_err());
-        assert!(!machine.is_sleeping());
-        let mut audio = Vec::new();
-        machine.drain_audio(&mut audio);
-        assert!(audio.is_empty());
+            machine.set_key(0, true);
+            machine.set_key(0, false);
+            machine.reset();
+            assert_eq!(machine.peek(0x8000), 0);
+            assert!(machine.installed_applications().unwrap().is_empty());
+            assert!(machine.install_application("a.bin", b"x", None).is_err());
+            assert!(!machine.is_sleeping());
+            let mut audio = Vec::new();
+            machine.drain_audio(&mut audio);
+            assert!(audio.is_empty());
+        }
+    }
+
+    #[test]
+    fn preview_models_need_no_firmware_and_have_distinct_identities() {
+        let models = preview_models();
+        let mut identities = std::collections::HashSet::new();
+        for model in models {
+            let files = RomFiles::for_model(std::path::Path::new("missing"), model).unwrap();
+            files.validate_for_model(model).unwrap();
+            let machine = PreviewMachine::new(model).unwrap();
+            assert!(
+                identities.insert(machine.persistent_state_identity()),
+                "{} must not share a persistent state identity",
+                model.name()
+            );
+        }
     }
 }
