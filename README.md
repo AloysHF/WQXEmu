@@ -248,6 +248,7 @@ For detailed architecture information, see [ARCHITECTURE.md](docs/ARCHITECTURE.m
 | PC110 | 🚧 Preview | <img src="res/PC110.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 | PC120 | 🚧 Preview | <img src="res/PC120.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 | PC200 | 🚧 Preview | <img src="res/PC200.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| PC220 | 🚧 Preview | <img src="res/PC220.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 
 | Status | Description |
 |--------|-------------|

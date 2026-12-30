@@ -58,6 +58,8 @@ pub enum MachineModel {
     Pc120,
     /// PC200 (placeholder: device shell and notice screen only)
     Pc200,
+    /// PC220 (placeholder: device shell and notice screen only)
+    Pc220,
 }
 
 impl MachineModel {
@@ -84,6 +86,7 @@ impl MachineModel {
             MachineModel::Pc110 => "pc110",
             MachineModel::Pc120 => "pc120",
             MachineModel::Pc200 => "pc200",
+            MachineModel::Pc220 => "pc220",
         }
     }
 
@@ -111,6 +114,7 @@ impl MachineModel {
             "pc110" => Some(MachineModel::Pc110),
             "pc120" => Some(MachineModel::Pc120),
             "pc200" => Some(MachineModel::Pc200),
+            "pc220" => Some(MachineModel::Pc220),
             _ => None,
         }
     }
@@ -131,6 +135,7 @@ impl MachineModel {
                 | MachineModel::Pc110
                 | MachineModel::Pc120
                 | MachineModel::Pc200
+                | MachineModel::Pc220
         )
     }
 
@@ -180,7 +185,8 @@ impl MachineModel {
             | MachineModel::Pc1000a
             | MachineModel::Pc110
             | MachineModel::Pc120
-            | MachineModel::Pc200 => None,
+            | MachineModel::Pc200
+            | MachineModel::Pc220 => None,
         }
     }
 
@@ -207,7 +213,8 @@ impl MachineModel {
             | MachineModel::Pc1000a
             | MachineModel::Pc110
             | MachineModel::Pc120
-            | MachineModel::Pc200 => format!("{}.nor", self.name()),
+            | MachineModel::Pc200
+            | MachineModel::Pc220 => format!("{}.nor", self.name()),
         }
     }
 }
@@ -350,7 +357,8 @@ impl RomFiles {
             | MachineModel::Pc1000a
             | MachineModel::Pc110
             | MachineModel::Pc120
-            | MachineModel::Pc200 => {
+            | MachineModel::Pc200
+            | MachineModel::Pc220 => {
                 unreachable!("preview models return before firmware lookup")
             }
         }
@@ -428,7 +436,8 @@ impl RomFiles {
             | MachineModel::Pc1000a
             | MachineModel::Pc110
             | MachineModel::Pc120
-            | MachineModel::Pc200 => {
+            | MachineModel::Pc200
+            | MachineModel::Pc220 => {
                 reject(&self.rom, "system ROM")?;
                 reject(&self.nor, "NOR Flash")?;
                 reject(&self.nand, "NAND Flash")?;
