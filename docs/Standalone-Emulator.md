@@ -71,6 +71,7 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
     │   ├── tc800.nand
     │   └── tc800.page12    # optional
     └── tc806/              # shell preview only; no files required
+                            # (the other 16 preview models work the same way)
 ```
 
 | Model | Required files | Optional files |
@@ -86,6 +87,7 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
 | TC808 | `tc808.nor`, `tc808.nand` | `tc808.nand0` |
 | TC800 | `tc800.nor`, `tc800.nand` | `tc800.page12` |
 | TC806 | none (shell preview only) | — |
+| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC530, PC560, PC700 | none (shell preview only) | — |
 
 The folder names and file names are compared byte-for-byte. `WQXEmu/`,
 `NC1020/` or `OBJ_LU.BIN` are not recognized; only `wqxemu/`, `nc1020/`
@@ -113,7 +115,7 @@ wqx-emu [OPTIONS] [APP]
 ### Model and Firmware
 
 - `--model <MODEL>` — Model to emulate (default: `nc1020`)
-  - One of `nc1020`, `pc1000`, `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `tc806`
+  - One of `nc1020`, `pc1000`, `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `tc806`, `cc100`, `cc180`, `cc300`, `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`, `pc270`, `pc500`, `pc530`, `pc560`, `pc700`
   - Selects `<system-dir>/wqxemu/<MODEL>/`
 - `--system-dir <DIR>` — Root that contains the `wqxemu/` folder (default: `system`)
 
@@ -270,7 +272,9 @@ wqx-emu --model nc2000 --system-dir system --state-file nc2000.wqxs
    exact names from the table above.
 3. **"unknown model '...'"** — Use one of `nc1020`, `pc1000`, `cc800`,
    `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`,
-   `tc806`.
+   or one of the 17 device-shell previews (`tc806`, `cc100`, `cc180`, `cc300`,
+   `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`,
+   `pc270`, `pc500`, `pc530`, `pc560`, `pc700`).
 4. **"State file mismatch"** — Use a state file created with the same model
    and firmware.
 

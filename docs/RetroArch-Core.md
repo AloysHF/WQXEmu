@@ -80,6 +80,7 @@ different case are not used. Only the selected model's files are required.
 | TC808 | `tc808.nor`, `tc808.nand` | `tc808.nand0` |
 | TC800 | `tc800.nor`, `tc800.nand` | `tc800.page12` |
 | TC806 | none (shell preview only) | — |
+| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC530, PC560, PC700 | none (shell preview only) | — |
 
 ### Firmware File Placement
 
@@ -124,6 +125,7 @@ system/
     │   ├── tc800.nand
     │   └── tc800.page12    # Optional
     └── tc806/              # Shell preview only; no files required
+                            # (the other 16 preview models work the same way)
 ```
 
 RetroArch's core information page lists the firmware for all supported models. Those

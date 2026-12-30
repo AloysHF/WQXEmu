@@ -258,7 +258,7 @@ fn main() -> Result<()> {
     // Resolve the firmware set for the selected model
     let model = MachineModel::from_name(&args.model).ok_or_else(|| {
         anyhow::anyhow!(
-            "unknown model '{}': expected nc1020, pc1000, cc800, nc2000, nc2600c, nc3000, tc1000, tc1000s, tc808, tc800 or tc806",
+            "unknown model '{}': expected nc1020, pc1000, cc800, nc2000, nc2600c, nc3000, tc1000, tc1000s, tc808, tc800, tc806, cc100, cc180, cc300, cc360, nc360, pc1000a, pc110, pc120, pc200, pc220, pc260, pc270, pc500, pc530, pc560 or pc700",
             args.model
         )
     })?;

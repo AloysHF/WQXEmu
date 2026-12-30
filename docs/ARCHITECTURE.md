@@ -454,9 +454,12 @@ Real-Time Clock registers.
 
 `Machine` is the trait a model must implement:
 
-- `model()` / `MachineModel` — stable model identifier
-  (`nc1020`, `pc1000`, `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`,
-  `tc1000s`, `tc808`, `tc800`, `tc806`)
+- `model()` / `MachineModel` — stable model identifier (`nc1020`, `pc1000`,
+  `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`,
+  `tc800`, plus the device-shell previews `tc806`, `cc100`, `cc180`, `cc300`,
+  `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`,
+  `pc270`, `pc500`, `pc530`, `pc560`, `pc700`). `MachineModel::is_preview()`
+  marks the seventeen preview-only models, which boot without firmware.
 - `load_rom(&RomFiles)` — load ROM / NOR / NAND dumps
 - `reset()` / `step(&mut Cpu)` — reset and execute one instruction
 - `end_of_frame(&mut Cpu)` — per-frame LCD copy and wake-up handling
@@ -491,7 +494,7 @@ pub struct RomFiles {
 | `nc3000.rs` | 1MB NOR + ~66MB NAND (`*.nor` / `*.nand`) | Boots to clock screen, standby/wake works |
 | `nc3000.rs` (TC1000 / TC1000S / TC808) | 1MB NOR + 32MB/64MB NAND (`*.nor` / `*.nand`) | TC1000 boots to menu after first-boot storage preparation and standby/wake; TC1000S/TC808 share the backend |
 | `tc800.rs` | 2.38MB NOR + ~33MB NAND + optional 128KB Page12 (`*.nor` / `*.nand` / `*.page12`) | Boots to menu, 16-level grayscale LCD and 8×8 keyboard work |
-| `tc806.rs` | None (boots without firmware) | Placeholder: draws the device shell and shows a not-supported notice on the LCD |
+| `preview.rs` (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC530, PC560, PC700) | None (boots without firmware) | Device-shell preview only: the shell and keypad are drawn, the LCD shows a not-supported notice; native emulation is not available yet |
 
 ### NC1020
 
@@ -666,19 +669,27 @@ pub struct RomFiles {
   and peripheral state through a compact snapshot; the firmware set is bound
   by a fingerprint instead of being copied into the state.
 
-### TC806 (device-shell preview)
+### Device-shell preview models
 
-- TC806 has no native emulation yet. `tc806.rs` implements the `Machine`
-  trait as a placeholder so the model can be selected and started without
-  firmware: it accepts an empty `RomFiles` set, ignores key presses and
-  repaints a fixed 160×80 notice ("该机型尚未支持") every frame.
+- TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200,
+  PC220, PC260, PC270, PC500, PC530, PC560 and PC700 have no native emulation
+  yet. They share `machines/preview.rs`, whose `PreviewMachine` implements the
+  `Machine` trait as a placeholder so the model can be selected and started
+  without firmware: it accepts an empty `RomFiles` set, ignores key presses
+  and repaints a fixed 160×80 notice ("该机型尚未支持") every frame.
 - State handling is intentionally minimal: save states carry the default
   CPU snapshot, persistent sessions only store a format version, and both
   restore paths repaint the notice. Application listing is empty and
   installation is rejected.
-- The shell, LCD bezel and 63-key keyboard are drawn by
-  `wqxemu-ui/src/code_skin/tc806.rs`; the green LCD notice uses 16×16 bitmap
-  glyphs embedded in `tc806.rs`.
+- Each preview model has its own `wqxemu-ui/src/code_skin/<model>.rs` module
+  exporting a `key_region()` hit-test geometry and a `draw()` routine that
+  renders the shell, the printed legends and the keypad, including the
+  rotated key captions used on PC110/PC120. The LCD stays at the model's
+  glass rectangle and shows the not-supported notice; the green notice glyphs
+  are 16×16 bitmaps embedded in `preview.rs`.
+- `wqxemu-ui/src/lib.rs` keeps a `SkinSpec` (screen rectangle plus LCD
+  colours) and a key-region dispatch entry per preview model, and the
+  compatibility table in the README lists them as 🚧 Preview.
 
 ### NC2000
 
@@ -792,7 +803,10 @@ its system directory:
     ├── tc1000s/{tc1000s.nor, tc1000s.nand[, tc1000s.nand0]}
     ├── tc808/{tc808.nor, tc808.nand[, tc808.nand0]}
     ├── tc800/{tc800.nor, tc800.nand[, tc800.page12]}
-    └── tc806/ (no firmware required)
+    └── tc806/ (no firmware required; the same applies to the other
+        device-shell previews: cc100, cc180, cc300, cc360, nc360, pc1000a,
+        pc110, pc120, pc200, pc220, pc260, pc270, pc500, pc530, pc560,
+        pc700)
 ```
 
 The NC1020 and CC800 system ROMs keep their historical dump names
@@ -804,7 +818,7 @@ byte-for-byte, so `WQXEmu/`, `NC1020/` or `OBJ_LU.BIN` are rejected even on a
 case-insensitive filesystem. Every missing required file is reported.
 
 - Standalone frontend: `--system-dir <DIR>` (default `system`) and
-  `--model nc1020|pc1000|cc800|nc2000|nc2600c|nc3000|tc1000|tc1000s|tc808|tc800|tc806`
+  `--model nc1020|pc1000|cc800|nc2000|nc2600c|nc3000|tc1000|tc1000s|tc808|tc800|tc806|cc100|cc180|cc300|cc360|nc360|pc1000a|pc110|pc120|pc200|pc220|pc260|pc270|pc500|pc530|pc560|pc700`
   (default `nc1020`).
 - Libretro frontend: reads the `wqxemu_model` core option, resolves that
   model's files under the frontend system directory, and starts without
@@ -829,9 +843,12 @@ Both frontends sample the same RetroPad bindings through
 
 The standalone app and native libretro core both use `wqxemu-ui` to draw the
 model's code skin, composite the live LCD, and hit-test the pictured keys.
-The NC2600C, TC1000/TC1000S, TC808, TC800 and TC806 shells live in
-`wqxemu-ui/src/code_skin/` (`nc2600c.rs`, `tc1000.rs`, `tc808.rs`, `tc800.rs`,
-`tc806.rs`), each exporting its own key geometry and drawing routine.
+Every model's shell lives in `wqxemu-ui/src/code_skin/` as its own module
+(`nc1020.rs`, `pc1000.rs`, `cc800.rs`, `nc2000.rs`, `nc2600c.rs`, `nc3000.rs`,
+`tc1000.rs`, `tc808.rs`, `tc800.rs`, `tc806.rs`, `cc100.rs` … `pc700.rs`),
+each exporting its own key geometry and drawing routine. The preview-only
+models additionally carry their printed legends and, where the device needs
+them, rotated key captions.
 The native libretro core converts normalized
 `RETRO_DEVICE_POINTER` coordinates to the shared canvas and switches between
 the device framebuffer and the raw LCD using libretro video geometry. The
