@@ -65,20 +65,55 @@ fn draw_shell(canvas: &mut Canvas, screen: Rect) {
     // Body.
     canvas.gradient_rounded_rect(
         Rect {
-            x: 38,
-            y: 0,
-            width: 1010,
-            height: 1448,
+            x: 41,
+            y: 1,
+            width: 1003,
+            height: 1434,
         },
-        32,
-        0x4C4D51,
+        34,
+        0x47484C,
         0x35363A,
     );
-    canvas.rounded_rect(Rect::centered(548, 8, 92, 28), 9, 0xC8C8CC);
-    canvas.rounded_rect(Rect::centered(548, 4, 64, 14), 6, 0x9E9EA2);
+    // Light outer bevel and the dark rim band along the top edge.
+    canvas.rounded_rect(
+        Rect {
+            x: 47,
+            y: 1,
+            width: 991,
+            height: 5,
+        },
+        3,
+        0x828286,
+    );
+    canvas.rounded_rect(
+        Rect {
+            x: 50,
+            y: 6,
+            width: 985,
+            height: 20,
+        },
+        10,
+        0x15161A,
+    );
+    // Groove lines running down both sides of the lid.
+    for x in [54usize, 1018] {
+        canvas.rounded_rect(
+            Rect {
+                x,
+                y: 26,
+                width: 12,
+                height: 616,
+            },
+            6,
+            0x2A2A2D,
+        );
+    }
+    // Silver latch clip and the dark recess under it.
+    canvas.rounded_rect(Rect::centered(543, 14, 86, 22), 8, 0x7C7C80);
+    canvas.rounded_rect(Rect::centered(543, 40, 104, 26), 10, 0x0C0C0E);
 
-    canvas.text_centered("文曲星", 190, 56, 34, 0xD84034);
-    canvas.text_centered("TC-806", 385, 60, 32, 0xE8C050);
+    canvas.text_centered("文曲星", 212, 60, 48, 0xE8868A);
+    canvas.text_centered("TC-806", 366, 67, 36, 0xE8C050);
 
     // Screen recess.
     canvas.rounded_rect(
@@ -114,19 +149,77 @@ fn draw_shell(canvas: &mut Canvas, screen: Rect) {
     );
 
     for (label, y) in [
-        ("同义", 172),
-        ("反义", 228),
-        ("辨析", 287),
-        ("复数", 341),
-        ("例句", 398),
+        ("同义", 168),
+        ("反义", 229),
+        ("辨析", 290),
+        ("复数", 351),
+        ("例句", 412),
     ] {
-        canvas.text_centered(label, 966, y, SZ_KEY, 0xD8DCE0);
+        canvas.text_centered(label, 978, y, 22, 0xF4F6F8);
     }
-    canvas.text_centered("www.ggv.com.cn", 828, 648, 20, 0xD0D4D8);
+    canvas.text_centered("www.ggv.com.cn", 788, 646, 28, 0xFFFFFF);
 
-    // Hinge: wide dark cylinder.
-    canvas.gradient_rounded_rect(Rect::centered(543, 706, 1004, 66), 32, 0x1E1F22, 0x08080A);
-    canvas.rounded_rect(Rect::centered(543, 680, 900, 6), 3, 0x3C3D41);
+    // Hinge: wide centre barrel flanked by two knuckles.
+    cylinder(
+        canvas,
+        182,
+        656,
+        720,
+        114,
+        26,
+        &[
+            (0.00, 0x08080A),
+            (0.07, 0x010101),
+            (0.12, 0x1C1D1E),
+            (0.18, 0x3E4143),
+            (0.23, 0x49484E),
+            (0.28, 0x68686B),
+            (0.33, 0x817F87),
+            (0.39, 0x7A7B80),
+            (0.44, 0x525157),
+            (0.49, 0x3B3A3E),
+            (0.54, 0x303032),
+            (0.60, 0x252527),
+            (0.65, 0x1A1A1C),
+            (0.70, 0x121214),
+            (0.75, 0x0E0E10),
+            (0.90, 0x0E0E0F),
+            (0.97, 0x010101),
+            (1.00, 0x2A2A2C),
+        ],
+    );
+    for (x, w) in [(41usize, 141usize), (901, 142)] {
+        cylinder(
+            canvas,
+            x,
+            652,
+            w,
+            118,
+            22,
+            &[
+                (0.00, 0x38393C),
+                (0.07, 0x353538),
+                (0.12, 0x2E2F32),
+                (0.17, 0x737278),
+                (0.22, 0x707174),
+                (0.27, 0x55575A),
+                (0.32, 0x696A70),
+                (0.37, 0x84828A),
+                (0.42, 0x7B7C81),
+                (0.48, 0x4B4B4F),
+                (0.53, 0x323335),
+                (0.58, 0x262628),
+                (0.63, 0x1F1E1F),
+                (0.68, 0x18181A),
+                (0.73, 0x111212),
+                (0.78, 0x101010),
+                (0.83, 0x050505),
+                (0.88, 0x232325),
+                (0.93, 0x2D2E31),
+                (1.00, 0x383A3B),
+            ],
+        );
+    }
 
     // Lower shell.
     canvas.gradient_rounded_rect(
@@ -134,12 +227,67 @@ fn draw_shell(canvas: &mut Canvas, screen: Rect) {
             x: 44,
             y: 740,
             width: 998,
-            height: 700,
+            height: 694,
         },
         30,
         0x45464A,
         0x38393D,
     );
+}
+
+/// Vertical gradient cylinder with rounded ends.
+fn cylinder(
+    canvas: &mut Canvas,
+    x: usize,
+    y: usize,
+    width: usize,
+    height: usize,
+    radius: usize,
+    stops: &[(f32, u32)],
+) {
+    for row in 0..height {
+        let t = row as f32 / (height.max(2) - 1) as f32;
+        let mut color = stops[stops.len() - 1].1;
+        for pair in stops.windows(2) {
+            let (t0, c0) = pair[0];
+            let (t1, c1) = pair[1];
+            if t >= t0 && t <= t1 {
+                let k = if (t1 - t0).abs() < f32::EPSILON {
+                    0.0
+                } else {
+                    (t - t0) / (t1 - t0)
+                };
+                color = super::mix(c0, c1, ((1.0 - k) * 1000.0) as u32, (k * 1000.0) as u32);
+                break;
+            }
+        }
+        let mut inset = 0usize;
+        if radius > 0 {
+            let depth = if row < radius {
+                radius - row
+            } else if row + radius >= height {
+                row + radius - height + 1
+            } else {
+                0
+            };
+            if depth > 0 && depth <= radius {
+                let span = ((radius * radius - depth * depth) as f32).sqrt() as usize;
+                inset = radius - span;
+            }
+        }
+        if width > inset * 2 {
+            canvas.rounded_rect(
+                Rect {
+                    x: x + inset,
+                    y: y + row,
+                    width: width - inset * 2,
+                    height: 1,
+                },
+                0,
+                color,
+            );
+        }
+    }
 }
 
 fn draw_keyboard(canvas: &mut Canvas, layout: &[KeyDef]) {
@@ -170,7 +318,7 @@ fn draw_keyboard(canvas: &mut Canvas, layout: &[KeyDef]) {
         ("游戏", 476),
         ("闹钟", 583),
     ] {
-        canvas.text_centered(label, x, 886, SZ_KEY, 0xC0C4C8);
+        canvas.text_centered(label, x, 886, SZ_KEY, 0xE8EEF4);
     }
     for (index, label) in [
         "慢三", "慢二", "慢一", "正常", "快一", "新增", "编辑", "删除", "查找", "Caps",
@@ -183,7 +331,7 @@ fn draw_keyboard(canvas: &mut Canvas, layout: &[KeyDef]) {
         } else {
             918
         };
-        canvas.text_centered(label, x, 974, SZ_TEXT, 0xC0C4C8);
+        canvas.text_centered(label, x, 974, SZ_TEXT, 0xDCEAF8);
     }
     // Signal strength bars next to the page keys.
     for base_x in [850, 948] {
@@ -207,9 +355,9 @@ fn draw_keyboard(canvas: &mut Canvas, layout: &[KeyDef]) {
     canvas.rounded_rect(Rect::centered(952, 1234, 20, 42), 10, 0x28282C);
     canvas.rounded_rect(Rect::centered(952, 1258, 40, 6), 3, 0x28282C);
 
-    // Interface slot at the bottom.
-    canvas.rounded_rect(Rect::centered(543, 1414, 124, 28), 8, 0x9A9A9E);
-    canvas.rounded_rect(Rect::centered(543, 1414, 96, 18), 6, 0x303034);
+    // Silver latch tab at the bottom centre.
+    canvas.rounded_rect(Rect::centered(545, 1412, 118, 36), 10, 0x1E1E20);
+    canvas.gradient_rounded_rect(Rect::centered(545, 1411, 110, 30), 8, 0xE4E2DD, 0xC6C4BE);
 
     for def in layout {
         if let Some(region) = key_region(def) {

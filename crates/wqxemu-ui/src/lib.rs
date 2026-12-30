@@ -333,10 +333,10 @@ fn spec_for(model: MachineModel) -> SkinSpec {
         },
         MachineModel::Tc806 => SkinSpec {
             screen: Rect {
-                x: 164,
-                y: 117,
-                width: 756,
-                height: 485,
+                x: 169,
+                y: 126,
+                width: 746,
+                height: 474,
             },
             lcd_background: 0x006A_7464,
             lcd_foreground: 0x001A_2219,
