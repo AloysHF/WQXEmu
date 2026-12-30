@@ -101,10 +101,10 @@ nc1020.zip
       nc1020.fls
 ```
 
-The folder name selects the model (`nc1020`, `pc1000`, `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `tc806`, `cc100`, `cc180`, `cc300`, `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`, `pc270`, `pc500`, `pc530`, `pc560`, `pc700`).
-The seventeen device-shell previews (`tc806`, `cc100`, `cc180`, `cc300`,
+The folder name selects the model (`nc1020`, `pc1000`, `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `pc530`, `tc806`, `cc100`, `cc180`, `cc300`, `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`, `pc270`, `pc500`, `pc560`, `pc700`).
+The sixteen device-shell previews (`tc806`, `cc100`, `cc180`, `cc300`,
 `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`,
-`pc270`, `pc500`, `pc530`, `pc560`, `pc700`) need no firmware files (their
+`pc270`, `pc500`, `pc560`, `pc700`) need no firmware files (their
 folder can be empty); their LCD reports that the model is not supported yet. EmulatorJS exposes no core-option UI, so the archive itself names
 the model. An archive with zero or several model folders is rejected rather
 than guessed, and the single-file content that a game-oriented frontend would
@@ -123,9 +123,10 @@ File names are case-sensitive and must match the table below exactly.
 | TC1000 | `tc1000.nor`, `tc1000.nand` (`tc1000.nand0` optional) |
 | TC1000S | `obj.bin` + `nd.bin` or `tc1000s.nor`, `tc1000s.nand` (`tc1000s.nand0` optional) |
 | TC808 | `tc808.nor`, `tc808.nand` (`tc808.nand0` optional) |
+| PC530 | `obj` or `sys_obj.dat` (5 MiB) |
 | TC800 | `tc800.nor`, `tc800.nand` (`tc800.page12` optional) |
 | TC806 | none (shell preview only; empty `wqxemu/tc806/` folder selects it) |
-| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC530, PC560, PC700 | none (shell preview only; an empty `wqxemu/<model>/` folder selects it) |
+| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700 | none (shell preview only; an empty `wqxemu/<model>/` folder selects it) |
 
 Firmware dumps are copyrighted; this bundle ships none. Guest writes to
 NOR/NAND stay in the wasm filesystem and are lost when the page is reloaded.

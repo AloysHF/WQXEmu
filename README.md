@@ -16,13 +16,13 @@
   <a href="https://qm.qq.com/q/LAO7DKAWUC"><img src="https://img.shields.io/badge/QQ%E7%BE%A4-Join%20Us-12B7F5?logo=tencent-qq&logoColor=white" alt="QQ Group"></a>
 </p>
 
-A Wenquxing (文曲星) electronic dictionary emulator written in Rust, using Low-Level Emulation (LLE) to run real firmware. Supports NC1020, PC1000, CC800, NC2000, NC2600C, NC3000, TC1000, TC1000S, TC808 and TC800 models, plus device-shell previews for TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC530, PC560 and PC700.
+A Wenquxing (文曲星) electronic dictionary emulator written in Rust, using Low-Level Emulation (LLE) to run real firmware. Supports NC1020, PC1000, CC800, NC2000, NC2600C, NC3000, TC1000, TC1000S, TC808, TC800 and PC530 models, plus device-shell previews for TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560 and PC700.
 
 ## Features
 
 - **6502/W65C02 CPU emulation** — cycle-accurate instruction execution with BCD support, plus a dedicated 16-bit CPU core for TC800
 - **Bank-switched memory** — full memory map with NOR/NAND flash, RAM, and IO registers
-- **Multi-model architecture** — shared `Machine` trait with NC1020 / PC1000 / CC800 / NC2000 / NC2600C / NC3000 / TC1000 / TC1000S / TC808 / TC800 backends (PC1000 and CC800 boot to the main menu; NC1020/PC1000/CC800/NC2000/NC2600C/NC3000/TC1000/TC1000S/TC808 support standby/wake). Seventeen further models (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC530, PC560, PC700) only boot a placeholder device shell whose LCD reports that the model is not supported yet
+- **Multi-model architecture** — shared `Machine` trait with NC1020 / PC1000 / CC800 / NC2000 / NC2600C / NC3000 / TC1000 / TC1000S / TC808 / TC800 / PC530 backends (PC1000 and CC800 boot to the main menu; NC1020/PC1000/CC800/NC2000/NC2600C/NC3000/TC1000/TC1000S/TC808/PC530 support standby/wake). Sixteen further models (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700) only boot a placeholder device shell whose LCD reports that the model is not supported yet
 - **LCD display** — 160×80 pixel display with model-correct framebuffer placement, 4 grayscale levels and ghosting on the classic models, and 16 grayscale levels on TC800
 - **Keyboard and controller input** — complete QWERTY keyboard matrix emulation and shared RetroPad bindings in the standalone app and RetroArch
 - **Device skins and virtual keypad** — the standalone app and RetroArch share the code-drawn device with a live LCD, interactive keys, and pressed-key highlights.
@@ -70,9 +70,10 @@ tmp/system/
 | TC1000 | `tc1000.nor` + `tc1000.nand` (+ optional `tc1000.nand0`) |
 | TC1000S | `obj.bin` + `nd.bin` or `tc1000s.nor` + `tc1000s.nand` (+ optional `tc1000s.nand0`) |
 | TC808 | `tc808.nor` + `tc808.nand` (+ optional `tc808.nand0`) |
+| PC530 | `obj` or `sys_obj.dat` (5 MiB) |
 | TC800 | `tc800.nor` + `tc800.nand` (+ optional `tc800.page12`) |
 | TC806 | No firmware required; boots the device-shell preview and shows a not-supported notice on the LCD |
-| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC530, PC560, PC700 | No firmware required; same device-shell preview as TC806 |
+| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700 | No firmware required; same device-shell preview as TC806 |
 
 The folder name must match `--model` exactly, and the file names are matched
 byte-for-byte. Existing dumps keep their original names; only the folder
@@ -212,7 +213,7 @@ crates/
 │           ├── nc2000.rs      # NC2000 / NC2600C models
 │           ├── nc3000.rs      # NC3000 / TC1000 / TC1000S / TC808 models
 │           ├── tc800.rs       # TC800 model (16-bit CPU)
-│           └── preview.rs     # Shared placeholder for the 17 device-shell preview models (TC806, CC100 … PC700)
+│           └── preview.rs     # Shared placeholder for the 16 device-shell preview models (TC806, CC100 … PC700)
 ├── wqxemu/                    # Standalone binary (→ wqx-emu)
 │   └── src/
 │       └── main.rs            # Window loop and CLI frontend
@@ -253,7 +254,7 @@ For detailed architecture information, see [ARCHITECTURE.md](docs/ARCHITECTURE.m
 | PC260 | 🚧 Preview | <img src="res/PC260.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 | PC270 | 🚧 Preview | <img src="res/PC270.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 | PC500 | 🚧 Preview | <img src="res/PC500.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
-| PC530 | 🚧 Preview | <img src="res/PC530.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| PC530 | ✅ Working | <img src="res/PC530.png" width="120"> | Calendar, dictionary lookup, keyboard and power wake work |
 | PC560 | 🚧 Preview | <img src="res/PC560.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 | PC700 | 🚧 Preview | <img src="res/PC700.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 

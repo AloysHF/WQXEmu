@@ -50,6 +50,8 @@ shortcut to exit; Escape is reserved for the emulated device.
 | F11 | Network | Study | Study |
 
 NC2600C uses the same 6×10 keypad and host bindings as NC2000.
+PC530 uses F5–F10 for the six green shortcuts, F12 or Delete for power, and Enter to open the selected result. Press F5 and type an English word to look it up.
+
 TC1000, TC1000S and TC808 add a REPT (repeat) key on their shared 6×10 keypad.
 TC800 uses an 8×8 QWERTY keypad; its physical-key bindings follow the labels
 printed on the TC800 skin.

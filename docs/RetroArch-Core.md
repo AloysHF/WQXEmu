@@ -78,9 +78,10 @@ different case are not used. Only the selected model's files are required.
 | TC1000 | `tc1000.nor`, `tc1000.nand` | `tc1000.nand0` |
 | TC1000S | `obj.bin` + `nd.bin` or `tc1000s.nor`, `tc1000s.nand` | `tc1000s.nand0` |
 | TC808 | `tc808.nor`, `tc808.nand` | `tc808.nand0` |
+| PC530 | `obj` or `sys_obj.dat` (5 MiB) | — |
 | TC800 | `tc800.nor`, `tc800.nand` | `tc800.page12` |
 | TC806 | none (shell preview only) | — |
-| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC530, PC560, PC700 | none (shell preview only) | — |
+| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700 | none (shell preview only) | — |
 
 ### Firmware File Placement
 
@@ -120,6 +121,7 @@ system/
     │   ├── tc808.nor
     │   ├── tc808.nand
     │   └── tc808.nand0    # Optional
+    ├── pc530/obj             # or sys_obj.dat
     ├── tc800/
     │   ├── tc800.nor
     │   ├── tc800.nand

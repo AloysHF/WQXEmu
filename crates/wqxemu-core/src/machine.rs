@@ -66,7 +66,7 @@ pub enum MachineModel {
     Pc270,
     /// PC500 (placeholder: device shell and notice screen only)
     Pc500,
-    /// PC530 (placeholder: device shell and notice screen only)
+    /// PC530 (5 MiB ROM, 112x48 LCD)
     Pc530,
     /// PC560 (placeholder: device shell and notice screen only)
     Pc560,
@@ -163,7 +163,6 @@ impl MachineModel {
                 | MachineModel::Pc260
                 | MachineModel::Pc270
                 | MachineModel::Pc500
-                | MachineModel::Pc530
                 | MachineModel::Pc560
                 | MachineModel::Pc700
         )
@@ -199,6 +198,7 @@ impl MachineModel {
             MachineModel::Nc1020 => Some("obj_lu.bin"),
             MachineModel::Pc1000 => Some("pc1000.rom"),
             MachineModel::Cc800 => Some("obj.bin"),
+            MachineModel::Pc530 => Some("obj"),
             MachineModel::Nc2000
             | MachineModel::Nc2600c
             | MachineModel::Nc3000
@@ -220,7 +220,6 @@ impl MachineModel {
             | MachineModel::Pc260
             | MachineModel::Pc270
             | MachineModel::Pc500
-            | MachineModel::Pc530
             | MachineModel::Pc560
             | MachineModel::Pc700 => None,
         }
@@ -233,6 +232,7 @@ impl MachineModel {
             MachineModel::Nc1020 => "nc1020.fls".to_owned(),
             MachineModel::Pc1000 => "pc1000.nor".to_owned(),
             MachineModel::Cc800 => "cc800.fls".to_owned(),
+            MachineModel::Pc530 => unreachable!("PC530 has no NOR image"),
             MachineModel::Nc2000 | MachineModel::Nc2600c | MachineModel::Nc3000 => {
                 format!("{}.nor", self.name())
             }
@@ -254,7 +254,6 @@ impl MachineModel {
             | MachineModel::Pc260
             | MachineModel::Pc270
             | MachineModel::Pc500
-            | MachineModel::Pc530
             | MachineModel::Pc560
             | MachineModel::Pc700 => format!("{}.nor", self.name()),
         }
@@ -277,6 +276,7 @@ impl MachineModel {
 ///     ├── tc1000/{tc1000.nor, tc1000.nand[, tc1000.nand0]}
 ///     ├── tc1000s/{tc1000s.nor, tc1000s.nand[, tc1000s.nand0]}
 ///     ├── tc808/{tc808.nor, tc808.nand[, tc808.nand0]}
+///     ├── pc530/obj (or sys_obj.dat)
 ///     └── tc800/{tc800.nor, tc800.nand[, tc800.page12]}
 /// ```
 ///
@@ -379,6 +379,12 @@ impl RomFiles {
                 }
                 files.nor = slot(&model.nor_file_name(), true);
             }
+            MachineModel::Pc530 => {
+                files.rom = slot("obj", false).or_else(|| slot("sys_obj.dat", false));
+                if files.rom.is_none() {
+                    missing.push("obj or sys_obj.dat".to_owned());
+                }
+            }
             MachineModel::Nc2000 => {
                 files.nor = slot(&model.nor_file_name(), true);
                 files.nand = slot(&format!("{name}.nand"), true);
@@ -412,7 +418,6 @@ impl RomFiles {
             | MachineModel::Pc260
             | MachineModel::Pc270
             | MachineModel::Pc500
-            | MachineModel::Pc530
             | MachineModel::Pc560
             | MachineModel::Pc700 => {
                 unreachable!("preview models return before firmware lookup")
@@ -460,6 +465,13 @@ impl RomFiles {
                 reject(&self.nand0, "NAND0")?;
                 reject(&self.page12, "page12 Flash")?;
             }
+            MachineModel::Pc530 => {
+                require(&self.rom, "system ROM")?;
+                reject(&self.nor, "NOR Flash")?;
+                reject(&self.nand, "NAND Flash")?;
+                reject(&self.nand0, "NAND0")?;
+                reject(&self.page12, "page12 Flash")?;
+            }
             MachineModel::Nc2000 => {
                 reject(&self.rom, "system ROM")?;
                 require(&self.nor, "NOR Flash")?;
@@ -497,7 +509,6 @@ impl RomFiles {
             | MachineModel::Pc260
             | MachineModel::Pc270
             | MachineModel::Pc500
-            | MachineModel::Pc530
             | MachineModel::Pc560
             | MachineModel::Pc700 => {
                 reject(&self.rom, "system ROM")?;

@@ -44,6 +44,14 @@ const KEY_WIDTH: usize = 83;
 const KEY_HEIGHT: usize = 55;
 
 pub(super) fn key_region(def: &KeyDef) -> Option<Rect> {
+    if def.drow == 4 {
+        let x = *[355, 462, 568, 675, 782, 889].get(def.dcol as usize)?;
+        return Some(Rect::centered(x, 878, 85, 41));
+    }
+    if def.drow == 5 {
+        let x = *[345, 446, 543, 641, 757, 843, 929, 1015].get(def.dcol as usize)?;
+        return Some(Rect::centered(x, 963, 60, 42));
+    }
     let column = *COLUMNS.get(def.dcol as usize)?;
     let row = *ROWS.get(def.drow as usize)?;
     Some(Rect::centered(column, row, KEY_WIDTH, KEY_HEIGHT))
@@ -54,7 +62,7 @@ pub(super) fn draw(canvas: &mut Canvas, screen: Rect, layout: &[KeyDef]) {
     draw_lid(canvas, screen);
     draw_base(canvas);
     draw_captions(canvas);
-    for def in layout {
+    for def in layout.iter().filter(|def| def.drow < 4) {
         if let Some(region) = key_region(def) {
             draw_key(canvas, def, region);
         }

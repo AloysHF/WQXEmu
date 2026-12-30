@@ -66,6 +66,7 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
     │   ├── tc808.nor
     │   ├── tc808.nand
     │   └── tc808.nand0    # optional
+    ├── pc530/obj             # or sys_obj.dat
     ├── tc800/
     │   ├── tc800.nor
     │   ├── tc800.nand
@@ -85,9 +86,10 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
 | TC1000 | `tc1000.nor`, `tc1000.nand` | `tc1000.nand0` |
 | TC1000S | `obj.bin` + `nd.bin` or `tc1000s.nor`, `tc1000s.nand` | `tc1000s.nand0` |
 | TC808 | `tc808.nor`, `tc808.nand` | `tc808.nand0` |
+| PC530 | `obj` or `sys_obj.dat` (5 MiB) | — |
 | TC800 | `tc800.nor`, `tc800.nand` | `tc800.page12` |
 | TC806 | none (shell preview only) | — |
-| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC530, PC560, PC700 | none (shell preview only) | — |
+| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700 | none (shell preview only) | — |
 
 The folder names and file names are compared byte-for-byte. `WQXEmu/`,
 `NC1020/` or `OBJ_LU.BIN` are not recognized; only `wqxemu/`, `nc1020/`
@@ -115,13 +117,13 @@ wqx-emu [OPTIONS] [APP]
 ### Model and Firmware
 
 - `--model <MODEL>` — Model to emulate (default: `nc1020`)
-  - One of `nc1020`, `pc1000`, `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `tc806`, `cc100`, `cc180`, `cc300`, `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`, `pc270`, `pc500`, `pc530`, `pc560`, `pc700`
+  - One of `nc1020`, `pc1000`, `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `pc530`, `tc806`, `cc100`, `cc180`, `cc300`, `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`, `pc270`, `pc500`, `pc560`, `pc700`
   - Selects `<system-dir>/wqxemu/<MODEL>/`
 - `--system-dir <DIR>` — Root that contains the `wqxemu/` folder (default: `system`)
 
 ### Application Import
 
-- `APP` installs a compatible BIN, NC1020 tokenized BAS, or NC3000/TC1000-family LAV before booting. TC800 application installation is not supported.
+- `APP` installs a compatible BIN, NC1020 tokenized BAS, or NC3000/TC1000-family LAV before booting. TC800 and PC530 application installation is not supported.
 - `--name <NAME>` sets the device filename.
 - `--list-apps` lists the applications stored in the selected device session.
 - `--replace <NAME>` replaces the exact installed filename. NC2000, NC2600C, NC3000 and TC1000-family models require this option.
@@ -271,10 +273,10 @@ wqx-emu --model nc2000 --system-dir system --state-file nc2000.wqxs
    missing file. File names are case-sensitive; place the dumps with the
    exact names from the table above.
 3. **"unknown model '...'"** — Use one of `nc1020`, `pc1000`, `cc800`,
-   `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`,
-   or one of the 17 device-shell previews (`tc806`, `cc100`, `cc180`, `cc300`,
+   `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `pc530`,
+   or one of the 16 device-shell previews (`tc806`, `cc100`, `cc180`, `cc300`,
    `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`,
-   `pc270`, `pc500`, `pc530`, `pc560`, `pc700`).
+   `pc270`, `pc500`, `pc560`, `pc700`).
 4. **"State file mismatch"** — Use a state file created with the same model
    and firmware.
 

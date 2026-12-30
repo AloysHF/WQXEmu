@@ -36,6 +36,10 @@ use crate::timer::CPU_FREQ;
 const BANK_SIZE: usize = 0x8000;
 /// CC800 ROM size (16MB obj.bin).
 const ROM_SIZE: usize = 0x1000000;
+const PC530_ROM_SIZE: usize = 5 * 1024 * 1024;
+// Private register shadows in the serialized IO array.
+const PC530_VECTOR: usize = 0x42;
+const PC530_RTC: usize = 0x50;
 /// NOR Flash size (512KB).
 const NOR_SIZE: usize = 0x80000;
 /// Number of ROM banks per volume.
@@ -120,6 +124,8 @@ enum Page {
 /// CC800 machine.
 #[derive(Serialize, Deserialize)]
 pub struct Cc800Machine {
+    #[serde(skip)]
+    pc530: bool,
     ram: Vec<u8>,
     #[serde(skip)]
     rom: Vec<u8>,
@@ -178,9 +184,18 @@ pub struct Cc800Machine {
 impl Cc800Machine {
     /// Create the machine and load its ROM files.
     pub fn new(files: &RomFiles) -> Result<Self> {
+        Self::with_variant(files, false)
+    }
+
+    pub(super) fn new_pc530(files: &RomFiles) -> Result<Self> {
+        Self::with_variant(files, true)
+    }
+
+    fn with_variant(files: &RomFiles, pc530: bool) -> Result<Self> {
         let mut machine = Self {
+            pc530,
             ram: vec![0; RAM_SIZE],
-            rom: vec![0; ROM_SIZE],
+            rom: vec![if pc530 { 0xff } else { 0 }; ROM_SIZE],
             nor: vec![0xFF; NOR_SIZE],
             nor_info_block: [0; 0x100],
             io: [0; 0x80],
@@ -228,23 +243,28 @@ impl Cc800Machine {
     fn load_rom_impl(&mut self, files: &RomFiles) -> Result<()> {
         if let Some(rom_path) = &files.rom {
             let data = std::fs::read(rom_path)
-                .with_context(|| format!("Failed to read CC800 ROM: {}", rom_path.display()))?;
-            if data.len() < ROM_SIZE {
+                .with_context(|| format!("Failed to read ROM: {}", rom_path.display()))?;
+            let size = if self.pc530 { PC530_ROM_SIZE } else { ROM_SIZE };
+            if self.pc530 && data.len() != size {
+                anyhow::bail!("Expected a 5 MiB PC530 ROM, got {} bytes", data.len());
+            }
+            if data.len() < size {
                 anyhow::bail!(
                     "CC800 ROM file too small: expected {} bytes, got {}",
                     ROM_SIZE,
                     data.len()
                 );
             }
-            // CC800 dumps store each 32KB bank with its 16KB halves
+            // Both ROM formats store each 32KB bank with its 16KB halves
             // swapped. Swap them back so bank windows map linearly.
-            for off in (0..ROM_SIZE).step_by(BANK_SIZE) {
+            for off in (0..size).step_by(BANK_SIZE) {
                 self.rom[off..off + 0x4000].copy_from_slice(&data[off + 0x4000..off + 0x8000]);
                 self.rom[off + 0x4000..off + 0x8000].copy_from_slice(&data[off..off + 0x4000]);
             }
             log::info!(
-                "CC800 ROM loaded: {} bytes, reset vector 0x{:04X}",
-                self.rom.len(),
+                "{} ROM loaded: {} bytes, reset vector 0x{:04X}",
+                self.model().name(),
+                size,
                 self.peek_u16(crate::cpu::RESET_VECTOR)
             );
         }
@@ -411,6 +431,40 @@ impl Cc800Machine {
                 self.timer1run = true;
                 self.io[reg]
             }
+            0x3f if self.pc530 && self.io[0x3e] < 0x30 => {
+                self.io[PC530_RTC + self.io[0x3e] as usize]
+            }
+            0x3d if self.pc530 => (self.io[reg] & 3) | self.io[PC530_VECTOR],
+            0x18 if self.pc530 && self.io[0x0f] & 0x10 != 0 => {
+                // Warm boot drives column zero and reads the hotkey rows.
+                let mut rows = self.io[reg] & 0x80;
+                if self.io[io_reg::PORT0_OUT] & 1 != 0 {
+                    for (row, keys) in self.keypad_matrix[..7].iter().enumerate() {
+                        if keys[0] == 1 {
+                            rows |= 0x40 >> row;
+                        }
+                    }
+                }
+                rows
+            }
+            0x08 if self.pc530 => {
+                // Port 4 selects one or more of the seven keyboard rows.
+                // In standby all hotkeys feed the wake line before row selection.
+                let mut columns = u8::from(
+                    self.io[0x0f] == 0xe0
+                        && self.keypad_matrix[..7].iter().any(|keys| keys[0] == 1),
+                );
+                for (row, keys) in self.keypad_matrix[..7].iter().enumerate() {
+                    if self.io[io_reg::PORT4] & (0x40 >> row) != 0 {
+                        for (col, &key) in keys.iter().enumerate() {
+                            if key == 1 {
+                                columns |= 1 << col;
+                            }
+                        }
+                    }
+                }
+                columns
+            }
             0x08 => {
                 self.update_keypad_registers();
                 self.r08_port0_id
@@ -427,6 +481,15 @@ impl Cc800Machine {
     fn io_write(&mut self, addr: u8, value: u8) {
         let reg = addr as usize;
         match addr {
+            0x3f if self.pc530 && self.io[0x3e] == 0x0b => {
+                let pending = self.io[PC530_VECTOR];
+                if (pending == 8 && value & 4 != 0) || (pending == 0 && value & 1 != 0) {
+                    self.io[PC530_VECTOR] = 0xf8;
+                }
+            }
+            0x3f if self.pc530 && self.io[0x3e] < 0x30 => {
+                self.io[PC530_RTC + self.io[0x3e] as usize] = value;
+            }
             0x00 | 0x0A | 0x0D => {
                 self.io[reg] = value;
                 self.update_map();
@@ -447,7 +510,9 @@ impl Cc800Machine {
             0x05 => {
                 // Clock control: the low nibble drives the LCD; when the
                 // firmware clears it the device enters standby.
-                if self.io[reg] & 0x08 != 0 && value & 0x0F == 0 {
+                if self.pc530 {
+                    self.lcd_off = value >> 5 == 7;
+                } else if self.io[reg] & 0x08 != 0 && value & 0x0F == 0 {
                     self.lcd_off = true;
                 }
                 self.io[reg] = value;
@@ -459,6 +524,10 @@ impl Cc800Machine {
             0x07 | 0x19 => {
                 self.io[reg] = value;
                 self.check_play();
+            }
+            0x08 if self.pc530 => {
+                self.io[reg] = value;
+                self.io[io_reg::PORT0_OUT] = value;
             }
             0x08 => {
                 self.io[reg] = value;
@@ -784,8 +853,11 @@ impl Cc800Machine {
             // Time base (~250 Hz, used for keyboard scanning).
             if self.tick_idx % 115 == 30
                 && self.io[io_reg::INT_ENABLE] & int_enable::TIME_BASE == 0
-                && self.io[io_reg::GENERAL_CTRL] & 0x0F != 0
+                && (self.pc530 || self.io[io_reg::GENERAL_CTRL] & 0x0F != 0)
             {
+                if self.pc530 {
+                    self.io[PC530_VECTOR] = 8;
+                }
                 self.io[io_reg::INT_STATUS] |= int_flags::TIME_BASE;
                 cpu.irq_pending = true;
             }
@@ -795,7 +867,24 @@ impl Cc800Machine {
         self.nmi_cycles += delta;
         if self.nmi_cycles >= NMI_CYCLES {
             self.nmi_cycles -= NMI_CYCLES;
-            if self.io[io_reg::INT_ENABLE] & int_enable::NMI == 0 {
+            if self.pc530 {
+                // Bit 7 of the subsecond register supplies the half-second phase.
+                self.io[PC530_RTC + 4] ^= 0x80;
+                if self.io[PC530_RTC + 4] & 0x80 == 0 {
+                    for (index, limit) in [60, 60, 24].into_iter().enumerate() {
+                        let counter = &mut self.io[PC530_RTC + index];
+                        *counter = counter.wrapping_add(1);
+                        if *counter < limit {
+                            break;
+                        }
+                        *counter = 0;
+                    }
+                }
+                if self.io[PC530_RTC + 10] & 1 != 0 {
+                    self.io[PC530_VECTOR] = 0;
+                    cpu.irq_pending = true;
+                }
+            } else if self.io[io_reg::INT_ENABLE] & int_enable::NMI == 0 {
                 cpu.nmi_pending = true;
             }
         }
@@ -808,12 +897,15 @@ impl Cc800Machine {
         self.io[io_reg::INT_STATUS] |= int_flags::TIMER_A;
         self.io[io_reg::TIMER0_VAL] |= 0x01;
         cpu.reset(self.peek_u16(crate::cpu::RESET_VECTOR));
-        log::info!("CC800 warm reset (wake from standby)");
+        log::info!("{} warm reset (wake from standby)", self.model().name());
     }
 
     fn reset_machine(&mut self) {
         self.ram.fill(0);
         self.io.fill(0);
+        if self.pc530 {
+            self.io[PC530_VECTOR] = 0xf8;
+        }
         self.zp_off = 0x40;
         self.lcd_buff_addr = 0x09C0;
         self.keypad_matrix = [[2; 8]; 8];
@@ -857,12 +949,16 @@ impl Page {
 
 impl Machine for Cc800Machine {
     fn model(&self) -> MachineModel {
-        MachineModel::Cc800
+        if self.pc530 {
+            MachineModel::Pc530
+        } else {
+            MachineModel::Cc800
+        }
     }
 
     fn reset(&mut self) {
         self.reset_machine();
-        log::info!("CC800 machine reset");
+        log::info!("{} machine reset", self.model().name());
     }
 
     fn installed_applications(&self) -> Result<Vec<String>> {
@@ -888,13 +984,18 @@ impl Machine for Cc800Machine {
         if row >= 8 || col >= 8 {
             return;
         }
+        // A held power key must not immediately wake the sleeping firmware.
+        if self.pc530 && pressed && self.keypad_matrix[row][col] == 1 {
+            return;
+        }
         self.keypad_matrix[row][col] = if pressed { 1 } else { 0 };
         // A press on the power/hotkey rows wakes the device from the
         // LCD-off standby (watchdog reset).
-        if pressed && row < 2 && self.lcd_off {
+        let wake = if self.pc530 { col == 0 } else { row < 2 };
+        if pressed && wake && self.lcd_off {
             self.do_warm_reset = true;
         }
-        if pressed && row == 0 && col == 2 {
+        if !self.pc530 && pressed && row == 0 && col == 2 {
             // ON/OFF key arms the standby flag.
             self.lcd_off = true;
         }
@@ -916,9 +1017,26 @@ impl Machine for Cc800Machine {
 
     fn end_of_frame(&mut self, _cpu: &mut Cpu) {
         // Copy the LCD framebuffer from RAM at the configured address.
-        if !self.lcd_off {
+        if self.pc530 && self.lcd_off {
+            self.lcd.reset();
+        } else if !self.lcd_off {
             let addr = (self.lcd_buff_addr as usize) & 0x3FFF;
-            self.lcd.copy_from(&self.ram, addr);
+            if self.pc530 {
+                // Expand the 14-byte scanlines to the shared frontend surface.
+                let mut frame = [0u8; 1600];
+                for y in 0..80 {
+                    for x in 0..160 {
+                        let sx = x * 112 / 160;
+                        let byte = self.ram[addr + y * 48 / 80 * 14 + sx / 8];
+                        if byte & (0x80 >> (sx % 8)) != 0 {
+                            frame[y * 20 + x / 8] |= 0x80 >> (x % 8);
+                        }
+                    }
+                }
+                self.lcd.copy_from(&frame, 0);
+            } else {
+                self.lcd.copy_from(&self.ram, addr);
+            }
         }
         let level = if self.is_play_music {
             self.music_sample * 8192
@@ -986,7 +1104,11 @@ impl Machine for Cc800Machine {
         SaveState::new(
             cpu,
             &self.ram,
-            &self.io[..0x40],
+            if self.pc530 {
+                &self.io
+            } else {
+                &self.io[..0x40]
+            },
             &crate::timer::Timer::new(),
             &crate::input::Input::new(),
             &self.audio,
@@ -1001,6 +1123,9 @@ impl Machine for Cc800Machine {
             self.io[..0x40].copy_from_slice(&state.io[..0x40]);
         }
         self.io[0x40..].fill(0);
+        if self.pc530 && state.io.len() == self.io.len() {
+            self.io.copy_from_slice(&state.io);
+        }
         if state.ram.len() >= RAM_SIZE {
             self.ram.copy_from_slice(&state.ram[..RAM_SIZE]);
         }
@@ -1014,7 +1139,7 @@ impl Machine for Cc800Machine {
         self.tm1v2 = 0;
         self.tma_value = 0;
         self.tma_reload = 0;
-        self.lcd_off = false;
+        self.lcd_off = self.pc530 && self.io[5] >> 5 == 7;
         self.do_warm_reset = false;
         self.update_map();
     }
@@ -1026,6 +1151,7 @@ impl Machine for Cc800Machine {
     fn load_persistent_state(&mut self, data: &[u8]) -> Result<()> {
         let mut restored: Self =
             bincode::deserialize(data).context("Failed to deserialize CC800 persistent state")?;
+        restored.pc530 = self.pc530;
         restored.rom = std::mem::take(&mut self.rom);
         *self = restored;
         Ok(())
@@ -1054,6 +1180,90 @@ impl<'a> CpuBus for Cc800Bus<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pc530_scans_port4_rows_and_acknowledges_keyboard_interrupt() {
+        let mut m = Cc800Machine::new_pc530(&RomFiles::default()).unwrap();
+        let mut cpu = Cpu::new();
+        m.set_key(0x1d, true);
+        m.io_write(0x18, 0x10);
+        assert_eq!(m.io_read(8), 0);
+        m.io_write(0x18, 8);
+        assert_eq!(m.io_read(8), 0x20);
+        m.tick_periodic(&mut cpu, TICK_CYCLES * 30);
+        assert!(cpu.irq_pending);
+        assert_eq!(m.io_read(0x3d), 8);
+        m.io_write(0x3e, 11);
+        m.io_write(0x3f, 0x84);
+        assert_eq!(m.io_read(0x3d), 0xf8);
+    }
+
+    #[test]
+    fn pc530_expands_last_scanline_and_restores_standby() {
+        let mut m = Cc800Machine::new_pc530(&RomFiles::default()).unwrap();
+        let mut cpu = Cpu::new();
+        m.io_write(6, 0x56);
+        m.ram[0x560 + 14 * 48 - 1] = 1;
+        m.end_of_frame(&mut cpu);
+        assert_eq!(m.lcd.framebuffer_raw()[1599] & 1, 1);
+        m.set_key(0x30, true);
+        m.io_write(5, 0xe0);
+        m.set_key(0x30, true);
+        assert!(!m.do_warm_reset);
+        m.set_key(0x30, false);
+        let saved = m.save_persistent_state().unwrap();
+        m.reset();
+        m.load_persistent_state(&saved).unwrap();
+        assert_eq!(m.model(), MachineModel::Pc530);
+        assert!(m.is_sleeping());
+        m.set_key(0x30, true);
+        assert!(m.do_warm_reset);
+        m.io_write(0x0f, 0xe0);
+        assert_eq!(m.io_read(8), 1);
+        m.io_write(0x0f, 0x10);
+        m.io_write(8, 1);
+        assert_eq!(m.io_read(0x18), 1);
+        m.io_write(8, 0);
+        assert_eq!(m.io_read(0x18), 0);
+    }
+
+    #[test]
+    fn pc530_firmware_reaches_dictionary_after_power_cycle() {
+        use crate::{key_id_for_host_key, Emulator, HostKey};
+        let Some(root) = std::env::var_os("WQX_ROM_DIR") else {
+            return;
+        };
+        let model = MachineModel::Pc530;
+        let Ok(files) = RomFiles::for_model(std::path::Path::new(&root), model) else {
+            return;
+        };
+        let mut emu = Emulator::new(model, &files).unwrap();
+        emu.reset();
+        fn press(emu: &mut Emulator, key: HostKey, frames: usize) {
+            let id = key_id_for_host_key(emu.model(), key).unwrap();
+            for frame in 0..frames {
+                emu.set_key(id, frame < 5);
+                emu.run_frame();
+            }
+        }
+        for _ in 0..60 {
+            emu.run_frame();
+        }
+        press(&mut emu, HostKey::Function(12), 40);
+        assert!(emu.is_sleeping());
+        press(&mut emu, HostKey::Function(12), 240);
+        assert!(!emu.is_sleeping());
+        press(&mut emu, HostKey::Function(5), 60);
+        assert_eq!(emu.peek(0), 0x2e, "English dictionary bank");
+        for c in ['C', 'A', 'T'] {
+            press(&mut emu, HostKey::Letter(c), 20);
+        }
+        let suggestions = emu.framebuffer_raw().to_vec();
+        press(&mut emu, HostKey::Down, 20);
+        press(&mut emu, HostKey::Return, 40);
+        assert_ne!(emu.framebuffer_raw(), suggestions);
+        assert!(!emu.is_sleeping());
+    }
 
     fn empty_machine() -> Cc800Machine {
         Cc800Machine::new(&RomFiles::new(None, None, None, None)).unwrap()

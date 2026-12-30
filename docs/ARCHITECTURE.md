@@ -456,10 +456,10 @@ Real-Time Clock registers.
 
 - `model()` / `MachineModel` — stable model identifier (`nc1020`, `pc1000`,
   `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`,
-  `tc800`, plus the device-shell previews `tc806`, `cc100`, `cc180`, `cc300`,
+  `tc800`, `pc530`, plus the device-shell previews `tc806`, `cc100`, `cc180`, `cc300`,
   `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`,
-  `pc270`, `pc500`, `pc530`, `pc560`, `pc700`). `MachineModel::is_preview()`
-  marks the seventeen preview-only models, which boot without firmware.
+  `pc270`, `pc500`, `pc560`, `pc700`). `MachineModel::is_preview()`
+  marks the sixteen preview-only models, which boot without firmware.
 - `load_rom(&RomFiles)` — load ROM / NOR / NAND dumps
 - `reset()` / `step(&mut Cpu)` — reset and execute one instruction
 - `end_of_frame(&mut Cpu)` — per-frame LCD copy and wake-up handling
@@ -494,7 +494,8 @@ pub struct RomFiles {
 | `nc3000.rs` | 1MB NOR + ~66MB NAND (`*.nor` / `*.nand`) | Boots to clock screen, standby/wake works |
 | `nc3000.rs` (TC1000 / TC1000S / TC808) | 1MB NOR + 32MB/64MB NAND (`*.nor` / `*.nand`) | TC1000 boots to menu after first-boot storage preparation and standby/wake; TC1000S/TC808 share the backend |
 | `tc800.rs` | 2.38MB NOR + ~33MB NAND + optional 128KB Page12 (`*.nor` / `*.nand` / `*.page12`) | Boots to menu, 16-level grayscale LCD and 8×8 keyboard work |
-| `preview.rs` (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC530, PC560, PC700) | None (boots without firmware) | Device-shell preview only: the shell and keypad are drawn, the LCD shows a not-supported notice; native emulation is not available yet |
+| `cc800.rs` (PC530) | 5 MiB `obj` or `sys_obj.dat` | Calendar, English dictionary and standby/wake |
+| `preview.rs` (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700) | None (boots without firmware) | Device-shell preview only: the shell and keypad are drawn, the LCD shows a not-supported notice; native emulation is not available yet |
 
 ### NC1020
 
@@ -672,10 +673,20 @@ pub struct RomFiles {
   and peripheral state through a compact snapshot; the firmware set is bound
   by a fingerprint instead of being copied into the state.
 
+### PC530
+
+The loader prefers `obj` over `sys_obj.dat`. Each 32 KiB bank stores the two
+16 KiB halves in reverse order. Unpopulated banks read as 0xFF. The device
+shares the CC800 CPU and bank windows. Its LCD reads 48 rows of 14 bytes
+and expands them to the common 160×80 output. Port 4 selects seven rows,
+Port 0 reads columns and the wake scan runs in reverse. The indexed RTC
+and keyboard interrupt vector use registers 0x3D–0x3F. The timing is an
+approximation based on desktop firmware. Application installation is unavailable.
+
 ### Device-shell preview models
 
 - TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200,
-  PC220, PC260, PC270, PC500, PC530, PC560 and PC700 have no native emulation
+  PC220, PC260, PC270, PC500, PC560 and PC700 have no native emulation
   yet. They share `machines/preview.rs`, whose `PreviewMachine` implements the
   `Machine` trait as a placeholder so the model can be selected and started
   without firmware: it accepts an empty `RomFiles` set, ignores key presses
@@ -805,10 +816,11 @@ its system directory:
     ├── tc1000/{tc1000.nor, tc1000.nand[, tc1000.nand0]}
     ├── tc1000s/{tc1000s.nor, tc1000s.nand[, tc1000s.nand0]}
     ├── tc808/{tc808.nor, tc808.nand[, tc808.nand0]}
+    ├── pc530/obj  # or sys_obj.dat
     ├── tc800/{tc800.nor, tc800.nand[, tc800.page12]}
     └── tc806/ (no firmware required; the same applies to the other
         device-shell previews: cc100, cc180, cc300, cc360, nc360, pc1000a,
-        pc110, pc120, pc200, pc220, pc260, pc270, pc500, pc530, pc560,
+        pc110, pc120, pc200, pc220, pc260, pc270, pc500, pc560,
         pc700)
 ```
 

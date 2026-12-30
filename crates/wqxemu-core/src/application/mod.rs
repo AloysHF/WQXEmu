@@ -156,6 +156,7 @@ pub(crate) fn install(
             payload,
             replace,
         ),
+        Model::Pc530 => bail!("PC530 application installation is not supported"),
         Model::Tc800 => bail!("TC800 application installation is not supported"),
         Model::Tc806
         | Model::Cc100
@@ -171,7 +172,6 @@ pub(crate) fn install(
         | Model::Pc260
         | Model::Pc270
         | Model::Pc500
-        | Model::Pc530
         | Model::Pc560
         | Model::Pc700 => {
             bail!("{} is not supported yet", model.name().to_uppercase())
