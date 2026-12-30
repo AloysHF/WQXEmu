@@ -2216,6 +2216,46 @@ const LAYOUT_PC1000A: &[KeyDef] = &[
     cc360_key(6, 0, 52, "ON/OFF", "PWR"),
 ];
 
+/// PC110 keypad: a nine-column, four-row grid.
+const LAYOUT_PC110: &[KeyDef] = &[
+    cc360_key(0, 0, 0, "Q", "Q"),
+    cc360_key(0, 1, 1, "W", "W"),
+    cc360_key(0, 2, 2, "E", "E"),
+    cc360_key(0, 3, 3, "R", "R"),
+    cc360_key(0, 4, 4, "T/7", "T/7"),
+    cc360_key(0, 5, 5, "Y/8", "Y/8"),
+    cc360_key(0, 6, 6, "U/9", "U/9"),
+    cc360_key(0, 7, 7, "I", "I"),
+    cc360_key(0, 8, 8, "O", "O"),
+    cc360_key(1, 0, 9, "A", "A"),
+    cc360_key(1, 1, 10, "S", "S"),
+    cc360_key(1, 2, 11, "D", "D"),
+    cc360_key(1, 3, 12, "F", "F"),
+    cc360_key(1, 4, 13, "G/4", "G/4"),
+    cc360_key(1, 5, 14, "H/5", "H/5"),
+    cc360_key(1, 6, 15, "J/6", "J/6"),
+    cc360_key(1, 7, 16, "K", "K"),
+    cc360_key(1, 8, 17, "L", "L"),
+    cc360_key(2, 0, 18, "Z", "Z"),
+    cc360_key(2, 1, 19, "X", "X"),
+    cc360_key(2, 2, 20, "C", "C"),
+    cc360_key(2, 3, 21, "V", "V"),
+    cc360_key(2, 4, 22, "B/1", "B/1"),
+    cc360_key(2, 5, 23, "N/2", "N/2"),
+    cc360_key(2, 6, 24, "M/3", "M/3"),
+    cc360_key(2, 7, 25, "上", "上"),
+    cc360_key(2, 8, 26, "输入", "输入"),
+    cc360_key(3, 0, 27, "ON/OFF", "ON/OFF"),
+    cc360_key(3, 1, 28, "求助", "求助"),
+    cc360_key(3, 2, 29, "中英數", "中英數"),
+    cc360_key(3, 3, 30, "跳出", "跳出"),
+    cc360_key(3, 4, 31, "P/0", "P/0"),
+    cc360_key(3, 5, 32, "·", "·"),
+    cc360_key(3, 6, 33, "左", "左"),
+    cc360_key(3, 7, 34, "下", "下"),
+    cc360_key(3, 8, 35, "右", "右"),
+];
+
 /// Keypad layout for a model, used by frontends to draw the virtual
 /// keypad and translate mouse clicks.
 pub fn layout_for(model: MachineModel) -> &'static [KeyDef] {
@@ -2232,6 +2272,7 @@ pub fn layout_for(model: MachineModel) -> &'static [KeyDef] {
         MachineModel::Cc360 => LAYOUT_CC360,
         MachineModel::Nc360 => LAYOUT_NC360,
         MachineModel::Pc1000a => LAYOUT_PC1000A,
+        MachineModel::Pc110 => LAYOUT_PC110,
         MachineModel::Pc1000 | MachineModel::Cc800 => LAYOUT_PC1000,
     }
 }

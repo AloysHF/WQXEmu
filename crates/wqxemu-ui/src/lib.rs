@@ -401,6 +401,16 @@ fn spec_for(model: MachineModel) -> SkinSpec {
             lcd_background: 0x00A1_B299,
             lcd_foreground: 0x001A_2219,
         },
+        MachineModel::Pc110 => SkinSpec {
+            screen: Rect {
+                x: 88,
+                y: 452,
+                width: 628,
+                height: 176,
+            },
+            lcd_background: 0x00A4_B69B,
+            lcd_foreground: 0x001A_2219,
+        },
     }
 }
 
@@ -418,6 +428,7 @@ fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
         MachineModel::Cc360 => return code_skin::cc360_key_region(def),
         MachineModel::Nc360 => return code_skin::nc360_key_region(def),
         MachineModel::Pc1000a => return code_skin::pc1000a_key_region(def),
+        MachineModel::Pc110 => return code_skin::pc110_key_region(def),
         MachineModel::Nc2600c => return code_skin::nc2600c_key_region(def),
         _ => {}
     }
@@ -441,7 +452,8 @@ fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
         | MachineModel::Cc300
         | MachineModel::Cc360
         | MachineModel::Nc360
-        | MachineModel::Pc1000a => unreachable!("TC models return above"),
+        | MachineModel::Pc1000a
+        | MachineModel::Pc110 => unreachable!("TC models return above"),
     }
 }
 
@@ -480,7 +492,8 @@ fn keyboard_region(model: MachineModel, row: u8, col: u8) -> Option<Rect> {
         | MachineModel::Cc300
         | MachineModel::Cc360
         | MachineModel::Nc360
-        | MachineModel::Pc1000a => unreachable!("TC models use their own key regions"),
+        | MachineModel::Pc1000a
+        | MachineModel::Pc110 => unreachable!("TC models use their own key regions"),
     };
     Some(Rect::centered(
         columns[col as usize],
@@ -551,7 +564,7 @@ mod tests {
     use super::*;
     use wqxemu_core::layout_for;
 
-    const MODELS: [MachineModel; 17] = [
+    const MODELS: [MachineModel; 18] = [
         MachineModel::Nc1020,
         MachineModel::Nc2000,
         MachineModel::Nc2600c,
@@ -569,6 +582,7 @@ mod tests {
         MachineModel::Cc360,
         MachineModel::Nc360,
         MachineModel::Pc1000a,
+        MachineModel::Pc110,
     ];
 
     fn render(skin: &DeviceSkin, lcd: &[u32], pressed: &[bool; 64]) -> Vec<u32> {
@@ -682,7 +696,7 @@ mod tests {
     /// share of the portrait canvas.
     fn minimum_painted_percent(model: MachineModel) -> usize {
         match model {
-            MachineModel::Cc100 => 40,
+            MachineModel::Cc100 | MachineModel::Pc110 => 40,
             _ => 50,
         }
     }
