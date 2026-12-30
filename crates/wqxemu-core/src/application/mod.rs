@@ -108,7 +108,8 @@ pub(crate) fn list(model: Model, nor: &[u8], nand: Option<&[u8]>) -> Result<Vec<
         | Model::Cc180
         | Model::Cc300
         | Model::Cc360
-        | Model::Nc360 => Ok(Vec::new()),
+        | Model::Nc360
+        | Model::Pc1000a => Ok(Vec::new()),
     }
 }
 
@@ -146,7 +147,13 @@ pub(crate) fn install(
             replace,
         ),
         Model::Tc800 => bail!("TC800 application installation is not supported"),
-        Model::Tc806 | Model::Cc100 | Model::Cc180 | Model::Cc300 | Model::Cc360 | Model::Nc360 => {
+        Model::Tc806
+        | Model::Cc100
+        | Model::Cc180
+        | Model::Cc300
+        | Model::Cc360
+        | Model::Nc360
+        | Model::Pc1000a => {
             bail!("{} is not supported yet", model.name().to_uppercase())
         }
     }

@@ -2158,6 +2158,64 @@ const LAYOUT_NC360: &[KeyDef] = &[
     cc360_key(6, 0, 51, "ON/OFF", "PWR"),
 ];
 
+/// PC1000A keypad: the same 10x4 matrix with three pink pills, the four
+/// round function keys and the yellow power key.
+const LAYOUT_PC1000A: &[KeyDef] = &[
+    cc360_key(0, 0, 0, "Q", "Q"),
+    cc360_key(0, 1, 1, "W", "W"),
+    cc360_key(0, 2, 2, "E", "E"),
+    cc360_key(0, 3, 3, "R", "R"),
+    cc360_key(0, 4, 4, "T/7", "T/7"),
+    cc360_key(0, 5, 5, "Y/8", "Y/8"),
+    cc360_key(0, 6, 6, "U/9", "U/9"),
+    cc360_key(0, 7, 7, "I/%", "I/%"),
+    cc360_key(0, 8, 8, "O/÷", "O/÷"),
+    cc360_key(0, 9, 9, "P/MC", "P/MC"),
+    cc360_key(1, 0, 10, "A", "A"),
+    cc360_key(1, 1, 11, "S", "S"),
+    cc360_key(1, 2, 12, "D", "D"),
+    cc360_key(1, 3, 13, "F", "F"),
+    cc360_key(1, 4, 14, "G/4", "G/4"),
+    cc360_key(1, 5, 15, "H/5", "H/5"),
+    cc360_key(1, 6, 16, "J/6", "J/6"),
+    cc360_key(1, 7, 17, "K/±", "K/±"),
+    cc360_key(1, 8, 18, "L/×", "L/×"),
+    cc360_key(2, 0, 19, "Z", "Z"),
+    cc360_key(2, 1, 20, "X", "X"),
+    cc360_key(2, 2, 21, "C", "C"),
+    cc360_key(2, 3, 22, "V", "V"),
+    cc360_key(2, 4, 23, "B/1", "B/1"),
+    cc360_key(2, 5, 24, "N/2", "N/2"),
+    cc360_key(2, 6, 25, "M/3", "M/3"),
+    cc360_key(2, 7, 26, "税", "税"),
+    cc360_key(2, 8, 27, "−", "−"),
+    cc360_key(2, 9, 28, "M-", "M-"),
+    cc360_key(3, 0, 29, "求助", "求助"),
+    cc360_key(3, 1, 30, "中英数", "中英数"),
+    cc360_key(3, 2, 31, "输入法", "输入法"),
+    cc360_key(3, 3, 32, "跳出", "跳出"),
+    cc360_key(3, 4, 33, "符号", "符号"),
+    cc360_key(3, 5, 34, "·", "·"),
+    cc360_key(3, 6, 35, "空格", "空格"),
+    cc360_key(3, 7, 36, "◀", "◀"),
+    cc360_key(3, 8, 37, "▼", "▼"),
+    cc360_key(3, 9, 38, "▶M+", "▶M+"),
+    cc360_key(4, 0, 39, "英汉", "英汉"),
+    cc360_key(4, 1, 40, "名片", "名片"),
+    cc360_key(4, 2, 41, "计算", "计算"),
+    cc360_key(4, 3, 42, "提醒", "提醒"),
+    cc360_key(4, 4, 43, "资料", "资料"),
+    cc360_key(4, 5, 44, "时间", "时间"),
+    cc360_key(5, 0, 45, "发音", "发音"),
+    cc360_key(5, 1, 46, "报时", "报时"),
+    cc360_key(5, 2, 47, "网络", "网络"),
+    cc360_key(5, 3, 48, "F1", "F1"),
+    cc360_key(5, 4, 49, "F2", "F2"),
+    cc360_key(5, 5, 50, "F3", "F3"),
+    cc360_key(5, 6, 51, "F4", "F4"),
+    cc360_key(6, 0, 52, "ON/OFF", "PWR"),
+];
+
 /// Keypad layout for a model, used by frontends to draw the virtual
 /// keypad and translate mouse clicks.
 pub fn layout_for(model: MachineModel) -> &'static [KeyDef] {
@@ -2173,6 +2231,7 @@ pub fn layout_for(model: MachineModel) -> &'static [KeyDef] {
         MachineModel::Cc300 => LAYOUT_CC300,
         MachineModel::Cc360 => LAYOUT_CC360,
         MachineModel::Nc360 => LAYOUT_NC360,
+        MachineModel::Pc1000a => LAYOUT_PC1000A,
         MachineModel::Pc1000 | MachineModel::Cc800 => LAYOUT_PC1000,
     }
 }

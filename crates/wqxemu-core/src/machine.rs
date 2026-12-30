@@ -50,6 +50,8 @@ pub enum MachineModel {
     Cc360,
     /// NC360 (placeholder: device shell and notice screen only)
     Nc360,
+    /// PC1000A (placeholder: device shell and notice screen only)
+    Pc1000a,
 }
 
 impl MachineModel {
@@ -72,6 +74,7 @@ impl MachineModel {
             MachineModel::Cc300 => "cc300",
             MachineModel::Cc360 => "cc360",
             MachineModel::Nc360 => "nc360",
+            MachineModel::Pc1000a => "pc1000a",
         }
     }
 
@@ -95,6 +98,7 @@ impl MachineModel {
             "cc300" => Some(MachineModel::Cc300),
             "cc360" => Some(MachineModel::Cc360),
             "nc360" => Some(MachineModel::Nc360),
+            "pc1000a" => Some(MachineModel::Pc1000a),
             _ => None,
         }
     }
@@ -111,6 +115,7 @@ impl MachineModel {
                 | MachineModel::Cc300
                 | MachineModel::Cc360
                 | MachineModel::Nc360
+                | MachineModel::Pc1000a
         )
     }
 
@@ -156,7 +161,8 @@ impl MachineModel {
             | MachineModel::Cc180
             | MachineModel::Cc300
             | MachineModel::Cc360
-            | MachineModel::Nc360 => None,
+            | MachineModel::Nc360
+            | MachineModel::Pc1000a => None,
         }
     }
 
@@ -179,7 +185,8 @@ impl MachineModel {
             | MachineModel::Cc180
             | MachineModel::Cc300
             | MachineModel::Cc360
-            | MachineModel::Nc360 => format!("{}.nor", self.name()),
+            | MachineModel::Nc360
+            | MachineModel::Pc1000a => format!("{}.nor", self.name()),
         }
     }
 }
@@ -318,7 +325,8 @@ impl RomFiles {
             | MachineModel::Cc180
             | MachineModel::Cc300
             | MachineModel::Cc360
-            | MachineModel::Nc360 => {
+            | MachineModel::Nc360
+            | MachineModel::Pc1000a => {
                 unreachable!("preview models return before firmware lookup")
             }
         }
@@ -392,7 +400,8 @@ impl RomFiles {
             | MachineModel::Cc180
             | MachineModel::Cc300
             | MachineModel::Cc360
-            | MachineModel::Nc360 => {
+            | MachineModel::Nc360
+            | MachineModel::Pc1000a => {
                 reject(&self.rom, "system ROM")?;
                 reject(&self.nor, "NOR Flash")?;
                 reject(&self.nand, "NAND Flash")?;
