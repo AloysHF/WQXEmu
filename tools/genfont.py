@@ -65,6 +65,8 @@ STRINGS = [
     # PC120 lid print labels.
     "功杂电能话项区单及和唐宋诗邮位制器声密按期显示汇率簿进量键下两个之从公再到加后向或所择拼排方次浏消然状览认选释错需",
     "（），。、〈〉▲▶▼◀",
+    # PC270 lid items and pill captions.
+    "忆线发音",
     # PC260 lid badges and warranty line.
     "万组智享保信凭卡印受售场息有的盖章质",
     # PC200 lid print and key labels.
