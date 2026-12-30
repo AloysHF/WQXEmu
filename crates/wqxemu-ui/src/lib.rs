@@ -381,6 +381,16 @@ fn spec_for(model: MachineModel) -> SkinSpec {
             lcd_background: 0x008C_9C89,
             lcd_foreground: 0x001A_2219,
         },
+        MachineModel::Nc360 => SkinSpec {
+            screen: Rect {
+                x: 78,
+                y: 133,
+                width: 680,
+                height: 279,
+            },
+            lcd_background: 0x00A9_BCAA,
+            lcd_foreground: 0x001A_2219,
+        },
     }
 }
 
@@ -396,6 +406,7 @@ fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
         MachineModel::Cc180 => return code_skin::cc180_key_region(def),
         MachineModel::Cc300 => return code_skin::cc300_key_region(def),
         MachineModel::Cc360 => return code_skin::cc360_key_region(def),
+        MachineModel::Nc360 => return code_skin::nc360_key_region(def),
         MachineModel::Nc2600c => return code_skin::nc2600c_key_region(def),
         _ => {}
     }
@@ -417,7 +428,8 @@ fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
         | MachineModel::Cc100
         | MachineModel::Cc180
         | MachineModel::Cc300
-        | MachineModel::Cc360 => unreachable!("TC models return above"),
+        | MachineModel::Cc360
+        | MachineModel::Nc360 => unreachable!("TC models return above"),
     }
 }
 
@@ -454,7 +466,8 @@ fn keyboard_region(model: MachineModel, row: u8, col: u8) -> Option<Rect> {
         | MachineModel::Cc100
         | MachineModel::Cc180
         | MachineModel::Cc300
-        | MachineModel::Cc360 => unreachable!("TC models use their own key regions"),
+        | MachineModel::Cc360
+        | MachineModel::Nc360 => unreachable!("TC models use their own key regions"),
     };
     Some(Rect::centered(
         columns[col as usize],
@@ -525,7 +538,7 @@ mod tests {
     use super::*;
     use wqxemu_core::layout_for;
 
-    const MODELS: [MachineModel; 15] = [
+    const MODELS: [MachineModel; 16] = [
         MachineModel::Nc1020,
         MachineModel::Nc2000,
         MachineModel::Nc2600c,
@@ -541,6 +554,7 @@ mod tests {
         MachineModel::Cc180,
         MachineModel::Cc300,
         MachineModel::Cc360,
+        MachineModel::Nc360,
     ];
 
     fn render(skin: &DeviceSkin, lcd: &[u32], pressed: &[bool; 64]) -> Vec<u32> {

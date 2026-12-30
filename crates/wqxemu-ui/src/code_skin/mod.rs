@@ -20,6 +20,7 @@ mod nc1020;
 mod nc2000;
 mod nc2600c;
 mod nc3000;
+mod nc360;
 mod pc1000;
 mod tc1000;
 mod tc800;
@@ -101,6 +102,10 @@ pub(super) fn cc360_key_region(def: &KeyDef) -> Option<Rect> {
     cc360::key_region(def)
 }
 
+pub(super) fn nc360_key_region(def: &KeyDef) -> Option<Rect> {
+    nc360::key_region(def)
+}
+
 fn draw_device(canvas: &mut Canvas, model: MachineModel, screen: Rect, layout: &[KeyDef]) {
     match model {
         MachineModel::Nc1020 => nc1020::draw(canvas, screen, layout),
@@ -118,6 +123,7 @@ fn draw_device(canvas: &mut Canvas, model: MachineModel, screen: Rect, layout: &
         MachineModel::Cc180 => cc180::draw(canvas, screen, layout),
         MachineModel::Cc300 => cc300::draw(canvas, screen, layout),
         MachineModel::Cc360 => cc360::draw(canvas, screen, layout),
+        MachineModel::Nc360 => nc360::draw(canvas, screen, layout),
     }
 }
 
@@ -455,7 +461,8 @@ fn draw_key_captions(canvas: &mut Canvas, model: MachineModel, region: Rect, def
             | MachineModel::Cc100
             | MachineModel::Cc180
             | MachineModel::Cc300
-            | MachineModel::Cc360 => {
+            | MachineModel::Cc360
+            | MachineModel::Nc360 => {
                 canvas.text_centered(
                     caption,
                     region.x + region.width / 2,
@@ -646,7 +653,8 @@ fn key_style(model: MachineModel, def: &KeyDef) -> ButtonStyle {
         | MachineModel::Cc100
         | MachineModel::Cc180
         | MachineModel::Cc300
-        | MachineModel::Cc360 => ButtonStyle {
+        | MachineModel::Cc360
+        | MachineModel::Nc360 => ButtonStyle {
             face: 0x4A4E54,
             border: 0x14161A,
             text: 0xF2F4F6,
@@ -817,7 +825,8 @@ fn segment_color(model: MachineModel) -> u32 {
         | MachineModel::Cc100
         | MachineModel::Cc180
         | MachineModel::Cc300
-        | MachineModel::Cc360 => 0x7AC8CE,
+        | MachineModel::Cc360
+        | MachineModel::Nc360 => 0x7AC8CE,
     }
 }
 
@@ -914,7 +923,8 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
             | MachineModel::Cc100
             | MachineModel::Cc180
             | MachineModel::Cc300
-            | MachineModel::Cc360 => "帮助",
+            | MachineModel::Cc360
+            | MachineModel::Nc360 => "帮助",
             _ => "求助",
         },
         (_, 5, 1) => match model {
@@ -927,7 +937,8 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
             | MachineModel::Cc100
             | MachineModel::Cc180
             | MachineModel::Cc300
-            | MachineModel::Cc360 => "中英度",
+            | MachineModel::Cc360
+            | MachineModel::Nc360 => "中英度",
             _ => "中英数",
         },
         (_, 5, 2) => "输入法",
@@ -941,7 +952,8 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
             | MachineModel::Cc100
             | MachineModel::Cc180
             | MachineModel::Cc300
-            | MachineModel::Cc360 => "删除",
+            | MachineModel::Cc360
+            | MachineModel::Nc360 => "删除",
             _ => "跳出",
         },
         (_, 5, 6) => "空格",
@@ -968,7 +980,8 @@ fn category_label(model: MachineModel, def: &KeyDef) -> Option<(&'static str, u3
         | MachineModel::Cc100
         | MachineModel::Cc180
         | MachineModel::Cc300
-        | MachineModel::Cc360 => &["游戏", "换算", "系统", "汉英", "词库", "学习"],
+        | MachineModel::Cc360
+        | MachineModel::Nc360 => &["游戏", "换算", "系统", "汉英", "词库", "学习"],
     };
     let color = category_color(model);
     match (model, def.drow, def.dcol) {
@@ -1099,7 +1112,8 @@ fn sublabel_color(model: MachineModel) -> u32 {
         | MachineModel::Cc100
         | MachineModel::Cc180
         | MachineModel::Cc300
-        | MachineModel::Cc360 => 0x7AC8CE,
+        | MachineModel::Cc360
+        | MachineModel::Nc360 => 0x7AC8CE,
     }
 }
 
