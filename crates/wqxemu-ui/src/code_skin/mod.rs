@@ -24,6 +24,7 @@ mod nc360;
 mod pc1000;
 mod pc1000a;
 mod pc110;
+mod pc120;
 mod tc1000;
 mod tc800;
 mod tc806;
@@ -116,6 +117,10 @@ pub(super) fn pc110_key_region(def: &KeyDef) -> Option<Rect> {
     pc110::key_region(def)
 }
 
+pub(super) fn pc120_key_region(def: &KeyDef) -> Option<Rect> {
+    pc120::key_region(def)
+}
+
 fn draw_device(canvas: &mut Canvas, model: MachineModel, screen: Rect, layout: &[KeyDef]) {
     match model {
         MachineModel::Nc1020 => nc1020::draw(canvas, screen, layout),
@@ -136,6 +141,7 @@ fn draw_device(canvas: &mut Canvas, model: MachineModel, screen: Rect, layout: &
         MachineModel::Nc360 => nc360::draw(canvas, screen, layout),
         MachineModel::Pc1000a => pc1000a::draw(canvas, screen, layout),
         MachineModel::Pc110 => pc110::draw(canvas, screen, layout),
+        MachineModel::Pc120 => pc120::draw(canvas, screen, layout),
     }
 }
 
@@ -476,7 +482,8 @@ fn draw_key_captions(canvas: &mut Canvas, model: MachineModel, region: Rect, def
             | MachineModel::Cc360
             | MachineModel::Nc360
             | MachineModel::Pc1000a
-            | MachineModel::Pc110 => {
+            | MachineModel::Pc110
+            | MachineModel::Pc120 => {
                 canvas.text_centered(
                     caption,
                     region.x + region.width / 2,
@@ -670,7 +677,8 @@ fn key_style(model: MachineModel, def: &KeyDef) -> ButtonStyle {
         | MachineModel::Cc360
         | MachineModel::Nc360
         | MachineModel::Pc1000a
-        | MachineModel::Pc110 => ButtonStyle {
+        | MachineModel::Pc110
+        | MachineModel::Pc120 => ButtonStyle {
             face: 0x4A4E54,
             border: 0x14161A,
             text: 0xF2F4F6,
@@ -843,7 +851,7 @@ fn segment_color(model: MachineModel) -> u32 {
         | MachineModel::Cc300
         | MachineModel::Cc360
         | MachineModel::Nc360 => 0x7AC8CE,
-        MachineModel::Pc1000a | MachineModel::Pc110 => 0x7AC8CE,
+        MachineModel::Pc1000a | MachineModel::Pc110 | MachineModel::Pc120 => 0x7AC8CE,
     }
 }
 
@@ -942,7 +950,7 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
             | MachineModel::Cc300
             | MachineModel::Cc360
             | MachineModel::Nc360 => "帮助",
-            MachineModel::Pc1000a | MachineModel::Pc110 => "帮助",
+            MachineModel::Pc1000a | MachineModel::Pc110 | MachineModel::Pc120 => "帮助",
             _ => "求助",
         },
         (_, 5, 1) => match model {
@@ -957,7 +965,7 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
             | MachineModel::Cc300
             | MachineModel::Cc360
             | MachineModel::Nc360 => "中英度",
-            MachineModel::Pc1000a | MachineModel::Pc110 => "中英度",
+            MachineModel::Pc1000a | MachineModel::Pc110 | MachineModel::Pc120 => "中英度",
             _ => "中英数",
         },
         (_, 5, 2) => "输入法",
@@ -973,7 +981,7 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
             | MachineModel::Cc300
             | MachineModel::Cc360
             | MachineModel::Nc360 => "删除",
-            MachineModel::Pc1000a | MachineModel::Pc110 => "删除",
+            MachineModel::Pc1000a | MachineModel::Pc110 | MachineModel::Pc120 => "删除",
             _ => "跳出",
         },
         (_, 5, 6) => "空格",
@@ -1002,7 +1010,7 @@ fn category_label(model: MachineModel, def: &KeyDef) -> Option<(&'static str, u3
         | MachineModel::Cc300
         | MachineModel::Cc360
         | MachineModel::Nc360 => &["游戏", "换算", "系统", "汉英", "词库", "学习"],
-        MachineModel::Pc1000a | MachineModel::Pc110 => {
+        MachineModel::Pc1000a | MachineModel::Pc110 | MachineModel::Pc120 => {
             &["游戏", "换算", "系统", "汉英", "词库", "学习"]
         }
     };
@@ -1137,7 +1145,7 @@ fn sublabel_color(model: MachineModel) -> u32 {
         | MachineModel::Cc300
         | MachineModel::Cc360
         | MachineModel::Nc360 => 0x7AC8CE,
-        MachineModel::Pc1000a | MachineModel::Pc110 => 0x7AC8CE,
+        MachineModel::Pc1000a | MachineModel::Pc110 | MachineModel::Pc120 => 0x7AC8CE,
     }
 }
 

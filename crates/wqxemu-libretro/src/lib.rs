@@ -569,6 +569,7 @@ fn machine_model_tag(model: MachineModel) -> u8 {
         MachineModel::Nc360 => 15,
         MachineModel::Pc1000a => 16,
         MachineModel::Pc110 => 17,
+        MachineModel::Pc120 => 18,
     }
 }
 
