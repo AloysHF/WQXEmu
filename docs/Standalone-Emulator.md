@@ -83,7 +83,7 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
 | NC2600C | `nc2600c.nor`, `nc2600c.nand` | `nc2600c.nand0` |
 | NC3000 | `nc3000.nor`, `nc3000.nand` | `nc3000.nand0` |
 | TC1000 | `tc1000.nor`, `tc1000.nand` | `tc1000.nand0` |
-| TC1000S | `tc1000s.nor`, `tc1000s.nand` | `tc1000s.nand0` |
+| TC1000S | `obj.bin` + `nd.bin` or `tc1000s.nor`, `tc1000s.nand` | `tc1000s.nand0` |
 | TC808 | `tc808.nor`, `tc808.nand` | `tc808.nand0` |
 | TC800 | `tc800.nor`, `tc800.nand` | `tc800.page12` |
 | TC806 | none (shell preview only) | — |

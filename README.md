@@ -68,7 +68,7 @@ tmp/system/
 | NC2600C | `nc2600c.nor` + `nc2600c.nand` (+ optional `nc2600c.nand0`) |
 | NC3000 | `nc3000.nor` + `nc3000.nand` (+ optional `nc3000.nand0`) |
 | TC1000 | `tc1000.nor` + `tc1000.nand` (+ optional `tc1000.nand0`) |
-| TC1000S | `tc1000s.nor` + `tc1000s.nand` (+ optional `tc1000s.nand0`) |
+| TC1000S | `obj.bin` + `nd.bin` or `tc1000s.nor` + `tc1000s.nand` (+ optional `tc1000s.nand0`) |
 | TC808 | `tc808.nor` + `tc808.nand` (+ optional `tc808.nand0`) |
 | TC800 | `tc800.nor` + `tc800.nand` (+ optional `tc800.page12`) |
 | TC806 | No firmware required; boots the device-shell preview and shows a not-supported notice on the LCD |
@@ -236,7 +236,7 @@ For detailed architecture information, see [ARCHITECTURE.md](docs/ARCHITECTURE.m
 | NC2600C | ✅ Working | <img src="res/NC2600C.png" width="120"> | Boots to menu, application list navigation and standby/wake work |
 | NC3000 | ✅ Working | <img src="res/NC3000.png" width="120"> | Boots to clock screen, standby/wake works |
 | TC1000 | ✅ Working | <img src="res/TC1000.png" width="120"> | Boots to menu after first-boot storage preparation and standby/wake |
-| TC1000S | ⚠️ Partial | <img src="res/TC1000S.png" width="120"> | Shares the TC1000 backend with TC1000S flash ID and NAND marker; no hardware dump verified |
+| TC1000S | ✅ Working | <img src="res/TC1000S.png" width="120"> | Desktop firmware boots to the menu after N and power wake. Right selects the next dictionary. Hardware dump unverified. |
 | TC808 | ⚠️ Partial | <img src="res/TC808.png" width="120"> | Shares the TC1000 backend with TC808 flash ID and NAND marker; no hardware dump verified |
 | TC800 | ✅ Working | <img src="res/TC800.png" width="120"> | Boots to menu, 16-level grayscale LCD and keyboard work |
 | TC806 | 🚧 Preview | <img src="res/TC806.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |

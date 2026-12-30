@@ -365,6 +365,14 @@ impl RomFiles {
 
         let mut files = Self::default();
         match model {
+            MachineModel::Tc1000s
+                if exact_child(&dir, "tc1000s.nor").is_none()
+                    && exact_child(&dir, "tc1000s.nand").is_none() =>
+            {
+                // Keep the desktop image pair separate from hardware dumps.
+                files.nor = slot("obj.bin", true);
+                files.nand = slot("nd.bin", true);
+            }
             MachineModel::Nc1020 | MachineModel::Pc1000 | MachineModel::Cc800 => {
                 if let Some(rom_name) = model.rom_file_name() {
                     files.rom = slot(rom_name, true);
@@ -691,6 +699,24 @@ mod tests {
         assert_eq!(rom, same_rom);
         assert_ne!(rom, nor);
         assert_ne!(rom, other_rom);
+    }
+
+    #[test]
+    fn tc1000s_selects_a_complete_pair_without_mixing_images() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("wqxemu/tc1000s");
+        std::fs::create_dir_all(&dir).unwrap();
+        let resolve = || RomFiles::for_model(root.path(), MachineModel::Tc1000s);
+        std::fs::write(dir.join("obj.bin"), []).unwrap();
+        assert!(resolve().is_err());
+        std::fs::write(dir.join("nd.bin"), []).unwrap();
+        let pair = resolve().unwrap();
+        assert_eq!(pair.nor, Some(dir.join("obj.bin")));
+        assert_eq!(pair.nand, Some(dir.join("nd.bin")));
+        std::fs::write(dir.join("tc1000s.nor"), []).unwrap();
+        assert!(resolve().is_err());
+        std::fs::write(dir.join("tc1000s.nand"), []).unwrap();
+        assert_eq!(resolve().unwrap().nand, Some(dir.join("tc1000s.nand")));
     }
 
     #[test]

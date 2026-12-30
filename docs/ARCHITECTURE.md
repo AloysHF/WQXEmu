@@ -642,8 +642,11 @@ pub struct RomFiles {
 - The TC1000 keypad adds a repeat key at matrix position (7,2); the shared
   code skin labels the device with the selected model name.
 - TC1000 cold boot shows a storage-preparation message, enters standby, and
-  enters the main menu after a power-key wake-up. TC1000S and TC808 have no
-  hardware dump verified and rely on the shared backend plus unit tests.
+  enters the main menu after a power-key wake-up. TC1000S also accepts the
+  desktop pair `obj.bin` and `nd.bin` when both named flash files are absent.
+  Its keyboard timebase runs before timer setup. Press N to preserve data,
+  wait for verification and press power to reach the menu. TC808 and TC1000S
+  hardware dumps remain unverified.
 - The persisted-state variant field is skipped by serde so existing NC3000
   session files keep their binary layout.
 

@@ -121,7 +121,7 @@ File names are case-sensitive and must match the table below exactly.
 | NC2600C | `nc2600c.nor`, `nc2600c.nand` (`nc2600c.nand0` optional) |
 | NC3000 | `nc3000.nor`, `nc3000.nand` (`nc3000.nand0` optional) |
 | TC1000 | `tc1000.nor`, `tc1000.nand` (`tc1000.nand0` optional) |
-| TC1000S | `tc1000s.nor`, `tc1000s.nand` (`tc1000s.nand0` optional) |
+| TC1000S | `obj.bin` + `nd.bin` or `tc1000s.nor`, `tc1000s.nand` (`tc1000s.nand0` optional) |
 | TC808 | `tc808.nor`, `tc808.nand` (`tc808.nand0` optional) |
 | TC800 | `tc800.nor`, `tc800.nand` (`tc800.page12` optional) |
 | TC806 | none (shell preview only; empty `wqxemu/tc806/` folder selects it) |

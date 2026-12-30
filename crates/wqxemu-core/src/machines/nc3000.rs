@@ -1294,7 +1294,13 @@ impl Nc3000Machine {
     }
 
     fn time_base_enable(&self) -> bool {
-        self.inner_interrupt_control & 0x08 == 0 && self.io[io_reg::GENERAL_CTRL] & 0x0F != 0
+        // TC1000S scans the first-boot prompt before configuring timer 0.
+        let active = if self.model() == MachineModel::Tc1000s {
+            !self.is_clk_off()
+        } else {
+            self.io[io_reg::GENERAL_CTRL] & 0x0F != 0
+        };
+        active && self.inner_interrupt_control & 0x08 == 0
     }
 
     fn nmi_enable(&self) -> bool {
@@ -1626,6 +1632,20 @@ impl<'a> CpuBus for Nc3000Bus<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tc1000s_scans_before_timer_setup_but_respects_mask_and_standby() {
+        let mut m =
+            Nc3000Machine::new_for_model(MachineModel::Tc1000s, &RomFiles::default()).unwrap();
+        m.io[io_reg::CLOCK_CTRL] = 0x1c;
+        m.inner_interrupt_control = 0xf0;
+        assert!(m.time_base_enable());
+        m.inner_interrupt_control |= 8;
+        assert!(!m.time_base_enable());
+        m.inner_interrupt_control = 0;
+        m.io[io_reg::CLOCK_CTRL] = 0xe0;
+        assert!(!m.time_base_enable());
+    }
 
     fn empty_machine() -> Nc3000Machine {
         Nc3000Machine::new(&RomFiles::new(None, None, None, None)).unwrap()
