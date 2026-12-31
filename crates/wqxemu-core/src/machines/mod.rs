@@ -52,6 +52,7 @@ pub fn create_machine(model: MachineModel, files: &RomFiles) -> Result<Box<dyn M
         | MachineModel::Pc700
         | MachineModel::Gp150
         | MachineModel::Gp160
-        | MachineModel::Pc505 => Ok(Box::new(preview::PreviewMachine::new(model)?)),
+        | MachineModel::Pc505
+        | MachineModel::Pc506 => Ok(Box::new(preview::PreviewMachine::new(model)?)),
     }
 }
