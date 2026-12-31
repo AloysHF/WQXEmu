@@ -83,6 +83,10 @@ struct Args {
     /// Number of frames to run before taking the screenshot (default: 30)
     #[arg(long = "screenshot-frames", default_value = "30")]
     screenshot_frames: u32,
+
+    /// Show the "该机型尚未支持" notice on preview models
+    #[arg(long, value_name = "on|off", default_value = "on", value_parser = ["on", "off"])]
+    preview_notice: String,
 }
 
 fn minifb_host_key(key: Key) -> Option<HostKey> {
@@ -324,6 +328,11 @@ fn main() -> Result<()> {
             emu.run_frame();
         }
         let pixels = emu.framebuffer();
+        let pixels = if model.is_preview() && args.preview_notice == "off" {
+            vec![0xFFFF_FFFF; LCD_WIDTH * LCD_HEIGHT]
+        } else {
+            pixels
+        };
         save_screenshot(&pixels, screenshot_path)?;
         log::info!("Screenshot saved to {}", screenshot_path);
         save_persistent_state_if_requested(&emu, args.state_file.as_deref())?;
@@ -333,6 +342,11 @@ fn main() -> Result<()> {
     let mut skin = (!args.lcd_only)
         .then(|| DeviceSkin::code(model, args.scale))
         .transpose()?;
+    if let Some(skin) = &mut skin {
+        skin.set_notice_enabled(args.preview_notice == "on");
+    }
+    let preview_lcd_blank = (model.is_preview() && args.preview_notice == "off")
+        .then(|| vec![0xFFFF_FFFF; LCD_WIDTH * LCD_HEIGHT]);
     let (window_width, window_height) = if let Some(skin) = &skin {
         (skin.width(), skin.height())
     } else {
@@ -384,7 +398,9 @@ fn main() -> Result<()> {
         if active && next_l3_down && !l3_down {
             show_device = !show_device;
             if show_device && skin.is_none() {
-                skin = Some(DeviceSkin::code(model, args.scale)?);
+                let mut created = DeviceSkin::code(model, args.scale)?;
+                created.set_notice_enabled(args.preview_notice == "on");
+                skin = Some(created);
             }
             wait_for_mouse_release = mouse_down;
         }
@@ -419,14 +435,16 @@ fn main() -> Result<()> {
         // Run one frame
         emu.run_frame();
 
-        // Get framebuffer and render
+        // Get framebuffer and render. For preview models with the notice
+        // disabled, show the unpowered LCD glass instead of the notice frame.
         let pixels = emu.framebuffer();
+        let lcd_pixels = preview_lcd_blank.as_deref().unwrap_or(&pixels);
 
         let (frame, width, height) = if let Some(skin) = visible_skin {
-            skin.render_into(&pixels, input_state.pressed(), &mut buffer);
+            skin.render_into(lcd_pixels, input_state.pressed(), &mut buffer);
             (buffer.as_slice(), skin.width(), skin.height())
         } else {
-            (pixels.as_slice(), LCD_WIDTH, LCD_HEIGHT)
+            (lcd_pixels, LCD_WIDTH, LCD_HEIGHT)
         };
 
         window

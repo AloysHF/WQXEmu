@@ -1,7 +1,9 @@
 //! Device display and virtual keypad shared by emulator frontends.
 
 use anyhow::{Context, Result};
-use wqxemu_core::{key_id_for, key_ids, layout_for, KeyDef, MachineModel, LCD_HEIGHT, LCD_WIDTH};
+use wqxemu_core::{
+    key_id_for, key_ids, layout_for, KeyDef, Machine, MachineModel, LCD_HEIGHT, LCD_WIDTH,
+};
 
 mod code_skin;
 
@@ -59,6 +61,13 @@ pub struct DeviceSkin {
     height: usize,
     pixels: Vec<u32>,
     spec: SkinSpec,
+    /// Notice LCD frame ("该机型尚未支持") for preview models, occupying the
+    /// same screen slot as a live LCD frame. `None` for firmware models.
+    notice: Option<Vec<u32>>,
+    /// Whether to show the preview notice when no firmware LCD is present.
+    /// Defaults to `true` so the interactive frontend keeps its UX; disabled
+    /// for fair reference renders (shows the unpowered LCD glass instead).
+    notice_enabled: bool,
 }
 
 impl DeviceSkin {
@@ -94,6 +103,18 @@ impl DeviceSkin {
             / SOURCE_HEIGHT;
         let spec = spec_for(model);
         let pixels = render(width, height, spec)?;
+        // Preview models show a "该机型尚未支持" notice on the LCD. Keep that
+        // notice as a separate overlay occupying the same screen slot as a live
+        // LCD frame, so it can be toggled off to reveal the unpowered glass.
+        let notice = if model.is_preview() {
+            Some(
+                wqxemu_core::machines::preview::PreviewMachine::new(model)?
+                    .lcd()
+                    .framebuffer_xrgb8888(),
+            )
+        } else {
+            None
+        };
 
         Ok(Self {
             model,
@@ -101,6 +122,8 @@ impl DeviceSkin {
             height,
             pixels,
             spec,
+            notice,
+            notice_enabled: true,
         })
     }
 
@@ -114,9 +137,40 @@ impl DeviceSkin {
 
     /// Draw the skin, the live LCD framebuffer, and pressed-key feedback.
     pub fn render_into(&self, lcd: &[u32], pressed: &[bool; 64], output: &mut Vec<u32>) {
+        self.render_to_surface(Some(lcd), pressed, output);
+    }
+
+    /// Render the shell without a live LCD frame, showing the preview notice
+    /// for preview models when it is enabled (see [`Self::set_notice_enabled`]).
+    /// With the notice disabled, the unpowered LCD glass remains visible.
+    pub fn render_preview(&self, pressed: &[bool; 64], output: &mut Vec<u32>) {
+        self.render_to_surface(None, pressed, output);
+    }
+
+    /// Toggle the "该机型尚未支持" notice shown on preview models. Has no
+    /// effect on models with firmware emulation.
+    pub fn set_notice_enabled(&mut self, enabled: bool) {
+        self.notice_enabled = enabled;
+    }
+
+    /// Whether the preview notice is currently shown.
+    pub fn notice_enabled(&self) -> bool {
+        self.notice_enabled
+    }
+
+    /// A live LCD frame and the preview notice occupy the same screen slot.
+    /// Preview models use the toggleable notice overlay (their core emits no
+    /// firmware frame); firmware models always render the live LCD frame.
+    fn render_to_surface(&self, lcd: Option<&[u32]>, pressed: &[bool; 64], output: &mut Vec<u32>) {
         output.clear();
         output.extend_from_slice(&self.pixels);
-        self.render_lcd(output, lcd);
+        if self.notice.is_some() {
+            if self.notice_enabled {
+                self.render_lcd(output, self.notice.as_deref().unwrap());
+            }
+        } else if let Some(lcd) = lcd {
+            self.render_lcd(output, lcd);
+        }
 
         for def in layout_for(self.model) {
             let key_id = key_id_for(self.model, def.row, def.col);
@@ -1010,6 +1064,52 @@ mod tests {
                 skin.height()
             );
         }
+    }
+
+    #[test]
+    fn preview_notice_toggles_only_the_preview_screen_overlay() {
+        let mut preview = DeviceSkin::code(MachineModel::Pc505, 4).unwrap();
+        assert!(preview.notice_enabled());
+        assert!(preview.notice.is_some());
+
+        let mut on = Vec::new();
+        preview.render_preview(&[false; 64], &mut on);
+        preview.set_notice_enabled(false);
+        assert!(!preview.notice_enabled());
+        let mut off = Vec::new();
+        preview.render_preview(&[false; 64], &mut off);
+
+        assert_ne!(on, off, "the notice must change the preview screen");
+        assert_eq!(off, preview.pixels, "notice off must yield the clean shell");
+
+        let screen = preview.spec.screen;
+        let x0 = preview.scale_x(screen.x);
+        let y0 = preview.scale_y(screen.y);
+        let x1 = preview.scale_x(screen.x + screen.width);
+        let y1 = preview.scale_y(screen.y + screen.height);
+        let mut changed = 0;
+        for y in 0..preview.height() {
+            for x in 0..preview.width() {
+                if on[y * preview.width() + x] != off[y * preview.width() + x] {
+                    assert!(
+                        (x0..x1).contains(&x) && (y0..y1).contains(&y),
+                        "notice changed pixels outside the screen at ({x},{y})"
+                    );
+                    changed += 1;
+                }
+            }
+        }
+        assert!(changed > 0, "the notice must draw text");
+
+        let mut firmware = DeviceSkin::code(MachineModel::Nc1020, 4).unwrap();
+        assert!(firmware.notice.is_none());
+        let lcd = vec![0xFFFF_FFFF; LCD_WIDTH * LCD_HEIGHT];
+        let mut before = Vec::new();
+        firmware.render_into(&lcd, &[false; 64], &mut before);
+        firmware.set_notice_enabled(false);
+        let mut after = Vec::new();
+        firmware.render_into(&lcd, &[false; 64], &mut after);
+        assert_eq!(before, after, "firmware models have no notice to toggle");
     }
 
     #[test]

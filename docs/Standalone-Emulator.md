@@ -156,6 +156,7 @@ wqx-emu [OPTIONS] [APP]
   - Honors `--model` and `--scale`; useful for previewing or documenting the skin
 - `-S, --screenshot <PATH>` — Run some frames, save a PNG screenshot and exit
 - `--screenshot-frames <N>` — Frames to run before the screenshot (default: 30)
+- `--preview-notice <on|off>` — Show or hide the “该机型尚未支持” notice overlay on preview models (default: `on`). When `off`, the unpowered LCD glass is shown instead; firmware models are unaffected.
 
 For example, export the NC1020 device bitmap at the default scale:
 
