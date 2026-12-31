@@ -198,7 +198,6 @@ impl MachineModel {
                 | MachineModel::Pc505
                 | MachineModel::Pc506
                 | MachineModel::Pc1300
-                | MachineModel::Pc2300
         )
     }
 
@@ -433,6 +432,10 @@ impl RomFiles {
                     missing.push("obj or sys_obj.dat".to_owned());
                 }
             }
+            MachineModel::Pc2300 => {
+                files.nor = slot("obj.bin", true);
+                files.nand = slot("nd.bin", true);
+            }
             MachineModel::Pc1010 => {
                 // PC1010 firmware is a half-page-swapped NOR plus two NAND
                 // image parts: nd.bin holds the first blocks and nd.fls
@@ -480,8 +483,7 @@ impl RomFiles {
             | MachineModel::Gp160
             | MachineModel::Pc505
             | MachineModel::Pc506
-            | MachineModel::Pc1300
-            | MachineModel::Pc2300 => {
+            | MachineModel::Pc1300 => {
                 unreachable!("preview models return before firmware lookup")
             }
         }
@@ -558,7 +560,7 @@ impl RomFiles {
                 require(&self.nand0, "NAND extension Flash")?;
                 reject(&self.page12, "page12 Flash")?;
             }
-            MachineModel::Tc800 => {
+            MachineModel::Pc2300 | MachineModel::Tc800 => {
                 reject(&self.rom, "system ROM")?;
                 require(&self.nor, "NOR Flash")?;
                 require(&self.nand, "NAND Flash")?;
@@ -584,8 +586,7 @@ impl RomFiles {
             | MachineModel::Gp160
             | MachineModel::Pc505
             | MachineModel::Pc506
-            | MachineModel::Pc1300
-            | MachineModel::Pc2300 => {
+            | MachineModel::Pc1300 => {
                 reject(&self.rom, "system ROM")?;
                 reject(&self.nor, "NOR Flash")?;
                 reject(&self.nand, "NAND Flash")?;

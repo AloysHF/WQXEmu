@@ -18,6 +18,15 @@ use crate::save::SaveState;
 
 /// NOR page count (16 x 32KB = 512KB).
 const NUM_NOR_PAGES: usize = 0x10;
+/// NOR page count for the 1MB PC2300 (32 x 32KB).
+const NUM_NOR_PAGES_1M: usize = 0x20;
+
+fn nor_pages_for(variant: MachineModel) -> usize {
+    match variant {
+        MachineModel::Pc2300 => NUM_NOR_PAGES_1M,
+        _ => NUM_NOR_PAGES,
+    }
+}
 /// NAND main area page count (65536 pages x 528 bytes).
 const NUM_NAND_PAGES: usize = 65536;
 /// NAND0 first-plane page count.
@@ -222,7 +231,7 @@ impl Nc2000Machine {
             ext_ram: vec![0; 0x8000],
             ram_b: [0; 0x2000],
             ram_b2: [0; 0x2000],
-            nor: vec![0xFF; NUM_NOR_PAGES * NOR_PAGE_SIZE],
+            nor: vec![0xFF; nor_pages_for(variant) * NOR_PAGE_SIZE],
             nand: vec![0xFF; (NAND0_PAGES + NUM_NAND_PAGES) * NAND_PAGE_SIZE],
             nor_info_block: [0; 0x100],
             fp_step: 0,
@@ -325,7 +334,7 @@ impl Nc2000Machine {
     }
 
     fn load_main_nand(&mut self, data: &[u8]) {
-        // PC1010 dumps start at logical page 0; NC2000/NC2600C keep a
+        // PC1010 dumps start at logical page 0; PC2300 and NC2000 models keep a
         // separate 64-page first plane in front of the main array.
         let start = if self.variant == MachineModel::Pc1010 {
             0
@@ -341,9 +350,13 @@ impl Nc2000Machine {
         self.nand[..n].copy_from_slice(&data[..n]);
     }
 
+    fn nor_pages(&self) -> usize {
+        nor_pages_for(self.variant)
+    }
+
     /// Get the current bank window base for a bank index.
     fn get_bank(&self, bank_idx: u8) -> Option<BankTarget> {
-        if (bank_idx as usize) < NUM_NOR_PAGES {
+        if (bank_idx as usize) < self.nor_pages() {
             Some(BankTarget::Nor(bank_idx as usize * NOR_PAGE_SIZE))
         } else if bank_idx >= 0x80 {
             Some(BankTarget::ExtRam)
@@ -402,7 +415,7 @@ impl Nc2000Machine {
     fn bbs_page_target(&self, idx: usize, page_off: usize) -> Option<MemTarget> {
         let nor_page = idx / 4;
         let sub = idx % 4;
-        if nor_page >= NUM_NOR_PAGES {
+        if nor_page >= self.nor_pages() {
             return None;
         }
         let base = nor_page * NOR_PAGE_SIZE;
@@ -475,11 +488,12 @@ impl Nc2000Machine {
     /// NOR command sequence state machine.
     fn nor_write(&mut self, addr: u16, offset: usize, value: u8) {
         let bank_idx = self.io[io_reg::BANK_SWITCH];
-        if (bank_idx as usize) >= NUM_NOR_PAGES {
+        if (bank_idx as usize) >= self.nor_pages() {
             return;
         }
 
         let addr_is_5555 = addr == 0x5555 || addr == 0xD555;
+        let mut programmed = false;
 
         match self.fp_step {
             0 if addr_is_5555 && value == 0xAA => {
@@ -513,10 +527,12 @@ impl Nc2000Machine {
                 NorCmd::ByteProgram => {
                     self.nor[offset] &= value;
                     self.fp_step = 4;
+                    programmed = true;
                 }
                 NorCmd::InfoByteProgram => {
                     self.nor_info_block[offset & 0xFF] &= value;
                     self.fp_step = 4;
+                    programmed = true;
                 }
                 NorCmd::BlockOrMassErase | NorCmd::InfoOrBmassErase => {
                     if addr_is_5555 && value == 0xAA {
@@ -542,9 +558,14 @@ impl Nc2000Machine {
                     }
                     self.fp_step = 6;
                 } else if self.fp_type == NorCmd::BlockOrMassErase && value == 0x30 {
-                    // Block erase: 2KB aligned block
-                    let block = offset & !0x7FF;
-                    let end = (block + 0x800).min(self.nor.len());
+                    // Block erase: the PC2300 sector is 4KB, the NC2000 family 2KB.
+                    let erase_size = if self.variant == MachineModel::Pc2300 {
+                        0x1000
+                    } else {
+                        0x800
+                    };
+                    let block = offset & !(erase_size - 1);
+                    let end = (block + erase_size).min(self.nor.len());
                     self.nor[block..end].fill(0xFF);
                     self.fp_step = 6;
                 } else if self.fp_type == NorCmd::InfoOrBmassErase && value == 0x30 {
@@ -555,7 +576,10 @@ impl Nc2000Machine {
             _ => {}
         }
 
-        if value == 0xF0 {
+        // A write of 0xF0 returns the chip to read mode, but the same value
+        // is also valid as a programmed data byte and must not disturb the
+        // page-program status phase in that case.
+        if value == 0xF0 && !programmed {
             self.fp_step = 0;
             self.fp_type = NorCmd::None;
         }
@@ -564,7 +588,7 @@ impl Nc2000Machine {
     /// NAND control port and CLE/ALE bit masks for the current variant.
     fn nand_control(&self) -> (usize, u8, u8) {
         match self.variant {
-            MachineModel::Pc1010 => (0x1E, 0x01, 0x02),
+            MachineModel::Pc1010 | MachineModel::Pc2300 => (0x1E, 0x01, 0x02),
             _ => (io_reg::PORT4, 0x01, 0x02),
         }
     }
@@ -770,7 +794,9 @@ impl Nc2000Machine {
             // On PC1010 the eighth keypad column is read through the low
             // bit of port 3 (active low). The scan latch written to port 1
             // holds the inverse row mask, so its zero bit selects the row.
-            io_reg::PORT3 if matches!(self.variant, MachineModel::Pc1010) => {
+            io_reg::PORT3
+                if matches!(self.variant, MachineModel::Pc1010 | MachineModel::Pc2300) =>
+            {
                 let mask = self.w09_port1_ol;
                 let pressed = (0..8).any(|y| mask & (1 << y) == 0 && self.keypad_matrix[y][0]);
                 (self.io[addr as usize] & 0xFE) | u8::from(!pressed)
@@ -778,14 +804,16 @@ impl Nc2000Machine {
             io_reg::PORT4 => self.io[io_reg::PORT4] | 0x20,
             io_reg::BATTERY => {
                 let level = self.io[addr as usize] & 0x1F;
-                // The PC1010 firmware sweeps the selector field until bit 5
-                // reads back set, then treats a threshold above 16 as a
-                // healthy pack (<=8 and 9..=16 raise two warning levels).
-                let threshold = if matches!(self.variant, MachineModel::Pc1010) {
-                    24
-                } else {
-                    11
-                };
+                // The PC1010 and PC2300 firmware sweep the selector field
+                // until bit 5 reads back set, then treat a threshold above
+                // 16 as a healthy pack (<=8 and 9..=16 raise two warning
+                // levels).
+                let threshold =
+                    if matches!(self.variant, MachineModel::Pc1010 | MachineModel::Pc2300) {
+                        24
+                    } else {
+                        11
+                    };
                 if level >= threshold {
                     self.io[addr as usize] | 0x20
                 } else {
@@ -821,7 +849,9 @@ impl Nc2000Machine {
                     ret
                 }
             }
-            0x39 if matches!(self.variant, MachineModel::Pc1010) => self.nand_read_mut(),
+            0x39 if matches!(self.variant, MachineModel::Pc1010 | MachineModel::Pc2300) => {
+                self.nand_read_mut()
+            }
             io_reg::NAND_DATA => self.nand_read_mut(),
             io_reg::RTC_3A | io_reg::RTC_3B | io_reg::RTC_3C | io_reg::RTC_3D => {
                 self.read_rtc_3x(addr)
@@ -1009,7 +1039,7 @@ impl Nc2000Machine {
             io_reg::BATTERY => {
                 self.io[addr as usize] = value;
             }
-            0x39 if matches!(self.variant, MachineModel::Pc1010) => {
+            0x39 if matches!(self.variant, MachineModel::Pc1010 | MachineModel::Pc2300) => {
                 self.nand_write(value);
             }
             io_reg::NAND_DATA => {
@@ -1078,7 +1108,7 @@ impl Nc2000Machine {
 
     /// PC1010 exposes the DSP interface at 0x20-0x23 instead of 0x30-0x33.
     fn dsp_at_port_0x20(&self) -> bool {
-        matches!(self.variant, MachineModel::Pc1010)
+        matches!(self.variant, MachineModel::Pc1010 | MachineModel::Pc2300)
     }
 
     fn dsp_ctrl(&mut self, value: u8) {
@@ -1549,13 +1579,15 @@ impl Machine for Nc2000Machine {
         // key_id encodes matrix position: row = key_id >> 3, col = key_id & 7
         let row = (key_id >> 3) as usize;
         let col = (key_id & 7) as usize;
-        if row < 8 && col < 8 {
-            self.keypad_matrix[row][col] = pressed;
-            self.update_keypad_registers();
+        if row >= 8 {
+            return;
         }
+        let newly_pressed = pressed && !self.keypad_matrix[row][col];
+        self.keypad_matrix[row][col] = pressed;
+        self.update_keypad_registers();
         // Any key press on columns 0/1 wakes the device from standby
-        // (matching the reference implementation).
-        if pressed && col < 2 && self.is_clk_off() {
+        // without retriggering while the power key is held.
+        if newly_pressed && col < 2 && self.is_clk_off() {
             self.do_warm_reset = true;
         }
     }
@@ -2289,7 +2321,7 @@ mod tests {
     }
 
     /// Locate the PC1010 dumps next to the workspace, skipping when absent.
-    fn pc1010_rom_files() -> Option<RomFiles> {
+    fn pc_rom_files(model: MachineModel) -> Option<RomFiles> {
         let manifest = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         let mut roots: Vec<std::path::PathBuf> = std::env::var("WQX_ROM_DIR")
             .map(std::path::PathBuf::from)
@@ -2297,16 +2329,9 @@ mod tests {
             .collect();
         roots.extend(manifest.ancestors().map(|root| root.join("tmp/roms")));
         roots.push(std::path::PathBuf::from("tmp/roms"));
-        for root in roots {
-            let dir = root.join("wqxemu").join("pc1010");
-            let nor = dir.join("obj.bin");
-            let nand = dir.join("nd.bin");
-            let nand0 = dir.join("nd.fls");
-            if nor.exists() && nand.exists() && nand0.exists() {
-                return Some(RomFiles::new(None, Some(nor), Some(nand), Some(nand0)));
-            }
-        }
-        None
+        roots
+            .iter()
+            .find_map(|root| RomFiles::for_model(root, model).ok())
     }
 
     fn run_frames(machine: &mut Nc2000Machine, cpu: &mut Cpu, frames: u32) {
@@ -2317,7 +2342,7 @@ mod tests {
 
     #[test]
     fn pc1010_firmware_boots_to_the_menu_and_opens_apps() {
-        let Some(files) = pc1010_rom_files() else {
+        let Some(files) = pc_rom_files(MachineModel::Pc1010) else {
             eprintln!("skipping: PC1010 dumps not present");
             return;
         };
@@ -2364,5 +2389,57 @@ mod tests {
             card_nonzero > 0 && card_nonzero < 400,
             "name card screen should show its empty state, got {card_nonzero}"
         );
+    }
+
+    #[test]
+    fn pc2300_flash_geometry_and_program_status() {
+        let mut m =
+            Nc2000Machine::new_for_model(MachineModel::Pc2300, &RomFiles::default()).unwrap();
+        m.load_main_nand(&[0x23]);
+        assert_eq!(m.nand[0], 0xff);
+        assert_eq!(m.nand[64 * NAND_PAGE_SIZE], 0x23);
+        m.io[io_reg::BANK_SWITCH] = 31;
+        m.bus_write(0x5555, 0xaa);
+        m.bus_write(0xaaaa, 0x55);
+        m.bus_write(0x5555, 0xa0);
+        m.bus_write(0x8000, 0xf0);
+        assert_eq!(m.nor[31 * NOR_PAGE_SIZE], 0xf0);
+        assert_eq!(m.fp_step, 4);
+    }
+
+    fn check_pc_dictionary(model: MachineModel) {
+        let Some(files) = pc_rom_files(model) else {
+            return;
+        };
+        let mut m = Nc2000Machine::new_for_model(model, &files).unwrap();
+        m.reset();
+        let mut cpu = Cpu::new();
+        cpu.reset(m.peek_u16(crate::cpu::RESET_VECTOR));
+        let tap = |m: &mut Nc2000Machine, cpu: &mut Cpu, id, frames: u32| {
+            m.set_key(id, true);
+            run_frames(m, cpu, 6);
+            m.set_key(id, false);
+            run_frames(m, cpu, frames - 6);
+        };
+        run_frames(&mut m, &mut cpu, 349);
+        tap(&mut m, &mut cpu, 46, 200);
+        assert!(framebuffer_nonzero(&m) > 950);
+        tap(&mut m, &mut cpu, 8, 200);
+        let prompt = m.lcd().framebuffer_raw().to_vec();
+        for id in [22, 5, 36] {
+            tap(&mut m, &mut cpu, id, 50);
+        }
+        assert_ne!(m.lcd().framebuffer_raw(), prompt.as_slice());
+        assert!(framebuffer_nonzero(&m) > 100);
+        tap(&mut m, &mut cpu, 0, 100);
+        assert!(m.is_clk_off());
+        tap(&mut m, &mut cpu, 0, 100);
+        assert!(!m.is_clk_off());
+        assert!(framebuffer_nonzero(&m) > 950);
+    }
+
+    #[test]
+    fn pc2300_boot_lookup_and_wake() {
+        check_pc_dictionary(MachineModel::Pc2300);
     }
 }
