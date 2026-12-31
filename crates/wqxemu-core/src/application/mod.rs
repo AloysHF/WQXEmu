@@ -124,7 +124,8 @@ pub(crate) fn list(model: Model, nor: &[u8], nand: Option<&[u8]>) -> Result<Vec<
         | Model::Gp160
         | Model::Pc505
         | Model::Pc506
-        | Model::Pc1010 => Ok(Vec::new()),
+        | Model::Pc1010
+        | Model::Pc1300 => Ok(Vec::new()),
     }
 }
 
@@ -183,7 +184,8 @@ pub(crate) fn install(
         | Model::Gp160
         | Model::Pc505
         | Model::Pc506
-        | Model::Pc1010 => {
+        | Model::Pc1010
+        | Model::Pc1300 => {
             bail!("{} is not supported yet", model.name().to_uppercase())
         }
     }
