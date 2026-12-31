@@ -458,8 +458,9 @@ Real-Time Clock registers.
   `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`,
   `tc800`, `pc530`, plus the device-shell previews `tc806`, `cc100`, `cc180`, `cc300`,
   `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`,
-  `pc270`, `pc500`, `pc560`, `pc700`). `MachineModel::is_preview()`
-  marks the sixteen preview-only models, which boot without firmware.
+  `pc270`, `pc500`, `pc560`, `pc700`, `gp150`, `gp160`, `pc505`, `pc506`,
+  `pc1010`, `pc1300`, `pc2300`). `MachineModel::is_preview()`
+  marks the twenty-three preview-only models, which boot without firmware.
 - `load_rom(&RomFiles)` — load ROM / NOR / NAND dumps
 - `reset()` / `step(&mut Cpu)` — reset and execute one instruction
 - `end_of_frame(&mut Cpu)` — per-frame LCD copy and wake-up handling
@@ -495,7 +496,7 @@ pub struct RomFiles {
 | `nc3000.rs` (TC1000 / TC1000S / TC808) | 1MB NOR + 32MB/64MB NAND (`*.nor` / `*.nand`) | TC1000 boots to menu after first-boot storage preparation and standby/wake; TC1000S/TC808 share the backend |
 | `tc800.rs` | 2.38MB NOR + ~33MB NAND + optional 128KB Page12 (`*.nor` / `*.nand` / `*.page12`) | Boots to menu, 16-level grayscale LCD and 8×8 keyboard work |
 | `cc800.rs` (PC530) | 5 MiB `obj` or `sys_obj.dat` | Calendar, English dictionary and standby/wake |
-| `preview.rs` (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700) | None (boots without firmware) | Device-shell preview only: the shell and keypad are drawn, the LCD shows a not-supported notice; native emulation is not available yet |
+| `preview.rs` (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505, PC506, PC1010, PC1300, PC2300) | None (boots without firmware) | Device-shell preview only: the shell and keypad are drawn, the LCD shows a not-supported notice; native emulation is not available yet |
 
 ### NC1020
 
@@ -686,7 +687,7 @@ approximation based on desktop firmware. Application installation is unavailable
 ### Device-shell preview models
 
 - TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200,
-  PC220, PC260, PC270, PC500, PC560 and PC700 have no native emulation
+  PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505, PC506, PC1010, PC1300 and PC2300 have no native emulation
   yet. They share `machines/preview.rs`, whose `PreviewMachine` implements the
   `Machine` trait as a placeholder so the model can be selected and started
   without firmware: it accepts an empty `RomFiles` set, ignores key presses
@@ -821,7 +822,7 @@ its system directory:
     └── tc806/ (no firmware required; the same applies to the other
         device-shell previews: cc100, cc180, cc300, cc360, nc360, pc1000a,
         pc110, pc120, pc200, pc220, pc260, pc270, pc500, pc560,
-        pc700)
+        pc700, gp150, gp160, pc505, pc506, pc1010, pc1300, pc2300)
 ```
 
 The NC1020 and CC800 system ROMs keep their historical dump names
@@ -833,7 +834,7 @@ byte-for-byte, so `WQXEmu/`, `NC1020/` or `OBJ_LU.BIN` are rejected even on a
 case-insensitive filesystem. Every missing required file is reported.
 
 - Standalone frontend: `--system-dir <DIR>` (default `system`) and
-  `--model nc1020|pc1000|cc800|nc2000|nc2600c|nc3000|tc1000|tc1000s|tc808|tc800|tc806|cc100|cc180|cc300|cc360|nc360|pc1000a|pc110|pc120|pc200|pc220|pc260|pc270|pc500|pc530|pc560|pc700`
+  `--model nc1020|pc1000|cc800|nc2000|nc2600c|nc3000|tc1000|tc1000s|tc808|tc800|tc806|cc100|cc180|cc300|cc360|nc360|pc1000a|pc110|pc120|pc200|pc220|pc260|pc270|pc500|pc530|pc560|pc700|gp150|gp160|pc505|pc506|pc1010|pc1300|pc2300`
   (default `nc1020`).
 - Libretro frontend: reads the `wqxemu_model` core option, resolves that
   model's files under the frontend system directory, and starts without
@@ -860,7 +861,7 @@ The standalone app and native libretro core both use `wqxemu-ui` to draw the
 model's code skin, composite the live LCD, and hit-test the pictured keys.
 Every model's shell lives in `wqxemu-ui/src/code_skin/` as its own module
 (`nc1020.rs`, `pc1000.rs`, `cc800.rs`, `nc2000.rs`, `nc2600c.rs`, `nc3000.rs`,
-`tc1000.rs`, `tc808.rs`, `tc800.rs`, `tc806.rs`, `cc100.rs` … `pc700.rs`),
+`tc1000.rs`, `tc808.rs`, `tc800.rs`, `tc806.rs`, `cc100.rs` … `pc2300.rs`),
 each exporting its own key geometry and drawing routine. The preview-only
 models additionally carry their printed legends and, where the device needs
 them, rotated key captions.

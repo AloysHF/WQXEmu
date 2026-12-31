@@ -1322,7 +1322,7 @@ fn set_core_variables() {
     let variables = [
         RetroVariable {
             key: c"wqxemu_model".as_ptr(),
-            value: c"Machine Model (Restart); nc1020|pc1000|cc800|nc2000|nc2600c|nc3000|tc1000|tc1000s|tc808|tc800|tc806|cc100|cc180|cc300|cc360|nc360|pc1000a|pc110|pc120|pc200|pc220|pc260|pc270|pc500|pc530|pc560|pc700"
+            value: c"Machine Model (Restart); nc1020|pc1000|cc800|nc2000|nc2600c|nc3000|tc1000|tc1000s|tc808|tc800|tc806|cc100|cc180|cc300|cc360|nc360|pc1000a|pc110|pc120|pc200|pc220|pc260|pc270|pc500|pc530|pc560|pc700|gp150|gp160|pc505|pc506|pc1010|pc1300|pc2300"
                 .as_ptr(),
         },
         #[cfg(not(target_os = "emscripten"))]
