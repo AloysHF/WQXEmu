@@ -2690,6 +2690,21 @@ const LAYOUT_GP150: &[KeyDef] = &[
     cc360_key(2, 3, 22, "右", "RT"),
 ];
 
+/// GP160 keypad: a single row of function keys, the scroll keys and the
+/// four arrow keys.
+const LAYOUT_GP160: &[KeyDef] = &[
+    cc360_key(0, 0, 0, "目录", "目录"),
+    cc360_key(0, 1, 1, "名片", "名片"),
+    cc360_key(0, 2, 2, "英汉", "英汉"),
+    cc360_key(0, 3, 3, "热键", "热键"),
+    cc360_key(0, 4, 4, "跳出", "跳出"),
+    cc360_key(0, 5, 5, "输入", "输入"),
+    cc360_key(0, 6, 6, "PGUP", "PGUP"),
+    cc360_key(0, 7, 7, "PGDN", "PGDN"),
+    cc360_key(0, 8, 8, "UP", "UP"),
+    cc360_key(0, 9, 9, "DN", "DN"),
+];
+
 /// Keypad layout for a model, used by frontends to draw the virtual
 /// keypad and translate mouse clicks.
 pub fn layout_for(model: MachineModel) -> &'static [KeyDef] {
@@ -2717,6 +2732,7 @@ pub fn layout_for(model: MachineModel) -> &'static [KeyDef] {
         MachineModel::Pc560 => LAYOUT_PC560,
         MachineModel::Pc700 => LAYOUT_PC700,
         MachineModel::Gp150 => LAYOUT_GP150,
+        MachineModel::Gp160 => LAYOUT_GP160,
         MachineModel::Pc1000 | MachineModel::Cc800 => LAYOUT_PC1000,
     }
 }
