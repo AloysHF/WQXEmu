@@ -72,19 +72,19 @@ pub enum MachineModel {
     Pc560,
     /// PC700 (placeholder: device shell and notice screen only)
     Pc700,
-    /// GP150 (placeholder: device shell and notice screen only)
+    /// GP150 (CC800 backend, partial firmware support)
     Gp150,
     /// GP160 with a 16 MiB image and a 160x160 display.
     Gp160,
     /// PC505 (placeholder: device shell and notice screen only)
     Pc505,
-    /// PC506 (placeholder: device shell and notice screen only)
+    /// PC506 (CC800 backend, partial firmware support)
     Pc506,
-    /// PC1010 (placeholder: device shell and notice screen only)
+    /// PC1010 (NC2000 backend, partial firmware support)
     Pc1010,
-    /// PC1300 (placeholder: device shell and notice screen only)
+    /// PC1300 (NC2000 backend, partial firmware support)
     Pc1300,
-    /// PC2300 (placeholder: device shell and notice screen only)
+    /// PC2300 (NC2000 backend, partial firmware support)
     Pc2300,
 }
 

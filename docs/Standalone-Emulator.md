@@ -85,7 +85,7 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
     │   ├── obj.bin
     │   └── nd.bin
     └── tc806/              # shell preview only; no files required
-                            # (the other 17 preview models work the same way)
+                            # (the other 16 preview models work the same way)
 ```
 
 | Model | Required files | Optional files |

@@ -193,6 +193,8 @@ impl DeviceSkin {
                 output[y * self.width + x] = if self.model == MachineModel::Tc800 {
                     // TC800 renders its 16-gray LCD directly.
                     lcd_pixel
+                } else if self.model == MachineModel::Gp160 && lcd_pixel == 0x0080_8080 {
+                    code_skin::mix(self.spec.lcd_foreground, self.spec.lcd_background, 1, 1)
                 } else if lcd_pixel == 0x00FF_FFFF {
                     self.spec.lcd_background
                 } else {
@@ -865,6 +867,19 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn gp160_skin_preserves_half_intensity_rows() {
+        let lcd = vec![0xFF80_8080; LCD_WIDTH * LCD_HEIGHT];
+        let skin = DeviceSkin::code(MachineModel::Gp160, 4).unwrap();
+        let output = render(&skin, &lcd, &[false; 64]);
+        let x = skin.scale_x(skin.spec.screen.x + skin.spec.screen.width / 2);
+        let y = skin.scale_y(skin.spec.screen.y + skin.spec.screen.height / 2);
+        let mid = code_skin::mix(skin.spec.lcd_foreground, skin.spec.lcd_background, 1, 1);
+        assert_ne!(mid, skin.spec.lcd_foreground);
+        assert_ne!(mid, skin.spec.lcd_background);
+        assert_eq!(output[y * skin.width() + x], mid);
     }
 
     #[test]

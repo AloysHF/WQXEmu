@@ -2380,10 +2380,7 @@ mod tests {
 
         let menu = machine.lcd().framebuffer_raw().to_vec();
         let menu_nonzero = framebuffer_nonzero(&machine);
-        assert!(
-            menu_nonzero > 800,
-            "PC1010 main menu should be drawn, got {menu_nonzero} nonzero bytes"
-        );
+        assert!(menu_nonzero > 800, "PC1010 main menu should be drawn");
 
         // 英汉 hotkey sits in keypad column zero (matrix id 8).
         machine.set_key(8, true);
@@ -2394,7 +2391,7 @@ mod tests {
         assert_ne!(machine.lcd().framebuffer_raw(), &menu[..]);
         assert!(
             dict_nonzero > 0 && dict_nonzero < menu_nonzero,
-            "dictionary splash did not replace the menu: {dict_nonzero} vs {menu_nonzero}"
+            "dictionary splash did not replace the menu"
         );
 
         // 名片 hotkey switches from the dictionary splash to the empty
@@ -2406,7 +2403,7 @@ mod tests {
         let card_nonzero = framebuffer_nonzero(&machine);
         assert!(
             card_nonzero > 0 && card_nonzero < 400,
-            "name card screen should show its empty state, got {card_nonzero}"
+            "name card screen should show its empty state"
         );
     }
 

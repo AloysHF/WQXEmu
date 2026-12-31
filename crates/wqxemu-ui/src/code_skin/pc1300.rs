@@ -1,4 +1,4 @@
-//! PC1300 code-drawn device skin (device-shell preview only).
+//! PC1300 code-drawn device skin.
 //!
 //! A black-framed clamshell: the light lid panel carries the brand line,
 //! the tall green LCD with the 1-9 ruler and four F labels on its right

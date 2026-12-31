@@ -1,4 +1,4 @@
-//! PC2300 code-drawn device skin (device-shell preview only).
+//! PC2300 code-drawn device skin.
 //!
 //! A cream clamshell: a grey-blue lid panel carries the brand line, the green
 //! LCD with the four F labels and circular F keys, and the 1-9 ruler. The
