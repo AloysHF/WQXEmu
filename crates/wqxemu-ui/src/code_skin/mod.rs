@@ -32,6 +32,7 @@ mod pc220;
 mod pc260;
 mod pc270;
 mod pc500;
+mod pc505;
 mod pc530;
 mod pc560;
 mod pc700;
@@ -171,6 +172,10 @@ pub(super) fn gp160_key_region(def: &KeyDef) -> Option<Rect> {
     gp160::key_region(def)
 }
 
+pub(super) fn pc505_key_region(def: &KeyDef) -> Option<Rect> {
+    pc505::key_region(def)
+}
+
 fn draw_device(canvas: &mut Canvas, model: MachineModel, screen: Rect, layout: &[KeyDef]) {
     match model {
         MachineModel::Nc1020 => nc1020::draw(canvas, screen, layout),
@@ -202,6 +207,7 @@ fn draw_device(canvas: &mut Canvas, model: MachineModel, screen: Rect, layout: &
         MachineModel::Pc700 => pc700::draw(canvas, screen, layout),
         MachineModel::Gp150 => gp150::draw(canvas, screen, layout),
         MachineModel::Gp160 => gp160::draw(canvas, screen, layout),
+        MachineModel::Pc505 => pc505::draw(canvas, screen, layout),
     }
 }
 
@@ -553,7 +559,8 @@ fn draw_key_captions(canvas: &mut Canvas, model: MachineModel, region: Rect, def
             | MachineModel::Pc560
             | MachineModel::Pc700
             | MachineModel::Gp150
-            | MachineModel::Gp160 => {
+            | MachineModel::Gp160
+            | MachineModel::Pc505 => {
                 canvas.text_centered(
                     caption,
                     region.x + region.width / 2,
@@ -758,7 +765,8 @@ fn key_style(model: MachineModel, def: &KeyDef) -> ButtonStyle {
         | MachineModel::Pc560
         | MachineModel::Pc700
         | MachineModel::Gp150
-        | MachineModel::Gp160 => ButtonStyle {
+        | MachineModel::Gp160
+        | MachineModel::Pc505 => ButtonStyle {
             face: 0x4A4E54,
             border: 0x14161A,
             text: 0xF2F4F6,
@@ -943,7 +951,8 @@ fn segment_color(model: MachineModel) -> u32 {
         | MachineModel::Pc560
         | MachineModel::Pc700
         | MachineModel::Gp150
-        | MachineModel::Gp160 => 0x7AC8CE,
+        | MachineModel::Gp160
+        | MachineModel::Pc505 => 0x7AC8CE,
     }
 }
 
@@ -1114,7 +1123,8 @@ fn category_label(model: MachineModel, def: &KeyDef) -> Option<(&'static str, u3
         | MachineModel::Pc560
         | MachineModel::Pc700
         | MachineModel::Gp150
-        | MachineModel::Gp160 => &["游戏", "换算", "系统", "汉英", "词库", "学习"],
+        | MachineModel::Gp160
+        | MachineModel::Pc505 => &["游戏", "换算", "系统", "汉英", "词库", "学习"],
     };
     let color = category_color(model);
     match (model, def.drow, def.dcol) {
@@ -1259,7 +1269,8 @@ fn sublabel_color(model: MachineModel) -> u32 {
         | MachineModel::Pc560
         | MachineModel::Pc700
         | MachineModel::Gp150
-        | MachineModel::Gp160 => 0x7AC8CE,
+        | MachineModel::Gp160
+        | MachineModel::Pc505 => 0x7AC8CE,
     }
 }
 
