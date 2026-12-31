@@ -85,7 +85,7 @@ cargo test --workspace
 There are smoke tests that load games and verify they run without panicking:
 
 ```bash
-# WQXEmu smoke test
+# WQXEmu smoke test (uses <repo>/tmp/games by default, or set WQX_GAME_DIR)
 cargo test -p wqxemu-core --test smoke -- --ignored --nocapture
 ```
 

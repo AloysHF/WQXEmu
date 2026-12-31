@@ -16,225 +16,37 @@
   <a href="https://qm.qq.com/q/LAO7DKAWUC"><img src="https://img.shields.io/badge/QQ%E7%BE%A4-Join%20Us-12B7F5?logo=tencent-qq&logoColor=white" alt="QQ Group"></a>
 </p>
 
-A Wenquxing (文曲星) electronic dictionary emulator written in Rust, using Low-Level Emulation (LLE) to run real firmware. Supports NC1020, PC1000, CC800, NC2000, and NC3000 models.
+WQXEmu is a Rust emulator for Wenquxing (文曲星) electronic dictionaries that uses Low-Level Emulation (LLE) to run real firmware on the NC1020, PC1000, CC800, NC2000 and NC3000 models. It runs on the desktop, in RetroArch, and in the browser via EmulatorJS.
 
 ## Features
 
-- **6502/W65C02 CPU emulation** — cycle-accurate instruction execution with BCD support
-- **Bank-switched memory** — full memory map with NOR/NAND flash, RAM, and IO registers
-- **Multi-model architecture** — shared `Machine` trait with NC1020 / PC1000 / CC800 / NC2000 / NC3000 backends (PC1000 and CC800 boot to the main menu; NC1020/PC1000/CC800/NC2000/NC3000 support standby/wake)
-- **LCD display** — 160×80 pixel display with model-correct framebuffer placement, 4 grayscale levels, and ghosting effects
-- **Keyboard and controller input** — complete QWERTY keyboard matrix emulation and shared RetroPad bindings in the standalone app and RetroArch
-- **Device skins and virtual keypad** — the standalone app and RetroArch share the code-drawn device with a live LCD, interactive keys, and pressed-key highlights.
-- **Audio system** — SPDS104A DSP emulation with tone generation
-- **Timer system** — multiple timer sources with interrupt generation
-- **Persistent sessions** — optional compressed state files resume any supported model without modifying source dumps
-- **RetroArch integration** — libretro core for use with RetroArch frontend
-- **Browser play** — EmulatorJS/WebAssembly core that runs from a firmware ZIP without installing anything
-- **Cross-platform** — Windows, macOS, Linux, Android, iOS, webOS, and the browser
+- **6502/W65C02 CPU emulation** — cycle-accurate execution with BCD support
+- **Multi-model architecture** — shared `Machine` trait with NC1020 / PC1000 / CC800 / NC2000 / NC3000 backends, bank-switched memory and NOR/NAND flash
+- **LCD and device skin** — 160×80 display with 4 grayscale levels, ghosting, and a code-drawn device with live LCD, interactive keys and an optional LCD-only view
+- **Input and audio** — full QWERTY keyboard matrix, RetroPad bindings, virtual keypad, timer interrupts and SPDS104A DSP tone generation
+- **Persistent sessions** — optional compressed state files and flash application import (native BIN, NC1020 GVBASIC BAS, NC3000 LAV)
+- **Three frontends** — standalone window, libretro core and EmulatorJS/WebAssembly core that runs from a firmware ZIP
 
-## Usage
+## Quick Start
 
-### Standalone Mode
-
-Download the latest binary from the [Releases](https://github.com/AloysHF/WQXEmu/releases) page and run:
-
-```bash
-wqx-emu --model nc1020 --system-dir tmp/system
-```
-
-The standalone app and RetroArch both draw the device with the shared code
-skin. Pass `--dump-skin out.png` to export the device bitmap to a PNG file.
-Use `--lcd-only` to start in the LCD view. A connected gamepad uses the same
-default RetroPad controls as RetroArch, including **L3** to switch views.
-
-Firmware lives below the system directory in a fixed, case-sensitive layout.
-`--model` selects the folder read by the emulator:
-
-```
-tmp/system/
-└── wqxemu/
-    └── nc1020/
-        ├── obj_lu.bin    # system ROM
-        └── nc1020.fls    # NOR Flash
-```
-
-| Model | Files below `wqxemu/<model>/` |
-|-------|-------------------------------|
-| NC1020 | `obj_lu.bin` + `nc1020.fls` |
-| PC1000 | `pc1000.rom` + `pc1000.nor` |
-| CC800 | `obj.bin` + `cc800.fls` |
-| NC2000 | `nc2000.nor` + `nc2000.nand` + `nc2000.nand0` |
-| NC3000 | `nc3000.nor` + `nc3000.nand` (+ optional `nc3000.nand0`) |
-
-The folder name must match `--model` exactly, and the file names are matched
-byte-for-byte. Existing dumps keep their original names; only the folder
-layout has to be reorganized.
-
-If your NC1020 firmware includes 黄金英雄坛说, press the Network hotkey
-(`F11` on a host keyboard), then confirm 应用程序 and select 黄金英雄坛说.
-
-If your NC2000 firmware lists `mario` under Network (`F11`), select it with
-`Enter`. Press `F4` on the title screen to start and `Q` to quit. See the
-[NC2000 game controls](docs/Keyboard-Controls.md#nc2000-game-controls) for
-movement and jumping.
-
-Pass a compatible application to `wqx-emu` to install it in the emulated
-device's flash. The importer accepts native BIN, tokenized GVBASIC BAS on
-NC1020, and single-file LAV replacements on NC3000. Use `--state-file` to
-keep installed applications between runs. Open them through the device menu.
-See the [Application Import](docs/Flash-Import.md) guide.
-
-See the [Standalone Emulator](docs/Standalone-Emulator.md) guide for installation, keyboard controls, headless mode, screenshots, and all command-line options.
-
-### RetroArch Mode
-
-Install the core, place each model's firmware under RetroArch's
-`system/wqxemu/<model>/` directory using the same file names, select the
-machine in **Core Options**, and use **Start Core** to open the device.
-Use **Load Content** with a compatible native BIN or NC1020 BAS to install
-it in a separate device session. Place the required firmware in the system
-directory.
-
-Click or tap the device keys in the default full device shell. Use **Quick
-Menu → Core Options → Device Shell (Full Keyboard)** (set it to `disabled`) or
-press **L3** to switch to the LCD-only view.
-
-See the [RetroArch Core](docs/RetroArch-Core.md) guide for installation, supported platforms, RetroPad mapping, and features.
-
-### Browser Mode (EmulatorJS)
-
-Open <https://AloysHF.github.io/WQXEmu/play.html> and select a firmware ZIP.
-The page runs the WebAssembly core locally; nothing is uploaded and no firmware
-is hosted on the site.
-
-The ZIP carries the dumps of exactly one model inside its model folder:
-
-```
-nc1020.zip
-  wqxemu/
-    nc1020/
-      obj_lu.bin
-      nc1020.fls
-```
-
-EmulatorJS extracts the archive at the root of the wasm filesystem, so the
-`wqxemu/<model>/` path in the ZIP becomes the system directory layout. An
-archive with zero or several model folders is rejected instead of guessed.
-Self-hosting instructions and the full archive rules are in the
-[EmulatorJS Core](docs/EmulatorJS-Core.md) guide.
-
-## Building
-
-Requires [Rust](https://www.rust-lang.org/tools/install) (stable).
-
-### Standalone Mode
-
-Linux builds of the standalone app require `pkg-config` and the libudev
-development package (`libudev-dev` on Debian and Ubuntu).
+Requires [Rust](https://www.rust-lang.org/tools/install) (stable); Linux standalone builds need `pkg-config` and `libudev-dev`. Firmware is not distributed; place each model's dumps in `--system-dir` using the [firmware layout](docs/Standalone-Emulator.md#firmware-layout).
 
 ```bash
 cargo build -p wqxemu --release
-cargo run -p wqxemu --release -- --model nc1020 --system-dir system
+target/release/wqx-emu --model nc1020 --system-dir system
 ```
 
-The binary is produced at `target/release/wqx-emu` (or `wqx-emu.exe` on Windows).
+- **Desktop**: [Standalone Emulator](docs/Standalone-Emulator.md) — firmware layout, options, controls and application import
+- **RetroArch**: [RetroArch Core](docs/RetroArch-Core.md) — installation, core options and RetroPad mapping
+- **Browser**: [EmulatorJS Core](docs/EmulatorJS-Core.md) — online player and firmware ZIP rules
 
-### Libretro Core (for RetroArch)
+## Documentation
 
-```bash
-cargo build -p wqxemu-libretro --release
-```
-
-The compiled core (`wqxemu.dll` / `libwqxemu.so` / `libwqxemu.dylib`) can be loaded in RetroArch. Rename to `wqxemu_libretro.<ext>` if your RetroArch setup expects that name.
-
-For Android cross-compilation, see [Android Libretro Core](docs/Android-Libretro-Core.md).
-For iOS, see [iOS Libretro Core](docs/iOS-Libretro-Core.md).
-
-### EmulatorJS Core (for the browser)
-
-```bash
-cargo +nightly build -p wqxemu-libretro \
-  --target wasm32-unknown-emscripten --profile wasm-release \
-  -Zbuild-std=std,panic_abort
-scripts/build-emulatorjs-core.sh
-```
-
-The script needs an activated emsdk (`emmake`), `p7zip`, and `zip`; it writes
-`out/wqxemu-emulatorjs.zip`, which contains the `wqxemu-wasm.data` and
-`wqxemu-legacy-wasm.data` bundles. See the
-[EmulatorJS Core](docs/EmulatorJS-Core.md) guide for the runtime layout and
-site setup.
-
-## Testing
-
-Run the unit tests:
-
-```bash
-cargo test --workspace
-```
-
-There is also a smoke test that loads every available game, runs it for a number of frames, and checks that the emulator neither panics nor produces a blank frame. It needs the (non-distributed) game assets, so it is `#[ignore]`d by default and only runs on demand:
-
-```bash
-# Uses <repo>/tmp/games by default, or set WQX_GAME_DIR
-cargo test -p wqxemu-core --test smoke -- --ignored --nocapture
-```
-
-## Architecture
-
-```
-crates/
-├── wqxemu-core/               # Platform-independent emulator engine (library)
-│   └── src/
-│       ├── lib.rs             # Crate root
-│       ├── emulator.rs        # Main emulator orchestrator
-│       ├── cpu.rs             # 6502/W65C02 CPU emulation
-│       ├── memory.rs          # Memory bus with bank switching
-│       ├── lcd.rs             # LCD framebuffer (160×80, 4 grayscale)
-│       ├── input.rs           # Keyboard input handling
-│       ├── audio.rs           # Audio tone generation
-│       ├── timer.rs           # Timer system with interrupts
-│       ├── flash.rs           # NOR/NAND flash controller
-│       ├── io.rs              # IO register handling
-│       ├── save.rs            # Save state serialization
-│       └── machines/          # Per-model implementations
-│           ├── nc1020.rs      # NC1020 model
-│           ├── pc1000.rs      # PC1000 model
-│           ├── cc800.rs       # CC800 model
-│           ├── nc2000.rs      # NC2000 model
-│           └── nc3000.rs      # NC3000 model
-├── wqxemu/                    # Standalone binary (→ wqx-emu)
-│   └── src/
-│       └── main.rs            # Window loop and CLI frontend
-├── wqxemu-ui/                 # Shared device skin, LCD composition, and keypad
-└── wqxemu-libretro/           # libretro cdylib/staticlib (→ wqxemu.{dll,so,dylib},
-                               #   or the EmulatorJS wasm staticlib)
-    └── src/
-        └── lib.rs             # libretro API implementation
-```
-
-For detailed architecture information, see [ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## Compatibility
-
-| Model | Status | Screenshot | Notes |
-|-------|--------|------------|-------|
-| NC1020 | ✅ Working | <img src="res/NC1020.png" width="120"> | Boots to menu, keyboard/NOR and standby/wake work |
-| PC1000 | ✅ Working | <img src="res/PC1000.png" width="120"> | Boots to menu, keyboard/NOR and standby/wake work |
-| CC800 | ✅ Working | <img src="res/CC800.png" width="120"> | Boots to menu, keyboard/NOR and standby/wake work |
-| NC2000 | ✅ Working | <img src="res/NC2000.png" width="120"> | Boots to the clock, navigates the application list and supports standby/wake |
-| NC3000 | ✅ Working | <img src="res/NC3000.png" width="120"> | Boots to clock screen, standby/wake works |
-
-| Status | Description |
-|--------|-------------|
-| ✅ Working | Model boots and runs correctly |
-| ⚠️ Partial | Model boots but has issues |
-| ❌ Not Working | Model does not boot or crashes |
-
-## Contributing
-
-Contributions are welcome! Whether you're interested in fixing bugs, adding features, improving documentation, or testing game compatibility, we'd love your help. See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for details.
+- [Architecture](docs/ARCHITECTURE.md) — crate structure, memory map, IO registers and per-model status
+- [Standalone Emulator](docs/Standalone-Emulator.md) — installation, firmware layout, options and controls
+- [RetroArch Core](docs/RetroArch-Core.md) and [Android](docs/Android-Libretro-Core.md) / [iOS](docs/iOS-Libretro-Core.md) / [PS Vita](docs/PSV-Libretro-Core.md) / [Switch](docs/Switch-Libretro-Core.md) / [EmulatorJS](docs/EmulatorJS-Core.md) cores
+- [Keyboard Controls](docs/Keyboard-Controls.md) and [Flash / Application Import](docs/Flash-Import.md)
+- [Contributing](docs/CONTRIBUTING.md) — development setup and smoke tests
 
 ## Acknowledgments
 
