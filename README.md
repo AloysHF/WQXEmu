@@ -263,6 +263,7 @@ For detailed architecture information, see [ARCHITECTURE.md](docs/ARCHITECTURE.m
 | PC506 | 🚧 Preview | <img src="res/PC506.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 | PC1010 | 🚧 Preview | <img src="res/PC1010.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 | PC1300 | 🚧 Preview | <img src="res/PC1300.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| PC2300 | 🚧 Preview | <img src="res/PC2300.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 
 | Status | Description |
 |--------|-------------|
