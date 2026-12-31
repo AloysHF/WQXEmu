@@ -18,12 +18,12 @@ use crate::save::SaveState;
 
 /// NOR page count (16 x 32KB = 512KB).
 const NUM_NOR_PAGES: usize = 0x10;
-/// NOR page count for the 1MB PC2300 (32 x 32KB).
+/// NOR page count for the 1 MiB PC1300 and PC2300 (32 x 32KB).
 const NUM_NOR_PAGES_1M: usize = 0x20;
 
 fn nor_pages_for(variant: MachineModel) -> usize {
     match variant {
-        MachineModel::Pc2300 => NUM_NOR_PAGES_1M,
+        MachineModel::Pc1300 | MachineModel::Pc2300 => NUM_NOR_PAGES_1M,
         _ => NUM_NOR_PAGES,
     }
 }
@@ -334,7 +334,7 @@ impl Nc2000Machine {
     }
 
     fn load_main_nand(&mut self, data: &[u8]) {
-        // PC1010 dumps start at logical page 0; PC2300 and NC2000 models keep a
+        // PC1010 dumps start at logical page 0; PC1300, PC2300 and NC2000 models keep a
         // separate 64-page first plane in front of the main array.
         let start = if self.variant == MachineModel::Pc1010 {
             0
@@ -558,12 +558,13 @@ impl Nc2000Machine {
                     }
                     self.fp_step = 6;
                 } else if self.fp_type == NorCmd::BlockOrMassErase && value == 0x30 {
-                    // Block erase: the PC2300 sector is 4KB, the NC2000 family 2KB.
-                    let erase_size = if self.variant == MachineModel::Pc2300 {
-                        0x1000
-                    } else {
-                        0x800
-                    };
+                    // Block erase: the 1 MiB NOR sector is 4KB, the NC2000 family 2KB.
+                    let erase_size =
+                        if matches!(self.variant, MachineModel::Pc1300 | MachineModel::Pc2300) {
+                            0x1000
+                        } else {
+                            0x800
+                        };
                     let block = offset & !(erase_size - 1);
                     let end = (block + erase_size).min(self.nor.len());
                     self.nor[block..end].fill(0xFF);
@@ -588,7 +589,9 @@ impl Nc2000Machine {
     /// NAND control port and CLE/ALE bit masks for the current variant.
     fn nand_control(&self) -> (usize, u8, u8) {
         match self.variant {
-            MachineModel::Pc1010 | MachineModel::Pc2300 => (0x1E, 0x01, 0x02),
+            MachineModel::Pc1010 | MachineModel::Pc1300 | MachineModel::Pc2300 => {
+                (0x1E, 0x01, 0x02)
+            }
             _ => (io_reg::PORT4, 0x01, 0x02),
         }
     }
@@ -795,7 +798,10 @@ impl Nc2000Machine {
             // bit of port 3 (active low). The scan latch written to port 1
             // holds the inverse row mask, so its zero bit selects the row.
             io_reg::PORT3
-                if matches!(self.variant, MachineModel::Pc1010 | MachineModel::Pc2300) =>
+                if matches!(
+                    self.variant,
+                    MachineModel::Pc1010 | MachineModel::Pc1300 | MachineModel::Pc2300
+                ) =>
             {
                 let mask = self.w09_port1_ol;
                 let pressed = (0..8).any(|y| mask & (1 << y) == 0 && self.keypad_matrix[y][0]);
@@ -804,16 +810,18 @@ impl Nc2000Machine {
             io_reg::PORT4 => self.io[io_reg::PORT4] | 0x20,
             io_reg::BATTERY => {
                 let level = self.io[addr as usize] & 0x1F;
-                // The PC1010 and PC2300 firmware sweep the selector field
+                // The PC1010, PC1300 and PC2300 firmware sweep the selector field
                 // until bit 5 reads back set, then treat a threshold above
                 // 16 as a healthy pack (<=8 and 9..=16 raise two warning
                 // levels).
-                let threshold =
-                    if matches!(self.variant, MachineModel::Pc1010 | MachineModel::Pc2300) {
-                        24
-                    } else {
-                        11
-                    };
+                let threshold = if matches!(
+                    self.variant,
+                    MachineModel::Pc1010 | MachineModel::Pc1300 | MachineModel::Pc2300
+                ) {
+                    24
+                } else {
+                    11
+                };
                 if level >= threshold {
                     self.io[addr as usize] | 0x20
                 } else {
@@ -849,7 +857,11 @@ impl Nc2000Machine {
                     ret
                 }
             }
-            0x39 if matches!(self.variant, MachineModel::Pc1010 | MachineModel::Pc2300) => {
+            0x39 if matches!(
+                self.variant,
+                MachineModel::Pc1010 | MachineModel::Pc1300 | MachineModel::Pc2300
+            ) =>
+            {
                 self.nand_read_mut()
             }
             io_reg::NAND_DATA => self.nand_read_mut(),
@@ -1039,7 +1051,11 @@ impl Nc2000Machine {
             io_reg::BATTERY => {
                 self.io[addr as usize] = value;
             }
-            0x39 if matches!(self.variant, MachineModel::Pc1010 | MachineModel::Pc2300) => {
+            0x39 if matches!(
+                self.variant,
+                MachineModel::Pc1010 | MachineModel::Pc1300 | MachineModel::Pc2300
+            ) =>
+            {
                 self.nand_write(value);
             }
             io_reg::NAND_DATA => {
@@ -1108,7 +1124,10 @@ impl Nc2000Machine {
 
     /// PC1010 exposes the DSP interface at 0x20-0x23 instead of 0x30-0x33.
     fn dsp_at_port_0x20(&self) -> bool {
-        matches!(self.variant, MachineModel::Pc1010 | MachineModel::Pc2300)
+        matches!(
+            self.variant,
+            MachineModel::Pc1010 | MachineModel::Pc1300 | MachineModel::Pc2300
+        )
     }
 
     fn dsp_ctrl(&mut self, value: u8) {
@@ -2441,5 +2460,10 @@ mod tests {
     #[test]
     fn pc2300_boot_lookup_and_wake() {
         check_pc_dictionary(MachineModel::Pc2300);
+    }
+
+    #[test]
+    fn pc1300_boot_lookup_and_wake() {
+        check_pc_dictionary(MachineModel::Pc1300);
     }
 }

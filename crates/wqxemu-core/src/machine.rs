@@ -197,7 +197,6 @@ impl MachineModel {
                 | MachineModel::Gp160
                 | MachineModel::Pc505
                 | MachineModel::Pc506
-                | MachineModel::Pc1300
         )
     }
 
@@ -432,7 +431,7 @@ impl RomFiles {
                     missing.push("obj or sys_obj.dat".to_owned());
                 }
             }
-            MachineModel::Pc2300 => {
+            MachineModel::Pc1300 | MachineModel::Pc2300 => {
                 files.nor = slot("obj.bin", true);
                 files.nand = slot("nd.bin", true);
             }
@@ -482,8 +481,7 @@ impl RomFiles {
             | MachineModel::Gp150
             | MachineModel::Gp160
             | MachineModel::Pc505
-            | MachineModel::Pc506
-            | MachineModel::Pc1300 => {
+            | MachineModel::Pc506 => {
                 unreachable!("preview models return before firmware lookup")
             }
         }
@@ -560,7 +558,7 @@ impl RomFiles {
                 require(&self.nand0, "NAND extension Flash")?;
                 reject(&self.page12, "page12 Flash")?;
             }
-            MachineModel::Pc2300 | MachineModel::Tc800 => {
+            MachineModel::Pc1300 | MachineModel::Pc2300 | MachineModel::Tc800 => {
                 reject(&self.rom, "system ROM")?;
                 require(&self.nor, "NOR Flash")?;
                 require(&self.nand, "NAND Flash")?;
@@ -585,8 +583,7 @@ impl RomFiles {
             | MachineModel::Gp150
             | MachineModel::Gp160
             | MachineModel::Pc505
-            | MachineModel::Pc506
-            | MachineModel::Pc1300 => {
+            | MachineModel::Pc506 => {
                 reject(&self.rom, "system ROM")?;
                 reject(&self.nor, "NOR Flash")?;
                 reject(&self.nand, "NAND Flash")?;

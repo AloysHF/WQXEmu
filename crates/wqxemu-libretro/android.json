@@ -327,6 +327,22 @@
         "en": "PC2300 NAND Flash dump. Required for PC2300.",
         "zh": "PC2300 的 NAND Flash 转储，选择该机型时需要。"
       }
+    },
+    {
+      "file": "wqxemu/pc1300/obj.bin",
+      "required": false,
+      "hint": {
+        "en": "PC1300 NOR Flash dump. Required for PC1300.",
+        "zh": "PC1300 的 NOR Flash 转储，选择该机型时需要。"
+      }
+    },
+    {
+      "file": "wqxemu/pc1300/nd.bin",
+      "required": false,
+      "hint": {
+        "en": "PC1300 NAND Flash dump. Required for PC1300.",
+        "zh": "PC1300 的 NAND Flash 转储，选择该机型时需要。"
+      }
     }
   ],
   "input": {
@@ -339,7 +355,7 @@
     "pixel_format": "xrgb8888"
   },
   "notes": {
-    "en": "Boots the original firmware of Wenquxing NC1020, PC1000, CC800, NC2000, NC2600C, PC1010, PC2300, NC3000, TC1000, TC1000S, TC808, TC800 and PC530 electronic dictionaries, and includes device-shell previews for TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505, PC506, PC1300 (no firmware required; the LCD reports that the model is not supported yet and native emulation is not available). Firmware is user-supplied: put the dumps of the chosen model under the system directory as wqxemu/<model>/ using the exact case-sensitive file names, then pick the model before starting. There is no game content; the core boots from firmware alone. The wqxemu_device_shell option defaults to enabled and shows the full device shell with its own on-screen keys; set it to disabled (or press L3) to show the bare LCD and use the frontend gamepad. Input uses the libretro keyboard interface, with the directional keys also mapped to the RetroPad.",
-    "zh": "运行文曲星 NC1020、PC1000、CC800、NC2000、NC2600C、PC1010、PC2300、NC3000、TC1000、TC1000S、TC808、TC800、PC530 电子词典的原机固件，并提供 TC806、CC100、CC180、CC300、CC360、NC360、PC1000A、PC110、PC120、PC200、PC220、PC260、PC270、PC500、PC560、PC700、GP150、GP160、PC505、PC506、PC1300 的整机外壳预览（无需固件，LCD 提示该机型尚未支持，暂无固件模拟）。固件需用户自备：把所选机型的转储按区分大小写的固定文件名放到系统目录 wqxemu/<model>/ 下，启动前选择机型。本机没有游戏内容，核心仅凭固件启动。wqxemu_device_shell 选项默认为 enabled，显示完整整机外壳并自带屏幕按键；设为 disabled（或按 L3）可切换为纯 LCD 并使用前端手柄。输入使用 libretro 键盘接口，方向键同时映射到 RetroPad。"
+    "en": "Boots the original firmware of Wenquxing NC1020, PC1000, CC800, NC2000, NC2600C, PC1010, PC1300, PC2300, NC3000, TC1000, TC1000S, TC808, TC800 and PC530 electronic dictionaries, and includes device-shell previews for TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505, PC506 (no firmware required; the LCD reports that the model is not supported yet and native emulation is not available). Firmware is user-supplied: put the dumps of the chosen model under the system directory as wqxemu/<model>/ using the exact case-sensitive file names, then pick the model before starting. There is no game content; the core boots from firmware alone. The wqxemu_device_shell option defaults to enabled and shows the full device shell with its own on-screen keys; set it to disabled (or press L3) to show the bare LCD and use the frontend gamepad. Input uses the libretro keyboard interface, with the directional keys also mapped to the RetroPad.",
+    "zh": "运行文曲星 NC1020、PC1000、CC800、NC2000、NC2600C、PC1010、PC1300、PC2300、NC3000、TC1000、TC1000S、TC808、TC800、PC530 电子词典的原机固件，并提供 TC806、CC100、CC180、CC300、CC360、NC360、PC1000A、PC110、PC120、PC200、PC220、PC260、PC270、PC500、PC560、PC700、GP150、GP160、PC505、PC506 的整机外壳预览（无需固件，LCD 提示该机型尚未支持，暂无固件模拟）。固件需用户自备：把所选机型的转储按区分大小写的固定文件名放到系统目录 wqxemu/<model>/ 下，启动前选择机型。本机没有游戏内容，核心仅凭固件启动。wqxemu_device_shell 选项默认为 enabled，显示完整整机外壳并自带屏幕按键；设为 disabled（或按 L3）可切换为纯 LCD 并使用前端手柄。输入使用 libretro 键盘接口，方向键同时映射到 RetroPad。"
   }
 }

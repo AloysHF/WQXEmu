@@ -27,6 +27,7 @@ pub fn create_machine(model: MachineModel, files: &RomFiles) -> Result<Box<dyn M
         MachineModel::Nc2000
         | MachineModel::Nc2600c
         | MachineModel::Pc1010
+        | MachineModel::Pc1300
         | MachineModel::Pc2300 => Ok(Box::new(nc2000::Nc2000Machine::new_for_model(
             model, files,
         )?)),
@@ -56,7 +57,6 @@ pub fn create_machine(model: MachineModel, files: &RomFiles) -> Result<Box<dyn M
         | MachineModel::Gp150
         | MachineModel::Gp160
         | MachineModel::Pc505
-        | MachineModel::Pc506
-        | MachineModel::Pc1300 => Ok(Box::new(preview::PreviewMachine::new(model)?)),
+        | MachineModel::Pc506 => Ok(Box::new(preview::PreviewMachine::new(model)?)),
     }
 }
