@@ -187,12 +187,36 @@ pub struct Cc800Machine {
 }
 
 impl Cc800Machine {
+    fn copy_gp160_lcd(&mut self) {
+        // Keep both source lines visible on the shared 160x80 output.
+        let mut packed = [0u8; 1600];
+        let mut rgba = Vec::with_capacity(160 * 80 * 4);
+        for (y, lines) in self.ram[0x1060..0x1060 + 3200]
+            .as_chunks::<40>()
+            .0
+            .iter()
+            .enumerate()
+        {
+            for x in 0..20 {
+                let (a, b) = (lines[x], lines[x + 20]);
+                packed[20 * y + x] = a | b;
+                for bit in (0..8).rev() {
+                    let ink = ((a >> bit) & 1) + ((b >> bit) & 1);
+                    let shade = [255, 128, 0][ink as usize];
+                    rgba.extend_from_slice(&[shade, shade, shade, 255]);
+                }
+            }
+        }
+        self.lcd.copy_from(&packed, 0);
+        self.lcd.set_rgba_override(rgba);
+    }
+
     fn indexed_clock(&self) -> bool {
         self.gp() || self.variant == MachineModel::Pc530
     }
 
     fn gp(&self) -> bool {
-        self.variant == MachineModel::Gp150
+        matches!(self.variant, MachineModel::Gp150 | MachineModel::Gp160)
     }
 
     /// Create the machine and load its ROM files.
@@ -222,7 +246,7 @@ impl Cc800Machine {
             ],
             nor: vec![
                 0xFF;
-                if model == MachineModel::Gp150 {
+                if matches!(model, MachineModel::Gp150 | MachineModel::Gp160) {
                     0x400000
                 } else {
                     NOR_SIZE
@@ -456,6 +480,23 @@ impl Cc800Machine {
     fn io_read(&mut self, addr: u8) -> u8 {
         let reg = addr as usize;
         match addr {
+            0x0b if self.variant == MachineModel::Gp160 => {
+                // Power, communication and escape share the active-low input.
+                let mask = self.io[8] & 0x1c;
+                let wake = self.io[0x0f] & 0xf0 == 0xf0;
+                let held = [4, 8, 16].iter().enumerate().any(|(row, bit)| {
+                    (wake || mask == 0 || mask & bit != 0) && self.keypad_matrix[row][0] == 1
+                });
+                (self.io[reg] & 0xfe) | u8::from(!held)
+            }
+            0x08 if self.variant == MachineModel::Gp160 => {
+                let held = [16, 8, 4].iter().enumerate().any(|(row, bit)| {
+                    let scroll = (row == 0 && self.keypad_matrix[0][4] == 1)
+                        || (row == 1 && self.keypad_matrix[0][3] == 1);
+                    self.io[8] & bit != 0 && (self.keypad_matrix[row][1] == 1 || scroll)
+                });
+                u8::from(held) << 1
+            }
             0x0b if self.gp() => (self.io[reg] & 0xfe) | u8::from(self.keypad_matrix[0][0] != 1),
             0x08 if self.variant == MachineModel::Gp150 => {
                 let mut columns = 0;
@@ -1111,7 +1152,9 @@ impl Machine for Cc800Machine {
             self.lcd.reset();
         } else if !self.lcd_off {
             let addr = (self.lcd_buff_addr as usize) & 0x3FFF;
-            if self.gp() {
+            if self.variant == MachineModel::Gp160 {
+                self.copy_gp160_lcd();
+            } else if self.gp() {
                 self.lcd.copy_from(&self.ram, 0x9c0);
             } else if self.variant != MachineModel::Cc800 {
                 // PC506 uses a fixed 672-byte display buffer ending at 0x0800.
@@ -1348,12 +1391,29 @@ mod tests {
     }
 
     #[test]
+    fn gp160_includes_the_bottom_scanline() {
+        let mut m = Cc800Machine::with_variant(&RomFiles::default(), MachineModel::Gp160).unwrap();
+        m.ram[0x1060 + 3199] = 1;
+        m.copy_gp160_lcd();
+        assert_eq!(m.lcd.framebuffer_raw()[1599], 1);
+        assert_eq!(m.lcd.framebuffer_xrgb8888()[12799], 0xff808080);
+    }
+
+    #[test]
+    fn gp160_boots_opens_dictionaries_and_wakes() {
+        check_gp_firmware(MachineModel::Gp160);
+    }
+
+    #[test]
     fn gp150_boots_opens_dictionaries_and_wakes() {
+        check_gp_firmware(MachineModel::Gp150);
+    }
+
+    fn check_gp_firmware(model: MachineModel) {
         use crate::{key_id_for_host_key, Emulator, HostKey};
         let Some(root) = std::env::var_os("WQX_ROM_DIR") else {
             return;
         };
-        let model = MachineModel::Gp150;
         let Ok(files) = RomFiles::for_model(std::path::Path::new(&root), model) else {
             return;
         };
@@ -1362,8 +1422,6 @@ mod tests {
         for _ in 0..200 {
             emu.run_frame();
         }
-        let menu = emu.framebuffer_raw().to_vec();
-        assert!(menu.iter().filter(|&&v| v != 0).count() > 750);
         let press = |emu: &mut Emulator, key, frames| {
             let id = key_id_for_host_key(model, key).unwrap();
             for i in 0..frames {
@@ -1371,6 +1429,11 @@ mod tests {
                 emu.run_frame();
             }
         };
+        if model == MachineModel::Gp160 {
+            press(&mut emu, HostKey::Escape, 40);
+        }
+        let menu = emu.framebuffer_raw().to_vec();
+        assert!(menu.iter().filter(|&&v| v != 0).count() > 750);
         for _ in 0..5 {
             press(&mut emu, HostKey::Down, 40);
             assert_eq!(emu.peek(0xc7) & 0x7f, 0x15);

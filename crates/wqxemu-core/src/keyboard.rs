@@ -224,7 +224,9 @@ fn key_has_alias(key: &KeyDef, expected: &str) -> bool {
 
 /// Resolve a physical keyboard key to the active model's keypad matrix.
 pub fn key_id_for_host_key(model: MachineModel, host_key: HostKey) -> Option<u8> {
-    if model == MachineModel::Gp150 && matches!(host_key, HostKey::Function(12) | HostKey::Delete) {
+    if matches!(model, MachineModel::Gp150 | MachineModel::Gp160)
+        && matches!(host_key, HostKey::Function(12) | HostKey::Delete)
+    {
         return Some(0);
     }
     let fixed_alias = match host_key {
@@ -2696,16 +2698,16 @@ const LAYOUT_GP150: &[KeyDef] = &[
 /// GP160 keypad: a single row of function keys, the scroll keys and the
 /// four arrow keys.
 const LAYOUT_GP160: &[KeyDef] = &[
-    cc360_key(0, 0, 0, "目录", "目录"),
-    cc360_key(0, 1, 1, "名片", "名片"),
-    cc360_key(0, 2, 2, "英汉", "英汉"),
-    cc360_key(0, 3, 3, "热键", "热键"),
-    cc360_key(0, 4, 4, "跳出", "跳出"),
-    cc360_key(0, 5, 5, "输入", "输入"),
-    cc360_key(0, 6, 6, "PGUP", "PGUP"),
-    cc360_key(0, 7, 7, "PGDN", "PGDN"),
-    cc360_key(0, 8, 8, "UP", "UP"),
-    cc360_key(0, 9, 9, "DN", "DN"),
+    cc360_key(0, 0, 32, "目录", "目录"),
+    cc360_key(0, 1, 33, "名片", "名片"),
+    cc360_key(0, 2, 34, "英汉", "英汉"),
+    cc360_key(0, 3, 35, "热键", "热键"),
+    cc360_key(0, 4, 16, "跳出", "ESC"),
+    cc360_key(0, 5, 17, "输入", "ENT"),
+    cc360_key(0, 6, 3, "PGUP", "PGUP"),
+    cc360_key(0, 7, 4, "PGDN", "PGDN"),
+    cc360_key(0, 8, 9, "UP", "UP"),
+    cc360_key(0, 9, 1, "DN", "DN"),
 ];
 
 /// PC505 keypad: a ten-column, four-row grid.

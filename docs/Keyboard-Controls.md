@@ -39,7 +39,7 @@ shortcut to exit; Escape is reserved for the emulated device.
 
 ## Model Hotkeys
 
-| PC key | NC1020 / PC1000 / CC800 / GP150 / PC506 / NC2000 / NC2600C | NC3000 / TC1000 / TC1000S / TC808 | TC800 |
+| PC key | NC1020 / PC1000 / CC800 / GP150 / GP160 / PC506 / NC2000 / NC2600C | NC3000 / TC1000 / TC1000S / TC808 | TC800 |
 |--------|------------------------------------|------------------------------------|-------|
 | F5 | Dictionary | Game | Game |
 | F6 | Card / Contacts | Calculator | Calculator |
@@ -52,6 +52,8 @@ shortcut to exit; Escape is reserved for the emulated device.
 NC2600C uses the same 6×10 keypad and host bindings as NC2000.
 PC530 uses F5–F10 for the six green shortcuts, F12 or Delete for power, and Enter to open the selected result. Press F5 and type an English word to look it up.
 GP150 uses Up/Down, Enter and Esc for menu navigation and F12 for power. The printed touch shortcuts and handwriting input are unavailable.
+
+GP160 uses Up/Down, Enter and Esc for menu navigation and F12 for power. Press Esc to leave the opening sentence. The printed touch shortcuts and handwriting input are unavailable.
 
 PC506 maps F5–F9 to English lookup, cards, calculator, reminders and time. F12 controls power.
 

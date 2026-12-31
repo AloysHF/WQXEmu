@@ -1,4 +1,4 @@
-//! GP160 code-drawn device skin (device-shell preview only).
+//! GP160 code-drawn device skin.
 //!
 //! A silver dictionary: a rounded silver shell with light side rails, the
 //! model name above a large green LCD, a single row of pale-green keys
