@@ -224,6 +224,9 @@ fn key_has_alias(key: &KeyDef, expected: &str) -> bool {
 
 /// Resolve a physical keyboard key to the active model's keypad matrix.
 pub fn key_id_for_host_key(model: MachineModel, host_key: HostKey) -> Option<u8> {
+    if model == MachineModel::Gp150 && matches!(host_key, HostKey::Function(12) | HostKey::Delete) {
+        return Some(0);
+    }
     let fixed_alias = match host_key {
         HostKey::Return => Some("ENT"),
         HostKey::Escape => Some("ESC"),
@@ -2665,29 +2668,29 @@ const LAYOUT_PC700: &[KeyDef] = &[
 /// GP150 keypad: two rows of function keys, the scroll arrow pair, the
 /// wide enter key and the four quadrants of the directional pad.
 const LAYOUT_GP150: &[KeyDef] = &[
-    cc360_key(0, 0, 0, "网络", "网络"),
-    cc360_key(0, 1, 1, "插入", "插入"),
-    cc360_key(0, 2, 2, "删除", "删除"),
-    cc360_key(0, 3, 3, "查找", "查找"),
-    cc360_key(0, 4, 4, "修改", "修改"),
-    cc360_key(0, 5, 5, "切换", "切换"),
-    cc360_key(0, 6, 6, "热键1", "热键1"),
-    cc360_key(0, 7, 7, "求助", "求助"),
-    cc360_key(0, 8, 8, "UP", "UP"),
-    cc360_key(0, 9, 9, "DN", "DN"),
-    cc360_key(1, 0, 10, "目录", "目录"),
-    cc360_key(1, 1, 11, "名片", "名片"),
-    cc360_key(1, 2, 12, "行程", "行程"),
-    cc360_key(1, 3, 13, "计算", "计算"),
-    cc360_key(1, 4, 14, "时间", "时间"),
-    cc360_key(1, 5, 15, "英汉", "英汉"),
-    cc360_key(1, 6, 16, "热键2", "热键2"),
-    cc360_key(1, 7, 17, "跳出", "跳出"),
-    cc360_key(1, 8, 18, "输入", "输入"),
-    cc360_key(2, 0, 19, "上", "UP"),
-    cc360_key(2, 1, 20, "下", "DN"),
-    cc360_key(2, 2, 21, "左", "LT"),
-    cc360_key(2, 3, 22, "右", "RT"),
+    cc360_key(0, 0, 32, "网络", "网络"),
+    cc360_key(0, 1, 33, "插入", "插入"),
+    cc360_key(0, 2, 34, "删除", "删除"),
+    cc360_key(0, 3, 35, "查找", "查找"),
+    cc360_key(0, 4, 36, "修改", "修改"),
+    cc360_key(0, 5, 37, "切换", "切换"),
+    cc360_key(0, 6, 38, "热键1", "热键1"),
+    cc360_key(0, 7, 39, "求助", "求助"),
+    cc360_key(0, 8, 3, "PGUP", "PGUP"),
+    cc360_key(0, 9, 4, "PGDN", "PGDN"),
+    cc360_key(1, 0, 42, "目录", "目录"),
+    cc360_key(1, 1, 43, "名片", "名片"),
+    cc360_key(1, 2, 44, "行程", "行程"),
+    cc360_key(1, 3, 45, "计算", "计算"),
+    cc360_key(1, 4, 46, "时间", "时间"),
+    cc360_key(1, 5, 47, "英汉", "英汉"),
+    cc360_key(1, 6, 48, "热键2", "热键2"),
+    cc360_key(1, 7, 10, "跳出", "ESC"),
+    cc360_key(1, 8, 9, "输入", "ENT"),
+    cc360_key(2, 0, 1, "上", "UP"),
+    cc360_key(2, 1, 17, "下", "DN"),
+    cc360_key(2, 2, 5, "左", "LT"),
+    cc360_key(2, 3, 6, "右", "RT"),
 ];
 
 /// GP160 keypad: a single row of function keys, the scroll keys and the

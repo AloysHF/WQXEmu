@@ -1,4 +1,4 @@
-//! GP150 code-drawn device skin (device-shell preview only).
+//! GP150 code-drawn device skin.
 //!
 //! A tall orange dictionary: the front face carries the LCD behind a dark
 //! bezel, a 2-row keypad of pale-green function keys (with white F1-F4 /

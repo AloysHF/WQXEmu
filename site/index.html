@@ -60,7 +60,7 @@
             </h1>
             <p class="hero-desc" data-i18n="heroDesc">
                 以 Rust 编写的文曲星电子词典模拟器，采用低级仿真(LLE)技术运行真实固件。<br>
-                支持 NC1020、PC1000、CC800、NC2000、NC2600C、NC3000、TC1000、TC1000S、TC808、TC800、PC530、PC506、PC1010、PC1300、PC2300 十五款机型；另提供 TC806、CC100、CC180、CC300、CC360、NC360、PC1000A、PC110、PC120、PC200、PC220、PC260、PC270、PC500、PC560、PC700、GP150、GP160、PC505 共 19 款机型的外观预览（仅机壳与键盘，LCD 显示该机型尚未支持）。
+                支持 NC1020、PC1000、CC800、NC2000、NC2600C、NC3000、TC1000、TC1000S、TC808、TC800、PC530、GP150、PC506、PC1010、PC1300、PC2300 十六款机型；另提供 TC806、CC100、CC180、CC300、CC360、NC360、PC1000A、PC110、PC120、PC200、PC220、PC260、PC270、PC500、PC560、PC700、GP160、PC505 共 18 款机型的外观预览（仅机壳与键盘，LCD 显示该机型尚未支持）。
             </p>
             <div class="hero-actions">
                 <a href="play.html" class="btn btn-primary">
@@ -179,7 +179,7 @@
         <section class="section models" id="models">
             <div class="container">
                 <h2 class="section-title" data-i18n="modelsTitle">支持机型</h2>
-                <p class="section-subtitle" data-i18n="modelsSubtitle">15 款机型可加载固件，另附 19 款机型的外观预览（暂无固件模拟）</p>
+                <p class="section-subtitle" data-i18n="modelsSubtitle">16 款机型可加载固件，另附 18 款机型的外观预览（暂无固件模拟）</p>
                 <div class="models-grid">
                     <div class="model-card" data-model="nc1020">
                         <div class="model-img-wrap">
@@ -457,8 +457,8 @@
                         </div>
                         <div class="model-info">
                             <h3 class="model-name">GP150</h3>
-                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
-                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                            <span class="model-status partial" data-i18n="statusPartial">部分支持</span>
+                            <p class="model-desc" data-i18n="gp150Desc">启动到图标菜单。已验证方向键和词典菜单，暂不支持触控及应用导入。</p>
                         </div>
                     </div>
                     <div class="model-card" data-model="gp160">
@@ -715,6 +715,7 @@
                                 <tr><td>TC808</td><td><code>tc808.nor</code> + <code>tc808.nand</code></td><td><code>tc808.nand0</code></td></tr>
                                 <tr><td>PC530</td><td><code>obj</code> / <code>sys_obj.dat</code></td><td>—</td></tr>
                                 <tr><td>TC800</td><td><code>tc800.nor</code> + <code>tc800.nand</code></td><td><code>tc800.page12</code></td></tr>
+                                <tr><td>GP150</td><td><code>obj</code></td><td>—</td></tr>
                                 <tr><td>PC506</td><td><code>obj</code></td><td>—</td></tr>
                                 <tr><td>PC1010</td><td><code>obj.bin</code> + <code>nd.bin</code> + <code>nd.fls</code></td><td>—</td></tr>
                                 <tr><td>PC1300</td><td><code>obj.bin</code> + <code>nd.bin</code></td><td>—</td></tr>

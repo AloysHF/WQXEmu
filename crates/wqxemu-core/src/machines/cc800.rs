@@ -187,6 +187,14 @@ pub struct Cc800Machine {
 }
 
 impl Cc800Machine {
+    fn indexed_clock(&self) -> bool {
+        self.gp() || self.variant == MachineModel::Pc530
+    }
+
+    fn gp(&self) -> bool {
+        self.variant == MachineModel::Gp150
+    }
+
     /// Create the machine and load its ROM files.
     pub fn new(files: &RomFiles) -> Result<Self> {
         Self::with_variant(files, MachineModel::Cc800)
@@ -212,7 +220,14 @@ impl Cc800Machine {
                     ROM_SIZE
                 }
             ],
-            nor: vec![0xFF; NOR_SIZE],
+            nor: vec![
+                0xFF;
+                if model == MachineModel::Gp150 {
+                    0x400000
+                } else {
+                    NOR_SIZE
+                }
+            ],
             nor_info_block: [0; 0x100],
             io: [0; 0x80],
             vol0: [0; NUM_ROM_BANKS],
@@ -260,6 +275,9 @@ impl Cc800Machine {
         if let Some(rom_path) = &files.rom {
             let data = std::fs::read(rom_path)
                 .with_context(|| format!("Failed to read ROM: {}", rom_path.display()))?;
+            if self.gp() && data.len() != ROM_SIZE {
+                anyhow::bail!("Expected a 16 MiB ROM for {}", self.variant.name());
+            }
             let size = if self.variant == MachineModel::Pc530 {
                 PC530_ROM_SIZE
             } else {
@@ -342,14 +360,19 @@ impl Cc800Machine {
             self.bbs[i * 4 + 7] = Page::Rom(base + 0x6000);
         }
 
+        // GP firmware formats the low banks after the four system banks.
+        let gp_flash = self.gp() && (4..128).contains(&bank);
         // Bank window 0x4000-0xBFFF.
-        let base = if roa {
+        let base = if gp_flash {
+            bank as usize * BANK_SIZE
+        } else if roa {
             (bank as usize & 0x0F) * BANK_SIZE
         } else if vol == 0 {
             self.vol0[bank as usize]
         } else {
             self.vol1[bank as usize]
         };
+        let roa = roa || gp_flash;
         if bank == 0 && !roa {
             if vol == 0 {
                 // 0x4000-0x7FFF maps onto internal RAM (0x6000 mirrors
@@ -433,6 +456,21 @@ impl Cc800Machine {
     fn io_read(&mut self, addr: u8) -> u8 {
         let reg = addr as usize;
         match addr {
+            0x0b if self.gp() => (self.io[reg] & 0xfe) | u8::from(self.keypad_matrix[0][0] != 1),
+            0x08 if self.variant == MachineModel::Gp150 => {
+                let mut columns = 0;
+                for (i, row) in [4, 2, 1].iter().enumerate() {
+                    if self.io[9] & row != 0 {
+                        let scroll = (i == 0 && self.keypad_matrix[0][3] == 1)
+                            || (i == 2 && self.keypad_matrix[0][4] == 1);
+                        columns |= u8::from(self.keypad_matrix[i][1] == 1 || scroll) << 1;
+                        columns |= u8::from(self.keypad_matrix[i][2] == 1);
+                    }
+                }
+                columns
+            }
+            // The idle serial receiver has no pending bytes.
+            0x3b if self.gp() && self.io[0x3d] & 3 == 0 => 0,
             0x01 => {
                 let value = self.io[reg];
                 self.io[reg] &= 0xC0;
@@ -454,12 +492,10 @@ impl Cc800Machine {
                 self.timer1run = true;
                 self.io[reg]
             }
-            0x3f if self.variant == MachineModel::Pc530 && self.io[0x3e] < 0x30 => {
+            0x3f if self.indexed_clock() && self.io[0x3e] < 0x30 => {
                 self.io[PC530_RTC + self.io[0x3e] as usize]
             }
-            0x3d if self.variant == MachineModel::Pc530 => {
-                (self.io[reg] & 3) | self.io[PC530_VECTOR]
-            }
+            0x3d if self.indexed_clock() => (self.io[reg] & 3) | self.io[PC530_VECTOR],
             0x18 if self.variant == MachineModel::Pc530 && self.io[0x0f] & 0x10 != 0 => {
                 // Warm boot drives column zero and reads the hotkey rows.
                 let mut rows = self.io[reg] & 0x80;
@@ -526,13 +562,13 @@ impl Cc800Machine {
     fn io_write(&mut self, addr: u8, value: u8) {
         let reg = addr as usize;
         match addr {
-            0x3f if self.variant == MachineModel::Pc530 && self.io[0x3e] == 0x0b => {
+            0x3f if self.indexed_clock() && self.io[0x3e] == 0x0b => {
                 let pending = self.io[PC530_VECTOR];
                 if (pending == 8 && value & 4 != 0) || (pending == 0 && value & 1 != 0) {
                     self.io[PC530_VECTOR] = 0xf8;
                 }
             }
-            0x3f if self.variant == MachineModel::Pc530 && self.io[0x3e] < 0x30 => {
+            0x3f if self.indexed_clock() && self.io[0x3e] < 0x30 => {
                 self.io[PC530_RTC + self.io[0x3e] as usize] = value;
             }
             0x00 | 0x0A | 0x0D => {
@@ -801,6 +837,10 @@ impl Cc800Machine {
             3 => match self.fp_type {
                 NorCmd::ByteProgram => {
                     self.nor[offset] &= value;
+                    if self.gp() {
+                        self.fp_step = 4;
+                        return;
+                    }
                     self.fp_step = 0;
                     self.fp_type = NorCmd::None;
                 }
@@ -837,6 +877,10 @@ impl Cc800Machine {
                     let block = offset & !0xFFF;
                     let end = (block + 0x1000).min(self.nor.len());
                     self.nor[block..end].fill(0xFF);
+                    if self.gp() {
+                        self.fp_step = 6;
+                        return;
+                    }
                     self.fp_step = 0;
                     self.fp_type = NorCmd::None;
                 } else if self.fp_type == NorCmd::InfoOrBmassErase && value == 0x30 {
@@ -901,7 +945,7 @@ impl Cc800Machine {
                 && (self.variant == MachineModel::Pc530
                     || self.io[io_reg::GENERAL_CTRL] & 0x0F != 0)
             {
-                if self.variant == MachineModel::Pc530 {
+                if self.indexed_clock() {
                     self.io[PC530_VECTOR] = 8;
                 }
                 self.io[io_reg::INT_STATUS] |= int_flags::TIME_BASE;
@@ -913,7 +957,7 @@ impl Cc800Machine {
         self.nmi_cycles += delta;
         if self.nmi_cycles >= NMI_CYCLES {
             self.nmi_cycles -= NMI_CYCLES;
-            if self.variant == MachineModel::Pc530 {
+            if self.indexed_clock() {
                 // Bit 7 of the subsecond register supplies the half-second phase.
                 self.io[PC530_RTC + 4] ^= 0x80;
                 if self.io[PC530_RTC + 4] & 0x80 == 0 {
@@ -1067,7 +1111,9 @@ impl Machine for Cc800Machine {
             self.lcd.reset();
         } else if !self.lcd_off {
             let addr = (self.lcd_buff_addr as usize) & 0x3FFF;
-            if self.variant != MachineModel::Cc800 {
+            if self.gp() {
+                self.lcd.copy_from(&self.ram, 0x9c0);
+            } else if self.variant != MachineModel::Cc800 {
                 // PC506 uses a fixed 672-byte display buffer ending at 0x0800.
                 let addr = if self.variant == MachineModel::Pc506 {
                     0x560
@@ -1156,7 +1202,7 @@ impl Machine for Cc800Machine {
         SaveState::new(
             cpu,
             &self.ram,
-            if self.variant == MachineModel::Pc530 {
+            if self.indexed_clock() {
                 &self.io
             } else {
                 &self.io[..0x40]
@@ -1175,7 +1221,7 @@ impl Machine for Cc800Machine {
             self.io[..0x40].copy_from_slice(&state.io[..0x40]);
         }
         self.io[0x40..].fill(0);
-        if self.variant == MachineModel::Pc530 && state.io.len() == self.io.len() {
+        if self.indexed_clock() && state.io.len() == self.io.len() {
             self.io.copy_from_slice(&state.io);
         }
         if state.ram.len() >= RAM_SIZE {
@@ -1277,6 +1323,65 @@ mod tests {
         assert_eq!(m.io_read(0x18), 1);
         m.io_write(8, 0);
         assert_eq!(m.io_read(0x18), 0);
+    }
+
+    #[test]
+    fn gp150_scans_keys_and_polls_programmed_flash() {
+        let mut m = Cc800Machine::with_variant(&RomFiles::default(), MachineModel::Gp150).unwrap();
+        m.set_key(9, true);
+        m.io_write(9, 2);
+        assert_eq!(m.io_read(8), 2);
+        m.io_write(9, 1);
+        assert_eq!(m.io_read(8), 0);
+        m.io_write(0, 4);
+        for (a, v) in [
+            (0x5555, 0xaa),
+            (0xaaaa, 0x55),
+            (0x5555, 0xa0),
+            (0x8000, 0xf0),
+        ] {
+            m.bus_write(a, v);
+        }
+        assert_eq!(m.bus_read(0x8000), 0x88);
+        m.bus_write(0x8000, 0xf0);
+        assert_eq!(m.bus_read(0x8000), 0xf0);
+    }
+
+    #[test]
+    fn gp150_boots_opens_dictionaries_and_wakes() {
+        use crate::{key_id_for_host_key, Emulator, HostKey};
+        let Some(root) = std::env::var_os("WQX_ROM_DIR") else {
+            return;
+        };
+        let model = MachineModel::Gp150;
+        let Ok(files) = RomFiles::for_model(std::path::Path::new(&root), model) else {
+            return;
+        };
+        let mut emu = Emulator::new(model, &files).unwrap();
+        emu.reset();
+        for _ in 0..200 {
+            emu.run_frame();
+        }
+        let menu = emu.framebuffer_raw().to_vec();
+        assert!(menu.iter().filter(|&&v| v != 0).count() > 750);
+        let press = |emu: &mut Emulator, key, frames| {
+            let id = key_id_for_host_key(model, key).unwrap();
+            for i in 0..frames {
+                emu.set_key(id, i < 6);
+                emu.run_frame();
+            }
+        };
+        for _ in 0..5 {
+            press(&mut emu, HostKey::Down, 40);
+            assert_eq!(emu.peek(0xc7) & 0x7f, 0x15);
+        }
+        press(&mut emu, HostKey::Return, 100);
+        assert_eq!(emu.peek(0xc7) & 0x7f, 0x0d);
+        assert_ne!(emu.framebuffer_raw(), menu);
+        press(&mut emu, HostKey::Function(12), 100);
+        assert!(emu.is_sleeping());
+        press(&mut emu, HostKey::Function(12), 150);
+        assert!(!emu.is_sleeping());
     }
 
     #[test]

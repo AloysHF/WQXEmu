@@ -80,12 +80,13 @@ different case are not used. Only the selected model's files are required.
 | TC808 | `tc808.nor`, `tc808.nand` | `tc808.nand0` |
 | PC530 | `obj` or `sys_obj.dat` (5 MiB) | — |
 | TC800 | `tc800.nor`, `tc800.nand` | `tc800.page12` |
+| GP150 | `obj` | — |
 | PC506 | `obj` | — |
 | PC1010 | `obj.bin`, `nd.bin`, `nd.fls` | — |
 | PC1300 | `obj.bin` + `nd.bin` | — |
 | PC2300 | `obj.bin` + `nd.bin` | — |
 | TC806 | none (shell preview only) | — |
-| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505 | none (shell preview only) | — |
+| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP160, PC505 | none (shell preview only) | — |
 
 ### Firmware File Placement
 
@@ -130,6 +131,7 @@ system/
     │   ├── tc800.nor
     │   ├── tc800.nand
     │   └── tc800.page12    # Optional
+    ├── gp150/obj
     ├── pc506/obj
     ├── pc1010/
     │   ├── obj.bin
@@ -142,7 +144,7 @@ system/
     │   ├── obj.bin
     │   └── nd.bin
     └── tc806/              # Shell preview only; no files required
-                            # (the other 19 preview models work the same way)
+                            # (the other 18 preview models work the same way)
 ```
 
 RetroArch's core information page lists the firmware for all supported models. Those

@@ -29,7 +29,7 @@ disk_control = "false"
 is_experimental = "false"
 
 # Firmware / BIOS
-firmware_count = 36
+firmware_count = 37
 firmware0_desc = "NC1020 obj_lu.bin (System ROM)"
 firmware0_path = "wqxemu/nc1020/obj_lu.bin"
 firmware0_opt = "true"
@@ -139,5 +139,8 @@ firmware34_opt = "true"
 firmware35_desc = "PC506 obj (4 MiB ROM)"
 firmware35_path = "wqxemu/pc506/obj"
 firmware35_opt = "true"
-notes = "(!) TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505 are device-shell previews that need no firmware; their LCD reports that the model is not supported yet and native emulation is not available.|(!) TC1000S also accepts obj.bin and nd.bin together in place of tc1000s.nor and tc1000s.nand.|(!) Firmware is required only for the model selected in Core Options.|(!) File names are case-sensitive: the model folders and file names below must match exactly.|(!) The optional first-plane dumps (nc2600c.nand0, nc3000.nand0, tc1000.nand0, tc1000s.nand0, tc808.nand0) and tc800.page12 are optional; all other files for the selected model are required."
-description = "WQXEmu emulates NC1020, PC1000, CC800, NC2000, NC2600C, PC506, PC1010, PC1300, PC2300, NC3000, TC1000, TC1000S, TC808, TC800 and PC530 Wenquxing electronic dictionaries, and includes device-shell previews for TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505. Select a model in Core Options and start the core without content. Original hardware firmware must be placed under the frontend system directory in wqxemu/<model>/, using the exact file names listed below."
+firmware36_desc = "GP150 obj (16 MiB ROM)"
+firmware36_path = "wqxemu/gp150/obj"
+firmware36_opt = "true"
+notes = "(!) TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP160, PC505 are device-shell previews that need no firmware; their LCD reports that the model is not supported yet and native emulation is not available.|(!) TC1000S also accepts obj.bin and nd.bin together in place of tc1000s.nor and tc1000s.nand.|(!) Firmware is required only for the model selected in Core Options.|(!) File names are case-sensitive: the model folders and file names below must match exactly.|(!) The optional first-plane dumps (nc2600c.nand0, nc3000.nand0, tc1000.nand0, tc1000s.nand0, tc808.nand0) and tc800.page12 are optional; all other files for the selected model are required."
+description = "WQXEmu emulates NC1020, PC1000, CC800, NC2000, NC2600C, GP150, PC506, PC1010, PC1300, PC2300, NC3000, TC1000, TC1000S, TC808, TC800 and PC530 Wenquxing electronic dictionaries, and includes device-shell previews for TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP160, PC505. Select a model in Core Options and start the core without content. Original hardware firmware must be placed under the frontend system directory in wqxemu/<model>/, using the exact file names listed below."

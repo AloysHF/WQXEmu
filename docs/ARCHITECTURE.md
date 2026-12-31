@@ -458,8 +458,8 @@ Real-Time Clock registers.
   `cc800`, `nc2000`, `nc2600c`, `pc1010`, `nc3000`, `tc1000`, `tc1000s`, `tc808`,
   `tc800`, `pc530`, plus the device-shell previews `tc806`, `cc100`, `cc180`, `cc300`,
   `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`,
-  `pc270`, `pc500`, `pc560`, `pc700`, `gp150`, `gp160`, `pc505`). `MachineModel::is_preview()`
-  marks the nineteen preview-only models, which boot without firmware.
+  `pc270`, `pc500`, `pc560`, `pc700`, `gp160`, `pc505`). `MachineModel::is_preview()`
+  marks the eighteen preview-only models, which boot without firmware.
 - `load_rom(&RomFiles)` — load ROM / NOR / NAND dumps
 - `reset()` / `step(&mut Cpu)` — reset and execute one instruction
 - `end_of_frame(&mut Cpu)` — per-frame LCD copy and wake-up handling
@@ -491,6 +491,7 @@ pub struct RomFiles {
 | `pc1000.rs` | 12MB ROM (`pc1000.rom` = obj1+obj2+obj3) + 512KB NOR | Complete, boots to menu, keyboard + NOR work |
 | `cc800.rs` | 16MB ROM (`obj.bin`) + 512KB NOR (`cc800.fls`) | Complete, boots to menu, keyboard + NOR work |
 | `nc2000.rs` (NC2000 / NC2600C) | NOR + NAND (`*.nor` / `*.nand`) | NC2000 boots to clock screen; NC2600C boots to menu; standby/wake works |
+| `cc800.rs` (GP150) | 16 MiB ROM (`obj`) | Boots to the icon menu. Navigation and dictionary menus tested. No touch input or application import. |
 | `cc800.rs` (PC506) | 4 MiB ROM (`obj`) | Calendar, English dictionary lookup, calculator and standby/wake tested. No application import or listing. |
 | `nc2000.rs` (PC1010) | 512KB NOR (`obj.bin`) + two NAND parts (`nd.bin`, `nd.fls`) | Boots to menu; keypad, hotkeys and dictionary/name-card screens work; application import is not supported |
 | `nc2000.rs` (PC1300) | 1 MiB NOR (`obj.bin`) and NAND (`nd.bin`) | Press N to keep data and open the calendar. English dictionary input and standby/wake tested. No application import or listing. |
@@ -499,7 +500,7 @@ pub struct RomFiles {
 | `nc3000.rs` (TC1000 / TC1000S / TC808) | 1MB NOR + 32MB/64MB NAND (`*.nor` / `*.nand`) | TC1000 boots to menu after first-boot storage preparation and standby/wake; TC1000S/TC808 share the backend |
 | `tc800.rs` | 2.38MB NOR + ~33MB NAND + optional 128KB Page12 (`*.nor` / `*.nand` / `*.page12`) | Boots to menu, 16-level grayscale LCD and 8×8 keyboard work |
 | `cc800.rs` (PC530) | 5 MiB `obj` or `sys_obj.dat` | Calendar, English dictionary and standby/wake |
-| `preview.rs` (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505) | None (boots without firmware) | Device-shell preview only: the shell and keypad are drawn, the LCD shows a not-supported notice; native emulation is not available yet |
+| `preview.rs` (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP160, PC505) | None (boots without firmware) | Device-shell preview only: the shell and keypad are drawn, the LCD shows a not-supported notice; native emulation is not available yet |
 
 ### NC1020
 
@@ -690,7 +691,7 @@ approximation based on desktop firmware. Application installation is unavailable
 ### Device-shell preview models
 
 - TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200,
-  PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505 have no native emulation
+  PC220, PC260, PC270, PC500, PC560, PC700, GP160, PC505 have no native emulation
   yet. They share `machines/preview.rs`, whose `PreviewMachine` implements the
   `Machine` trait as a placeholder so the model can be selected and started
   without firmware: it accepts an empty `RomFiles` set, ignores key presses
@@ -761,6 +762,10 @@ approximation based on desktop firmware. Application installation is unavailable
 ### PC2300
 
 The 32 NOR banks share the NC2000 memory map. NAND starts at page 64 after two reserved 32-page blocks. The keypad and NAND ports follow the PC1010 layout. Press N to keep data and open the menu. English dictionary input and standby/wake tested. No application import or listing. Formatting, speech and network access are unverified.
+
+### GP150
+
+The first four banks contain the system code. Banks 4–127 expose writable flash with 4 KiB sectors. An idle serial receive status lets the boot monitor time out. The display reads 160×80 pixels at `0x09c0`. Port 1 selects the directional and Enter/Esc keys. Handwriting, direct touch shortcuts and application management are unavailable.
 
 ### PC506
 
@@ -855,6 +860,7 @@ its system directory:
     ├── tc808/{tc808.nor, tc808.nand[, tc808.nand0]}
     ├── pc530/obj  # or sys_obj.dat
     ├── tc800/{tc800.nor, tc800.nand[, tc800.page12]}
+    ├── gp150/obj
     ├── pc506/obj
     ├── pc1010/{obj.bin, nd.bin, nd.fls}
     ├── pc1300/{obj.bin, nd.bin}
@@ -862,7 +868,7 @@ its system directory:
     └── tc806/ (no firmware required; the same applies to the other
         device-shell previews: cc100, cc180, cc300, cc360, nc360, pc1000a,
         pc110, pc120, pc200, pc220, pc260, pc270, pc500, pc560,
-        pc700, gp150, gp160, pc505)
+        pc700, gp160, pc505)
 ```
 
 The NC1020 and CC800 system ROMs keep their historical dump names
