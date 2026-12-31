@@ -197,7 +197,6 @@ impl MachineModel {
                 | MachineModel::Gp160
                 | MachineModel::Pc505
                 | MachineModel::Pc506
-                | MachineModel::Pc1010
                 | MachineModel::Pc1300
                 | MachineModel::Pc2300
         )
@@ -434,6 +433,14 @@ impl RomFiles {
                     missing.push("obj or sys_obj.dat".to_owned());
                 }
             }
+            MachineModel::Pc1010 => {
+                // PC1010 firmware is a half-page-swapped NOR plus two NAND
+                // image parts: nd.bin holds the first blocks and nd.fls
+                // continues from logical page 0x6E80.
+                files.nor = slot("obj.bin", true);
+                files.nand = slot("nd.bin", true);
+                files.nand0 = slot("nd.fls", true);
+            }
             MachineModel::Nc2000 => {
                 files.nor = slot(&model.nor_file_name(), true);
                 files.nand = slot(&format!("{name}.nand"), true);
@@ -473,7 +480,6 @@ impl RomFiles {
             | MachineModel::Gp160
             | MachineModel::Pc505
             | MachineModel::Pc506
-            | MachineModel::Pc1010
             | MachineModel::Pc1300
             | MachineModel::Pc2300 => {
                 unreachable!("preview models return before firmware lookup")
@@ -545,6 +551,13 @@ impl RomFiles {
                 require(&self.nand, "NAND Flash")?;
                 reject(&self.page12, "page12 Flash")?;
             }
+            MachineModel::Pc1010 => {
+                reject(&self.rom, "system ROM")?;
+                require(&self.nor, "NOR Flash")?;
+                require(&self.nand, "NAND Flash")?;
+                require(&self.nand0, "NAND extension Flash")?;
+                reject(&self.page12, "page12 Flash")?;
+            }
             MachineModel::Tc800 => {
                 reject(&self.rom, "system ROM")?;
                 require(&self.nor, "NOR Flash")?;
@@ -571,7 +584,6 @@ impl RomFiles {
             | MachineModel::Gp160
             | MachineModel::Pc505
             | MachineModel::Pc506
-            | MachineModel::Pc1010
             | MachineModel::Pc1300
             | MachineModel::Pc2300 => {
                 reject(&self.rom, "system ROM")?;
@@ -873,6 +885,30 @@ mod tests {
             error.to_string().contains("Firmware directory not found"),
             "{error}"
         );
+    }
+
+    #[test]
+    fn pc1010_is_a_firmware_model_with_three_required_files() {
+        assert!(!MachineModel::Pc1010.is_preview());
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("wqxemu").join("pc1010");
+        std::fs::create_dir_all(&dir).unwrap();
+        let missing = RomFiles::for_model(root.path(), MachineModel::Pc1010).unwrap_err();
+        assert!(missing.to_string().contains("obj.bin"), "{missing}");
+        for name in ["obj.bin", "nd.bin", "nd.fls"] {
+            std::fs::write(dir.join(name), b"flash").unwrap();
+        }
+        let files = RomFiles::for_model(root.path(), MachineModel::Pc1010).unwrap();
+        assert!(files.rom.is_none());
+        assert_eq!(files.nor, Some(dir.join("obj.bin")));
+        assert_eq!(files.nand, Some(dir.join("nd.bin")));
+        assert_eq!(files.nand0, Some(dir.join("nd.fls")));
+        files.validate_for_model(MachineModel::Pc1010).unwrap();
+
+        let missing_ext = RomFiles::new(None, files.nor.clone(), files.nand.clone(), None);
+        assert!(missing_ext
+            .validate_for_model(MachineModel::Pc1010)
+            .is_err());
     }
 
     #[test]

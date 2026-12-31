@@ -22,6 +22,7 @@ const NUM_NOR_PAGES: usize = 0x10;
 const NUM_NAND_PAGES: usize = 65536;
 /// NAND0 first-plane page count.
 const NAND0_PAGES: usize = 64;
+const PC1010_NAND_EXT_PAGE: usize = 0x6E80;
 /// NAND page size (512 data + 16 spare).
 const NAND_PAGE_SIZE: usize = 528;
 /// NOR page size (32KB).
@@ -186,6 +187,9 @@ pub struct Nc2000Machine {
     lcd: Lcd,
     lcd_buff_addr: u16,
     lcd_buff_addr_mask: u16,
+    /// Latched LCD frame pulse reported in IO 0x0C bit 0.
+    fp_latched: bool,
+    fp_cycles: u64,
 
     // RTC / UART interrupt vectors
     rtc_256_counter: u8,
@@ -259,6 +263,8 @@ impl Nc2000Machine {
             lcd: Lcd::new(),
             lcd_buff_addr: 0,
             lcd_buff_addr_mask: 0x3FFF,
+            fp_latched: false,
+            fp_cycles: 0,
             rtc_256_counter: 0,
             pending_interrupts: Vec::new(),
             uart_bank: 0,
@@ -300,7 +306,15 @@ impl Nc2000Machine {
             let data = std::fs::read(nand0_path).with_context(|| {
                 format!("Failed to read NC2000 NAND0: {}", nand0_path.display())
             })?;
-            self.load_first_nand_plane(&data);
+            if self.variant == MachineModel::Pc1010 {
+                // The second PC1010 NAND image continues at logical page
+                // 0x6E80 after the first image and one reserved block.
+                let start = PC1010_NAND_EXT_PAGE * NAND_PAGE_SIZE;
+                let n = (self.nand.len() - start).min(data.len());
+                self.nand[start..start + n].copy_from_slice(&data[..n]);
+            } else {
+                self.load_first_nand_plane(&data);
+            }
         } else if self.variant == MachineModel::Nc2600c {
             // NC2600C firmware identifies its first NAND plane by this marker.
             let magic = b"ggv nc2010
@@ -311,7 +325,13 @@ impl Nc2000Machine {
     }
 
     fn load_main_nand(&mut self, data: &[u8]) {
-        let start = NAND0_PAGES * NAND_PAGE_SIZE;
+        // PC1010 dumps start at logical page 0; NC2000/NC2600C keep a
+        // separate 64-page first plane in front of the main array.
+        let start = if self.variant == MachineModel::Pc1010 {
+            0
+        } else {
+            NAND0_PAGES * NAND_PAGE_SIZE
+        };
         let n = (self.nand.len() - start).min(data.len());
         self.nand[start..start + n].copy_from_slice(&data[..n]);
     }
@@ -541,10 +561,19 @@ impl Nc2000Machine {
         }
     }
 
+    /// NAND control port and CLE/ALE bit masks for the current variant.
+    fn nand_control(&self) -> (usize, u8, u8) {
+        match self.variant {
+            MachineModel::Pc1010 => (0x1E, 0x01, 0x02),
+            _ => (io_reg::PORT4, 0x01, 0x02),
+        }
+    }
+
     /// NAND command sequence state machine (write side).
     fn nand_write(&mut self, value: u8) {
-        let cle = self.io[io_reg::PORT4] & 0x01 != 0;
-        let ale = self.io[io_reg::PORT4] & 0x02 != 0;
+        let (ctrl_port, cle_bit, ale_bit) = self.nand_control();
+        let cle = self.io[ctrl_port] & cle_bit != 0;
+        let ale = self.io[ctrl_port] & ale_bit != 0;
 
         if cle && ale {
             return;
@@ -738,14 +767,48 @@ impl Nc2000Machine {
                 self.update_keypad_registers();
                 self.r09_port1_id
             }
-            // Synchronous NAND operations leave the ready/busy input high.
+            // On PC1010 the eighth keypad column is read through the low
+            // bit of port 3 (active low). The scan latch written to port 1
+            // holds the inverse row mask, so its zero bit selects the row.
+            io_reg::PORT3 if matches!(self.variant, MachineModel::Pc1010) => {
+                let mask = self.w09_port1_ol;
+                let pressed = (0..8).any(|y| mask & (1 << y) == 0 && self.keypad_matrix[y][0]);
+                (self.io[addr as usize] & 0xFE) | u8::from(!pressed)
+            }
             io_reg::PORT4 => self.io[io_reg::PORT4] | 0x20,
             io_reg::BATTERY => {
                 let level = self.io[addr as usize] & 0x1F;
-                if level >= 11 {
+                // The PC1010 firmware sweeps the selector field until bit 5
+                // reads back set, then treats a threshold above 16 as a
+                // healthy pack (<=8 and 9..=16 raise two warning levels).
+                let threshold = if matches!(self.variant, MachineModel::Pc1010) {
+                    24
+                } else {
+                    11
+                };
+                if level >= threshold {
                     self.io[addr as usize] | 0x20
                 } else {
                     self.io[addr as usize] & !0x20
+                }
+            }
+            io_reg::LCD_TIMER_CTRL => {
+                let fp = self.fp_latched;
+                self.fp_latched = false;
+                let mut value = if fp { 0x01 } else { 0 };
+                if self.inner_interrupt_control & 0x10 != 0 {
+                    value |= 0x04;
+                }
+                value
+            }
+            0x20 if self.dsp_at_port_0x20() => self.dsp_stat(),
+            0x21 if self.dsp_at_port_0x20() => {
+                if self.dsp_ret_data == -1 {
+                    0xFF
+                } else {
+                    let ret = self.dsp_ret_data as u8;
+                    self.dsp_ret_data = -1;
+                    ret
                 }
             }
             io_reg::DSP_STAT => self.dsp_stat(),
@@ -758,6 +821,7 @@ impl Nc2000Machine {
                     ret
                 }
             }
+            0x39 if matches!(self.variant, MachineModel::Pc1010) => self.nand_read_mut(),
             io_reg::NAND_DATA => self.nand_read_mut(),
             io_reg::RTC_3A | io_reg::RTC_3B | io_reg::RTC_3C | io_reg::RTC_3D => {
                 self.read_rtc_3x(addr)
@@ -780,7 +844,8 @@ impl Nc2000Machine {
     }
 
     fn nand_read_mut(&mut self) -> u8 {
-        if self.io[io_reg::PORT4] & 0x40 != 0 {
+        let (ctrl_port, _, _) = self.nand_control();
+        if ctrl_port == io_reg::PORT4 && self.io[ctrl_port] & 0x40 != 0 {
             return 0xFF;
         }
         self.nand_read()
@@ -944,21 +1009,20 @@ impl Nc2000Machine {
             io_reg::BATTERY => {
                 self.io[addr as usize] = value;
             }
+            0x39 if matches!(self.variant, MachineModel::Pc1010) => {
+                self.nand_write(value);
+            }
             io_reg::NAND_DATA => {
                 self.nand_write(value);
             }
-            io_reg::DSP_STAT => {
-                if value & 0xC0 != 0 {
-                    self.dsp_sleep = false;
-                }
-                if value & 0x40 != 0 {
-                    self.dsp_ret_data = -1;
-                    self.dsp_data_feeded = false;
-                    self.dsp_trans = false;
-                    self.dsp_0x7001_0x7002 = false;
-                    self.dsp_0xd0 = false;
-                }
+            0x20 if self.dsp_at_port_0x20() => self.dsp_ctrl(value),
+            0x22 if self.dsp_at_port_0x20() => {
+                self.dsp_data_low = value;
             }
+            0x23 if self.dsp_at_port_0x20() => {
+                self.dsp_cmd(value);
+            }
+            io_reg::DSP_STAT => self.dsp_ctrl(value),
             io_reg::DSP_DATA_LOW => {
                 self.dsp_data_low = value;
             }
@@ -1010,6 +1074,24 @@ impl Nc2000Machine {
             self.uart_bank = value & 0x03;
         }
         self.io[addr as usize] = value;
+    }
+
+    /// PC1010 exposes the DSP interface at 0x20-0x23 instead of 0x30-0x33.
+    fn dsp_at_port_0x20(&self) -> bool {
+        matches!(self.variant, MachineModel::Pc1010)
+    }
+
+    fn dsp_ctrl(&mut self, value: u8) {
+        if value & 0xC0 != 0 {
+            self.dsp_sleep = false;
+        }
+        if value & 0x40 != 0 {
+            self.dsp_ret_data = -1;
+            self.dsp_data_feeded = false;
+            self.dsp_trans = false;
+            self.dsp_0x7001_0x7002 = false;
+            self.dsp_0xd0 = false;
+        }
     }
 
     fn dsp_cmd(&mut self, value: u8) {
@@ -1352,6 +1434,16 @@ impl Nc2000Machine {
                 cpu.irq_pending = true;
             }
         }
+
+        // LCD frame pulse (~73.8 Hz) latched for IO 0x0C bit 0; reading clears it.
+        if !self.is_clk_off() {
+            let fp_period = (u64::from(crate::timer::CPU_FREQ) * 10) / 738;
+            self.fp_cycles += u64::from(delta);
+            while self.fp_cycles >= fp_period {
+                self.fp_cycles -= fp_period;
+                self.fp_latched = true;
+            }
+        }
     }
 
     fn reset_machine(&mut self) {
@@ -1382,6 +1474,8 @@ impl Nc2000Machine {
         self.lcd.reset();
         self.lcd_buff_addr = 0;
         self.lcd_buff_addr_mask = 0x3FFF;
+        self.fp_latched = false;
+        self.fp_cycles = 0;
         self.rtc_256_counter = 0;
         self.pending_interrupts.clear();
         self.uart_bank = 0;
@@ -2093,5 +2187,182 @@ mod tests {
         assert!(nc2000.nand[..NAND0_PAGES * NAND_PAGE_SIZE]
             .iter()
             .all(|&byte| byte == 0xFF));
+    }
+
+    fn pc1010_machine() -> Nc2000Machine {
+        Nc2000Machine::new_for_model(MachineModel::Pc1010, &RomFiles::default()).unwrap()
+    }
+
+    #[test]
+    fn pc1010_column_zero_keys_are_read_through_port3() {
+        let mut m = pc1010_machine();
+        m.io_write(io_reg::PORT1 as u8, 0xFF);
+        assert_eq!(m.io_read(io_reg::PORT3 as u8) & 1, 1);
+
+        // Row 1, column 0: the 英汉 hotkey (matrix id 8).
+        m.set_key(8, true);
+        m.io_write(io_reg::PORT1 as u8, 0xFD);
+        assert_eq!(m.io_read(io_reg::PORT3 as u8) & 1, 0);
+        m.io_write(io_reg::PORT1 as u8, 0xFF);
+        assert_eq!(m.io_read(io_reg::PORT3 as u8) & 1, 1);
+
+        // A key in another column on the same row leaves port 3 high.
+        m.set_key(8, false);
+        m.set_key(9, true);
+        m.io_write(io_reg::PORT1 as u8, 0xFD);
+        assert_eq!(m.io_read(io_reg::PORT3 as u8) & 1, 1);
+
+        // ON/OFF (matrix id 0) lives on row 0, column 0.
+        m.set_key(9, false);
+        m.set_key(0, true);
+        m.io_write(io_reg::PORT1 as u8, 0xFE);
+        assert_eq!(m.io_read(io_reg::PORT3 as u8) & 1, 0);
+        m.io_write(io_reg::PORT1 as u8, 0xFF);
+        assert_eq!(m.io_read(io_reg::PORT3 as u8) & 1, 1);
+    }
+
+    #[test]
+    fn pc1010_nand_uses_its_own_control_and_data_ports() {
+        let mut m = pc1010_machine();
+        m.nand[0] = 0x5A;
+        m.nand[1] = 0xA5;
+
+        // Read ID through control port 0x1E and data port 0x39.
+        m.bus_write(0x1E, 0x01);
+        m.bus_write(0x39, 0x90);
+        m.bus_write(0x1E, 0x02);
+        m.bus_write(0x39, 0x00);
+        m.bus_write(0x1E, 0x00);
+        assert_eq!(m.bus_read(0x39), 0xEC);
+        assert_eq!(m.bus_read(0x39), 0x75);
+
+        // Read page 0, column 0.
+        m.bus_write(0x1E, 0x01);
+        m.bus_write(0x39, 0x00);
+        m.bus_write(0x1E, 0x02);
+        for _ in 0..4 {
+            m.bus_write(0x39, 0x00);
+        }
+        m.bus_write(0x1E, 0x00);
+        assert_eq!(m.bus_read(0x39), 0x5A);
+        assert_eq!(m.bus_read(0x39), 0xA5);
+    }
+
+    #[test]
+    fn pc1010_battery_sweep_treats_levels_above_sixteen_as_healthy() {
+        let mut m = pc1010_machine();
+        for level in 0..32u8 {
+            m.io_write(io_reg::BATTERY as u8, level);
+            let value = m.io_read(io_reg::BATTERY as u8);
+            assert_eq!(value & 0x1F, level);
+            assert_eq!(value & 0x20 != 0, level >= 24, "level {level}");
+        }
+    }
+
+    #[test]
+    fn pc1010_loads_the_second_nand_image_from_page_0x6e80() {
+        let dir = tempfile::tempdir().unwrap();
+        let nor = dir.path().join("obj.bin");
+        let nand = dir.path().join("nd.bin");
+        let nand0 = dir.path().join("nd.fls");
+        std::fs::write(&nor, vec![0xAA; NUM_NOR_PAGES * NOR_PAGE_SIZE]).unwrap();
+        let mut main = vec![0xFF; 2 * NAND_PAGE_SIZE];
+        main[0] = 0x11;
+        main[NAND_PAGE_SIZE] = 0x12;
+        std::fs::write(&nand, main).unwrap();
+        let mut ext = vec![0xFF; 2 * NAND_PAGE_SIZE];
+        ext[0] = 0x21;
+        ext[NAND_PAGE_SIZE] = 0x22;
+        std::fs::write(&nand0, ext).unwrap();
+
+        let files = RomFiles::new(None, Some(nor), Some(nand), Some(nand0));
+        let m = Nc2000Machine::new_for_model(MachineModel::Pc1010, &files).unwrap();
+        assert_eq!(m.nor[0], 0xAA);
+        assert_eq!(m.nand[0], 0x11);
+        assert_eq!(m.nand[NAND_PAGE_SIZE], 0x12);
+        let ext_page = PC1010_NAND_EXT_PAGE * NAND_PAGE_SIZE;
+        assert_eq!(m.nand[ext_page], 0x21);
+        assert_eq!(m.nand[ext_page + NAND_PAGE_SIZE], 0x22);
+        assert!(m.nand[2 * NAND_PAGE_SIZE..ext_page]
+            .iter()
+            .all(|&byte| byte == 0xFF));
+    }
+
+    /// Locate the PC1010 dumps next to the workspace, skipping when absent.
+    fn pc1010_rom_files() -> Option<RomFiles> {
+        let manifest = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let mut roots: Vec<std::path::PathBuf> = std::env::var("WQX_ROM_DIR")
+            .map(std::path::PathBuf::from)
+            .into_iter()
+            .collect();
+        roots.extend(manifest.ancestors().map(|root| root.join("tmp/roms")));
+        roots.push(std::path::PathBuf::from("tmp/roms"));
+        for root in roots {
+            let dir = root.join("wqxemu").join("pc1010");
+            let nor = dir.join("obj.bin");
+            let nand = dir.join("nd.bin");
+            let nand0 = dir.join("nd.fls");
+            if nor.exists() && nand.exists() && nand0.exists() {
+                return Some(RomFiles::new(None, Some(nor), Some(nand), Some(nand0)));
+            }
+        }
+        None
+    }
+
+    fn run_frames(machine: &mut Nc2000Machine, cpu: &mut Cpu, frames: u32) {
+        for _ in 0..frames {
+            run_frame(machine, cpu);
+        }
+    }
+
+    #[test]
+    fn pc1010_firmware_boots_to_the_menu_and_opens_apps() {
+        let Some(files) = pc1010_rom_files() else {
+            eprintln!("skipping: PC1010 dumps not present");
+            return;
+        };
+        let mut machine = Nc2000Machine::new_for_model(MachineModel::Pc1010, &files).unwrap();
+        machine.reset();
+        let mut cpu = Cpu::new();
+        cpu.reset(machine.peek_u16(crate::cpu::RESET_VECTOR));
+
+        // First-run prompt: keep the existing NAND data ("N").
+        run_frames(&mut machine, &mut cpu, 120);
+        assert!(framebuffer_nonzero(&machine) > 0);
+        machine.set_key(46, true);
+        run_frames(&mut machine, &mut cpu, 4);
+        machine.set_key(46, false);
+        run_frames(&mut machine, &mut cpu, 80);
+
+        let menu = machine.lcd().framebuffer_raw().to_vec();
+        let menu_nonzero = framebuffer_nonzero(&machine);
+        assert!(
+            menu_nonzero > 800,
+            "PC1010 main menu should be drawn, got {menu_nonzero} nonzero bytes"
+        );
+
+        // 英汉 hotkey sits in keypad column zero (matrix id 8).
+        machine.set_key(8, true);
+        run_frames(&mut machine, &mut cpu, 4);
+        machine.set_key(8, false);
+        run_frames(&mut machine, &mut cpu, 60);
+        let dict_nonzero = framebuffer_nonzero(&machine);
+        assert_ne!(machine.lcd().framebuffer_raw(), &menu[..]);
+        assert!(
+            dict_nonzero > 0 && dict_nonzero < menu_nonzero,
+            "dictionary splash did not replace the menu: {dict_nonzero} vs {menu_nonzero}"
+        );
+
+        // 名片 hotkey switches from the dictionary splash to the empty
+        // name card screen.
+        machine.set_key(16, true);
+        run_frames(&mut machine, &mut cpu, 4);
+        machine.set_key(16, false);
+        run_frames(&mut machine, &mut cpu, 80);
+        let card_nonzero = framebuffer_nonzero(&machine);
+        assert!(
+            card_nonzero > 0 && card_nonzero < 400,
+            "name card screen should show its empty state, got {card_nonzero}"
+        );
     }
 }

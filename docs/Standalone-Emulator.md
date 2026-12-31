@@ -71,8 +71,12 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
     │   ├── tc800.nor
     │   ├── tc800.nand
     │   └── tc800.page12    # optional
+    ├── pc1010/
+    │   ├── obj.bin
+    │   ├── nd.bin
+    │   └── nd.fls
     └── tc806/              # shell preview only; no files required
-                            # (the other 22 preview models work the same way)
+                            # (the other 21 preview models work the same way)
 ```
 
 | Model | Required files | Optional files |
@@ -88,8 +92,9 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
 | TC808 | `tc808.nor`, `tc808.nand` | `tc808.nand0` |
 | PC530 | `obj` or `sys_obj.dat` (5 MiB) | — |
 | TC800 | `tc800.nor`, `tc800.nand` | `tc800.page12` |
+| PC1010 | `obj.bin`, `nd.bin`, `nd.fls` | — |
 | TC806 | none (shell preview only) | — |
-| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505, PC506, PC1010, PC1300, PC2300 | none (shell preview only) | — |
+| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505, PC506, PC1300, PC2300 | none (shell preview only) | — |
 
 The folder names and file names are compared byte-for-byte. `WQXEmu/`,
 `NC1020/` or `OBJ_LU.BIN` are not recognized; only `wqxemu/`, `nc1020/`
@@ -274,9 +279,9 @@ wqx-emu --model nc2000 --system-dir system --state-file nc2000.wqxs
    exact names from the table above.
 3. **"unknown model '...'"** — Use one of `nc1020`, `pc1000`, `cc800`,
    `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `pc530`,
-   or one of the 23 device-shell previews (`tc806`, `cc100`, `cc180`, `cc300`,
+   or one of the 22 device-shell previews (`tc806`, `cc100`, `cc180`, `cc300`,
    `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`,
-   `pc270`, `pc500`, `pc560`, `pc700`, `gp150`, `gp160`, `pc505`, `pc506`, `pc1010`, `pc1300`, `pc2300`).
+   `pc270`, `pc500`, `pc560`, `pc700`, `gp150`, `gp160`, `pc505`, `pc506`, `pc1300`, `pc2300`).
 4. **"State file mismatch"** — Use a state file created with the same model
    and firmware.
 

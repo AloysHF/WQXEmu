@@ -34,16 +34,48 @@ const FKEY_TOP: u32 = 0x777E88;
 const FKEY_BOTTOM: u32 = 0xC1C3C1;
 const SUP: u32 = 0x2A2E36;
 
-/// Keypad grid: ten columns and four rows.
+/// Keypad grid: ten columns. The top two layout rows are the static
+/// controls drawn on the deck (green hotkey pills, power/orange/F keys);
+/// layout rows 2..=5 are the four grey keypad rows.
 const COLUMNS: [usize; 10] = [86, 188, 289, 390, 492, 593, 694, 796, 897, 998];
 const ROWS: [usize; 4] = [1032, 1125, 1218, 1312];
 const KEY_WIDTH: usize = 78;
 const KEY_HEIGHT: usize = 52;
+const HOTKEY_COLUMNS: [usize; 6] = [352, 460, 567, 675, 783, 891];
+const ORANGE_COLUMNS: [usize; 3] = [441, 541, 640];
+const FKEY_COLUMNS: [usize; 4] = [757, 842, 927, 1012];
 
 pub(super) fn key_region(def: &KeyDef) -> Option<Rect> {
-    let column = *COLUMNS.get(def.dcol as usize)?;
-    let row = *ROWS.get(def.drow as usize)?;
-    Some(Rect::centered(column, row, KEY_WIDTH, KEY_HEIGHT))
+    match def.drow {
+        0 => Some(Rect::centered(
+            *HOTKEY_COLUMNS.get(def.dcol as usize)?,
+            848,
+            76,
+            36,
+        )),
+        1 => match def.dcol {
+            0 => Some(Rect::centered(339, 928, 46, 46)),
+            col @ 1..=3 => Some(Rect::centered(
+                ORANGE_COLUMNS[(col - 1) as usize],
+                928,
+                68,
+                32,
+            )),
+            col @ 4..=7 => Some(Rect::centered(
+                FKEY_COLUMNS[(col - 4) as usize],
+                928,
+                54,
+                54,
+            )),
+            _ => None,
+        },
+        row @ 2..=5 => {
+            let column = *COLUMNS.get(def.dcol as usize)?;
+            let row = *ROWS.get((row - 2) as usize)?;
+            Some(Rect::centered(column, row, KEY_WIDTH, KEY_HEIGHT))
+        }
+        _ => None,
+    }
 }
 
 pub(super) fn draw(canvas: &mut Canvas, screen: Rect, layout: &[KeyDef]) {
@@ -52,8 +84,11 @@ pub(super) fn draw(canvas: &mut Canvas, screen: Rect, layout: &[KeyDef]) {
     draw_base(canvas);
     draw_captions(canvas);
     for def in layout {
-        if let Some(region) = key_region(def) {
-            draw_key(canvas, def, region);
+        // The two top layout rows are painted by draw_base.
+        if def.drow >= 2 {
+            if let Some(region) = key_region(def) {
+                draw_key(canvas, def, region);
+            }
         }
     }
 }
@@ -550,7 +585,8 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
 }
 
 fn draw_legend(canvas: &mut Canvas, def: &KeyDef, region: Rect, cx: usize, cy: usize) {
-    match (def.drow, def.dcol) {
+    let keypad_row = def.drow.saturating_sub(2);
+    match (keypad_row, def.dcol) {
         (0, 0) => sub_legend(canvas, cx, cy, "Q", "sin"),
         (0, 1) => sub_legend(canvas, cx, cy, "W", "cos"),
         (0, 2) => sub_legend(canvas, cx, cy, "E", "tan"),

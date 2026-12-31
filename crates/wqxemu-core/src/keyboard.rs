@@ -2793,48 +2793,64 @@ const LAYOUT_PC506: &[KeyDef] = &[
     cc360_key(3, 9, 39, "右", "右"),
 ];
 
-/// PC1010 keypad: a ten-column, four-row grid.
+/// PC1010 keypad: six physical rows, from the green hotkey strip
+/// down to the control row. Matrix IDs come from the firmware scan
+/// table (row-major IDs 0..63 on the keypad matrix).
 const LAYOUT_PC1010: &[KeyDef] = &[
-    cc360_key(0, 0, 0, "Q", "Q"),
-    cc360_key(0, 1, 1, "W", "W"),
-    cc360_key(0, 2, 2, "E", "E"),
-    cc360_key(0, 3, 3, "R", "R"),
-    cc360_key(0, 4, 4, "T/7", "T/7"),
-    cc360_key(0, 5, 5, "Y/8", "Y/8"),
-    cc360_key(0, 6, 6, "U/9", "U/9"),
-    cc360_key(0, 7, 7, "I", "I"),
-    cc360_key(0, 8, 8, "O", "O"),
-    cc360_key(0, 9, 9, "P", "P"),
-    cc360_key(1, 0, 10, "A", "A"),
-    cc360_key(1, 1, 11, "S", "S"),
-    cc360_key(1, 2, 12, "D", "D"),
-    cc360_key(1, 3, 13, "F", "F"),
-    cc360_key(1, 4, 14, "G/4", "G/4"),
-    cc360_key(1, 5, 15, "H/5", "H/5"),
-    cc360_key(1, 6, 16, "J/6", "J/6"),
-    cc360_key(1, 7, 17, "K", "K"),
-    cc360_key(1, 8, 18, "L", "L"),
-    cc360_key(1, 9, 19, "MR", "MR"),
-    cc360_key(2, 0, 20, "Z", "Z"),
-    cc360_key(2, 1, 21, "X", "X"),
-    cc360_key(2, 2, 22, "C", "C"),
-    cc360_key(2, 3, 23, "V", "V"),
-    cc360_key(2, 4, 24, "B/1", "B/1"),
-    cc360_key(2, 5, 25, "N/2", "N/2"),
-    cc360_key(2, 6, 26, "M/3", "M/3"),
-    cc360_key(2, 7, 27, "税", "税"),
-    cc360_key(2, 8, 28, "上", "上"),
-    cc360_key(2, 9, 29, "输入", "输入"),
-    cc360_key(3, 0, 30, "ON/OFF", "ON/OFF"),
-    cc360_key(3, 1, 31, "求助", "求助"),
-    cc360_key(3, 2, 32, "中英数", "中英数"),
-    cc360_key(3, 3, 33, "跳出", "跳出"),
-    cc360_key(3, 4, 34, "符号", "符号"),
-    cc360_key(3, 5, 35, "·", "·"),
-    cc360_key(3, 6, 36, "空格", "空格"),
-    cc360_key(3, 7, 37, "左", "左"),
-    cc360_key(3, 8, 38, "下", "下"),
-    cc360_key(3, 9, 39, "右", "右"),
+    cc360_key(0, 0, 8, "英汉", "F5"),
+    cc360_key(0, 1, 16, "名片", "F6"),
+    cc360_key(0, 2, 24, "计算", "F7"),
+    cc360_key(0, 3, 40, "提醒", "F8"),
+    cc360_key(0, 4, 48, "资料", "F9"),
+    cc360_key(0, 5, 56, "时间", "F10"),
+    cc360_key(1, 0, 0, "ON/OFF", "F12"),
+    cc360_key(1, 1, 2, "发音", ""),
+    cc360_key(1, 2, 10, "报时", ""),
+    cc360_key(1, 3, 32, "网络", "F11"),
+    cc360_key(1, 4, 18, "F1", "F1"),
+    cc360_key(1, 5, 26, "F2", "F2"),
+    cc360_key(1, 6, 34, "F3", "F3"),
+    cc360_key(1, 7, 42, "F4", "F4"),
+    cc360_key(2, 0, 4, "Q", "Q"),
+    cc360_key(2, 1, 12, "W", "W"),
+    cc360_key(2, 2, 20, "E", "E"),
+    cc360_key(2, 3, 28, "R", "R"),
+    cc360_key(2, 4, 36, "T/7", "T/7"),
+    cc360_key(2, 5, 44, "Y/8", "Y/8"),
+    cc360_key(2, 6, 52, "U/9", "U/9"),
+    cc360_key(2, 7, 60, "I/%", "I/%"),
+    cc360_key(2, 8, 3, "O/÷", "O/÷"),
+    cc360_key(2, 9, 35, "P/MC", "P/MC"),
+    cc360_key(3, 0, 5, "A", "A"),
+    cc360_key(3, 1, 13, "S", "S"),
+    cc360_key(3, 2, 21, "D", "D"),
+    cc360_key(3, 3, 29, "F", "F"),
+    cc360_key(3, 4, 37, "G/4", "G/4"),
+    cc360_key(3, 5, 45, "H/5", "H/5"),
+    cc360_key(3, 6, 53, "J/6", "J/6"),
+    cc360_key(3, 7, 61, "K", "K"),
+    cc360_key(3, 8, 11, "L", "L"),
+    cc360_key(3, 9, 43, "MR/输入", "ENT"),
+    cc360_key(4, 0, 6, "Z", "Z"),
+    cc360_key(4, 1, 14, "X", "X"),
+    cc360_key(4, 2, 22, "C", "C"),
+    cc360_key(4, 3, 30, "V", "V"),
+    cc360_key(4, 4, 38, "B/1", "B/1"),
+    cc360_key(4, 5, 46, "N/2", "N/2"),
+    cc360_key(4, 6, 54, "M/3", "M/3"),
+    cc360_key(4, 7, 62, "▲税", "PGUP"),
+    cc360_key(4, 8, 19, "▲", "UP"),
+    cc360_key(4, 9, 51, "▼M-", "PGDN"),
+    cc360_key(5, 0, 7, "求助", "HELP"),
+    cc360_key(5, 1, 15, "中英数", "SHIFT"),
+    cc360_key(5, 2, 23, "输入法", "IME"),
+    cc360_key(5, 3, 31, "跳出", "ESC"),
+    cc360_key(5, 4, 39, "符号/0", "0"),
+    cc360_key(5, 5, 47, "·", "."),
+    cc360_key(5, 6, 55, "空格", "SPC"),
+    cc360_key(5, 7, 63, "◀", "LT"),
+    cc360_key(5, 8, 27, "▼", "DN"),
+    cc360_key(5, 9, 59, "▶", "RT"),
 ];
 
 /// PC1300 keypad: a ten-column, four-row grid.
@@ -3004,6 +3020,7 @@ mod tests {
             (MachineModel::Tc808, 0x13),
             (MachineModel::Tc800, 0x0f),
             (MachineModel::Tc806, 0x3b),
+            (MachineModel::Pc1010, 19),
         ];
 
         for (model, expected) in expectations {
@@ -3185,6 +3202,78 @@ mod tests {
         assert_eq!(
             key_id_for_host_key(MachineModel::Nc3000, HostKey::Home),
             None
+        );
+    }
+
+    #[test]
+    fn pc1010_layout_follows_the_firmware_keypad_matrix() {
+        let layout = layout_for(MachineModel::Pc1010);
+        assert_eq!(layout.len(), 54);
+        let expected = [
+            ("英汉", 8),
+            ("名片", 16),
+            ("计算", 24),
+            ("提醒", 40),
+            ("资料", 48),
+            ("时间", 56),
+            ("ON/OFF", 0),
+            ("发音", 2),
+            ("报时", 10),
+            ("网络", 32),
+            ("F1", 18),
+            ("F2", 26),
+            ("F3", 34),
+            ("F4", 42),
+            ("Q", 4),
+            ("A", 5),
+            ("Z", 6),
+            ("MR/输入", 43),
+            ("求助", 7),
+            ("空格", 55),
+            ("◀", 63),
+            ("▼", 27),
+            ("▶", 59),
+        ];
+        for (label, key_id) in expected {
+            let key = layout.iter().find(|key| key.label == label).unwrap();
+            assert_eq!(
+                key_id_for(MachineModel::Pc1010, key.row, key.col),
+                key_id,
+                "{label}"
+            );
+        }
+
+        for (host_key, key_id) in [
+            (HostKey::Up, 19),
+            (HostKey::Down, 27),
+            (HostKey::Left, 63),
+            (HostKey::Right, 59),
+            (HostKey::Return, 43),
+            (HostKey::Escape, 31),
+            (HostKey::Space, 55),
+            (HostKey::Period, 47),
+            (HostKey::Backspace, 26),
+            (HostKey::Delete, 0),
+        ] {
+            assert_eq!(
+                key_id_for_host_key(MachineModel::Pc1010, host_key),
+                Some(key_id),
+                "{host_key:?}"
+            );
+        }
+        for (letter, key_id) in [('a', 5), ('q', 4), ('z', 6), ('p', 35), ('n', 46)] {
+            assert_eq!(
+                key_id_for_host_key(MachineModel::Pc1010, HostKey::Letter(letter)),
+                Some(key_id)
+            );
+        }
+        assert_eq!(
+            key_id_for_host_key(MachineModel::Pc1010, HostKey::Function(5)),
+            Some(8)
+        );
+        assert_eq!(
+            key_id_for_host_key(MachineModel::Pc1010, HostKey::Function(11)),
+            Some(32)
         );
     }
 
