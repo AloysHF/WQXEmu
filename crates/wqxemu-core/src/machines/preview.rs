@@ -205,31 +205,34 @@ impl Machine for PreviewMachine {
 mod tests {
     use super::*;
 
-    fn preview_models() -> Vec<MachineModel> {
+    fn preview_models() -> [MachineModel; 17] {
         [
-            MachineModel::Nc1020,
-            MachineModel::Pc1000,
-            MachineModel::Cc800,
-            MachineModel::Nc2000,
-            MachineModel::Nc2600c,
-            MachineModel::Nc3000,
-            MachineModel::Tc1000,
-            MachineModel::Tc1000s,
-            MachineModel::Tc808,
-            MachineModel::Tc800,
             MachineModel::Tc806,
+            MachineModel::Cc100,
+            MachineModel::Cc180,
+            MachineModel::Cc300,
+            MachineModel::Cc360,
+            MachineModel::Nc360,
+            MachineModel::Pc1000a,
+            MachineModel::Pc110,
+            MachineModel::Pc120,
+            MachineModel::Pc200,
+            MachineModel::Pc220,
+            MachineModel::Pc260,
+            MachineModel::Pc270,
+            MachineModel::Pc500,
+            MachineModel::Pc560,
+            MachineModel::Pc700,
+            MachineModel::Pc505,
         ]
-        .into_iter()
-        .filter(|model| model.is_preview())
-        .collect()
     }
 
     #[test]
     fn boots_as_a_placeholder_and_paints_the_notice() {
         let models = preview_models();
-        assert!(!models.is_empty());
         for model in models {
-            let mut machine = PreviewMachine::new(model).unwrap();
+            assert!(model.is_preview());
+            let mut machine = crate::machines::create_machine(model, &RomFiles::default()).unwrap();
             assert_eq!(machine.model(), model);
             let lit = machine
                 .lcd()

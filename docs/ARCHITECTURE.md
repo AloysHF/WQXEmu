@@ -691,6 +691,12 @@ approximation based on desktop firmware. Application installation is unavailable
 
 ### Device-shell preview models
 
+The available 4 MiB PC505 image has no verified boot mapping. The two bank
+layouts used by the existing 6502 backends yield reset addresses `0x3A45`
+and `0x3A3A`, both in RAM. A test with the PC506 layout produced no LCD
+output after 200 frames. PC505 stays in preview until a raw image with a
+known reset entry or a documented boot mapping is available.
+
 - TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200,
   PC220, PC260, PC270, PC500, PC560, PC700, PC505 have no native emulation
   yet. They share `machines/preview.rs`, whose `PreviewMachine` implements the
