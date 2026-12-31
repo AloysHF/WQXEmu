@@ -16,13 +16,13 @@
   <a href="https://qm.qq.com/q/LAO7DKAWUC"><img src="https://img.shields.io/badge/QQ%E7%BE%A4-Join%20Us-12B7F5?logo=tencent-qq&logoColor=white" alt="QQ Group"></a>
 </p>
 
-A Wenquxing (文曲星) electronic dictionary emulator written in Rust, using Low-Level Emulation (LLE) to run real firmware. Supports NC1020, PC1000, CC800, NC2000, NC2600C, NC3000, TC1000, TC1000S, TC808, TC800, PC530, PC1010, PC1300 and PC2300 models, plus device-shell previews for TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505, PC506.
+A Wenquxing (文曲星) electronic dictionary emulator written in Rust, using Low-Level Emulation (LLE) to run real firmware. Supports NC1020, PC1000, CC800, NC2000, NC2600C, NC3000, TC1000, TC1000S, TC808, TC800, PC530, PC506, PC1010, PC1300 and PC2300 models, plus device-shell previews for TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505.
 
 ## Features
 
 - **6502/W65C02 CPU emulation** — cycle-accurate instruction execution with BCD support, plus a dedicated 16-bit CPU core for TC800
 - **Bank-switched memory** — full memory map with NOR/NAND flash, RAM, and IO registers
-- **Multi-model architecture** — shared `Machine` trait with NC1020 / PC1000 / CC800 / NC2000 / NC2600C / PC1010 / PC1300 / PC2300 / NC3000 / TC1000 / TC1000S / TC808 / TC800 / PC530 backends (PC1000 and CC800 boot to the main menu; NC1020/PC1000/CC800/NC2000/NC2600C/NC3000/TC1000/TC1000S/TC808/PC530 support standby/wake; PC1010 uses the NC2000 backend and boots to the main menu with its keypad and built-in hotkeys). Twenty further models (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505, PC506) only boot a placeholder device shell whose LCD reports that the model is not supported yet
+- **Multi-model architecture** — shared `Machine` trait with NC1020 / PC1000 / CC800 / PC506 / NC2000 / NC2600C / PC1010 / PC1300 / PC2300 / NC3000 / TC1000 / TC1000S / TC808 / TC800 / PC530 backends (PC1000 and CC800 boot to the main menu; NC1020/PC1000/CC800/NC2000/NC2600C/NC3000/TC1000/TC1000S/TC808/PC530 support standby/wake; PC1010 uses the NC2000 backend and boots to the main menu with its keypad and built-in hotkeys). Nineteen further models (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505) only boot a placeholder device shell whose LCD reports that the model is not supported yet
 - **LCD display** — 160×80 pixel display with model-correct framebuffer placement, 4 grayscale levels and ghosting on the classic models, and 16 grayscale levels on TC800
 - **Keyboard and controller input** — complete QWERTY keyboard matrix emulation and shared RetroPad bindings in the standalone app and RetroArch
 - **Device skins and virtual keypad** — the standalone app and RetroArch share the code-drawn device with a live LCD, interactive keys, and pressed-key highlights.
@@ -72,11 +72,12 @@ tmp/system/
 | TC808 | `tc808.nor` + `tc808.nand` (+ optional `tc808.nand0`) |
 | PC530 | `obj` or `sys_obj.dat` (5 MiB) |
 | TC800 | `tc800.nor` + `tc800.nand` (+ optional `tc800.page12`) |
+| PC506 | `obj` |
 | PC1010 | `obj.bin` + `nd.bin` + `nd.fls` |
 | PC1300 | `obj.bin` + `nd.bin` |
 | PC2300 | `obj.bin` + `nd.bin` |
 | TC806 | No firmware required; boots the device-shell preview and shows a not-supported notice on the LCD |
-| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505, PC506 | No firmware required; same device-shell preview as TC806 |
+| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, GP150, GP160, PC505 | No firmware required; same device-shell preview as TC806 |
 
 The folder name must match `--model` exactly, and the file names are matched
 byte-for-byte. Existing dumps keep their original names; only the folder
@@ -216,7 +217,7 @@ crates/
 │           ├── nc2000.rs      # NC2000 / NC2600C / PC1010 / PC1300 / PC2300 models
 │           ├── nc3000.rs      # NC3000 / TC1000 / TC1000S / TC808 models
 │           ├── tc800.rs       # TC800 model (16-bit CPU)
-│           └── preview.rs     # Shared placeholder for the 20 device-shell preview models (TC806, CC100 … PC506)
+│           └── preview.rs     # Shared placeholder for the 19 device-shell preview models (TC806, CC100 … PC505)
 ├── wqxemu/                    # Standalone binary (→ wqx-emu)
 │   └── src/
 │       └── main.rs            # Window loop and CLI frontend
@@ -263,7 +264,7 @@ For detailed architecture information, see [ARCHITECTURE.md](docs/ARCHITECTURE.m
 | GP150 | 🚧 Preview | <img src="res/GP150.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 | GP160 | 🚧 Preview | <img src="res/GP160.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 | PC505 | 🚧 Preview | <img src="res/PC505.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
-| PC506 | 🚧 Preview | <img src="res/PC506.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| PC506 | ⚠️ Partial | <img src="res/PC506.png" width="120"> | Calendar, English dictionary lookup, calculator and standby/wake tested. No application import or listing. |
 | PC1010 | ⚠️ Partial | <img src="res/PC1010.png" width="120"> | Boots to the menu; keypad, built-in hotkeys and dictionary/name-card screens work; application import is not supported |
 | PC1300 | ⚠️ Partial | <img src="res/PC1300.png" width="120"> | Press N to keep data and open the calendar. English dictionary input and standby/wake tested. No application import or listing. |
 | PC2300 | ⚠️ Partial | <img src="res/PC2300.png" width="120"> | Press N to keep data and open the menu. English dictionary input and standby/wake tested. No application import or listing. |

@@ -39,7 +39,7 @@ shortcut to exit; Escape is reserved for the emulated device.
 
 ## Model Hotkeys
 
-| PC key | NC1020 / PC1000 / CC800 / NC2000 / NC2600C | NC3000 / TC1000 / TC1000S / TC808 | TC800 |
+| PC key | NC1020 / PC1000 / CC800 / PC506 / NC2000 / NC2600C | NC3000 / TC1000 / TC1000S / TC808 | TC800 |
 |--------|------------------------------------|------------------------------------|-------|
 | F5 | Dictionary | Game | Game |
 | F6 | Card / Contacts | Calculator | Calculator |
@@ -51,6 +51,8 @@ shortcut to exit; Escape is reserved for the emulated device.
 
 NC2600C uses the same 6×10 keypad and host bindings as NC2000.
 PC530 uses F5–F10 for the six green shortcuts, F12 or Delete for power, and Enter to open the selected result. Press F5 and type an English word to look it up.
+PC506 maps F5–F9 to English lookup, cards, calculator, reminders and time. F12 controls power.
+
 PC1010 uses F5–F10 for the six green hotkeys, F1–F4 for the round keys, F12 or Delete for power, and Enter at MR/输入; its 6×10 keypad follows the labels on the skin.
 
 PC1300 uses F1–F4 for function keys, F5–F10 for the six deck shortcuts, F11 for network and F12 for power. Press N at the initial prompt to keep data.

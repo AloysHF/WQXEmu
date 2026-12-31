@@ -1,4 +1,4 @@
-//! PC506 code-drawn device skin (device-shell preview only).
+//! PC506 code-drawn device skin.
 //!
 //! A cream clamshell: the gold-tinted lid carries the brand line, weekday
 //! strip, a wide green LCD with the 1-7 ruler and www.ggv.com.cn, and a
@@ -40,6 +40,15 @@ const KEY_WIDTH: usize = 72;
 const KEY_HEIGHT: usize = 50;
 
 pub(super) fn key_region(def: &KeyDef) -> Option<Rect> {
+    if def.drow == 4 {
+        let x = *[86, 171, 256, 341, 426, 511, 596, 681, 766, 892, 1000].get(def.dcol as usize)?;
+        return Some(Rect::centered(
+            x,
+            862,
+            if (5..=8).contains(&def.dcol) { 38 } else { 68 },
+            48,
+        ));
+    }
     let column = *COLUMNS.get(def.dcol as usize)?;
     let row = *ROWS.get(def.drow as usize)?;
     Some(Rect::centered(column, row, KEY_WIDTH, KEY_HEIGHT))
@@ -50,7 +59,7 @@ pub(super) fn draw(canvas: &mut Canvas, screen: Rect, layout: &[KeyDef]) {
     draw_lid(canvas, screen);
     draw_base(canvas);
     draw_captions(canvas);
-    for def in layout {
+    for def in layout.iter().filter(|key| key.drow < 4) {
         if let Some(region) = key_region(def) {
             draw_key(canvas, def, region);
         }
@@ -427,6 +436,7 @@ fn draw_base(canvas: &mut Canvas) {
         canvas.circle(cx, 860, 15, FKEY_TOP);
         canvas.text_centered(&format!("F{}", index + 1), cx, 862, 14, 0x3A3520);
     }
+    draw_pill(canvas, 892, PILL_TOP, PILL_BOTTOM, "开关", 0x2A2418);
     draw_pill(canvas, 1000, PINK_TOP, PINK_BOTTOM, "发音", 0x33202C);
 }
 

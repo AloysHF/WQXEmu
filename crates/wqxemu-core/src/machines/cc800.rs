@@ -36,6 +36,7 @@ use crate::timer::CPU_FREQ;
 const BANK_SIZE: usize = 0x8000;
 /// CC800 ROM size (16MB obj.bin).
 const ROM_SIZE: usize = 0x1000000;
+const PC506_ROM_SIZE: usize = 4 * 1024 * 1024;
 const PC530_ROM_SIZE: usize = 5 * 1024 * 1024;
 // Private register shadows in the serialized IO array.
 const PC530_VECTOR: usize = 0x42;
@@ -121,11 +122,15 @@ enum Page {
     Nor(usize),
 }
 
+fn default_variant() -> MachineModel {
+    MachineModel::Cc800
+}
+
 /// CC800 machine.
 #[derive(Serialize, Deserialize)]
 pub struct Cc800Machine {
-    #[serde(skip)]
-    pc530: bool,
+    #[serde(skip, default = "default_variant")]
+    variant: MachineModel,
     ram: Vec<u8>,
     #[serde(skip)]
     rom: Vec<u8>,
@@ -184,18 +189,29 @@ pub struct Cc800Machine {
 impl Cc800Machine {
     /// Create the machine and load its ROM files.
     pub fn new(files: &RomFiles) -> Result<Self> {
-        Self::with_variant(files, false)
+        Self::with_variant(files, MachineModel::Cc800)
     }
 
     pub(super) fn new_pc530(files: &RomFiles) -> Result<Self> {
-        Self::with_variant(files, true)
+        Self::with_variant(files, MachineModel::Pc530)
     }
 
-    fn with_variant(files: &RomFiles, pc530: bool) -> Result<Self> {
+    pub(super) fn with_variant(files: &RomFiles, model: MachineModel) -> Result<Self> {
         let mut machine = Self {
-            pc530,
+            variant: model,
             ram: vec![0; RAM_SIZE],
-            rom: vec![if pc530 { 0xff } else { 0 }; ROM_SIZE],
+            rom: vec![
+                if model == MachineModel::Pc530 {
+                    0xff
+                } else {
+                    0
+                };
+                if model == MachineModel::Pc506 {
+                    PC506_ROM_SIZE
+                } else {
+                    ROM_SIZE
+                }
+            ],
             nor: vec![0xFF; NOR_SIZE],
             nor_info_block: [0; 0x100],
             io: [0; 0x80],
@@ -231,8 +247,8 @@ impl Cc800Machine {
             lcd: Lcd::new(),
         };
         for b in 0..NUM_ROM_BANKS {
-            machine.vol0[b] = b * BANK_SIZE;
-            machine.vol1[b] = (NUM_ROM_BANKS + b) * BANK_SIZE;
+            machine.vol0[b] = b * BANK_SIZE % machine.rom.len();
+            machine.vol1[b] = (NUM_ROM_BANKS + b) * BANK_SIZE % machine.rom.len();
         }
         machine.update_map();
         machine.load_rom(files)?;
@@ -244,8 +260,15 @@ impl Cc800Machine {
         if let Some(rom_path) = &files.rom {
             let data = std::fs::read(rom_path)
                 .with_context(|| format!("Failed to read ROM: {}", rom_path.display()))?;
-            let size = if self.pc530 { PC530_ROM_SIZE } else { ROM_SIZE };
-            if self.pc530 && data.len() != size {
+            let size = if self.variant == MachineModel::Pc530 {
+                PC530_ROM_SIZE
+            } else {
+                self.rom.len()
+            };
+            if self.variant == MachineModel::Pc506 && data.len() != size {
+                anyhow::bail!("Expected a 4 MiB PC506 ROM, got {} bytes", data.len());
+            }
+            if self.variant == MachineModel::Pc530 && data.len() != size {
                 anyhow::bail!("Expected a 5 MiB PC530 ROM, got {} bytes", data.len());
             }
             if data.len() < size {
@@ -431,11 +454,13 @@ impl Cc800Machine {
                 self.timer1run = true;
                 self.io[reg]
             }
-            0x3f if self.pc530 && self.io[0x3e] < 0x30 => {
+            0x3f if self.variant == MachineModel::Pc530 && self.io[0x3e] < 0x30 => {
                 self.io[PC530_RTC + self.io[0x3e] as usize]
             }
-            0x3d if self.pc530 => (self.io[reg] & 3) | self.io[PC530_VECTOR],
-            0x18 if self.pc530 && self.io[0x0f] & 0x10 != 0 => {
+            0x3d if self.variant == MachineModel::Pc530 => {
+                (self.io[reg] & 3) | self.io[PC530_VECTOR]
+            }
+            0x18 if self.variant == MachineModel::Pc530 && self.io[0x0f] & 0x10 != 0 => {
                 // Warm boot drives column zero and reads the hotkey rows.
                 let mut rows = self.io[reg] & 0x80;
                 if self.io[io_reg::PORT0_OUT] & 1 != 0 {
@@ -447,7 +472,27 @@ impl Cc800Machine {
                 }
                 rows
             }
-            0x08 if self.pc530 => {
+            0x0b if self.variant == MachineModel::Pc506 => {
+                // Column zero uses the inverted row mask on the LCD control input.
+                // With all rows low, bit zero instead signals a wake request.
+                let held = self.keypad_matrix[..7]
+                    .iter()
+                    .enumerate()
+                    .any(|(row, keys)| self.io[9] & (0x80 >> row) == 0 && keys[0] == 1);
+                (self.io[reg] & 0xfe) | u8::from(if self.io[9] == 0 { held } else { !held })
+            }
+            0x08 if self.variant == MachineModel::Pc506 => {
+                let mut columns = 0;
+                for (row, keys) in self.keypad_matrix[..7].iter().enumerate() {
+                    if self.io[9] & (0x80 >> row) != 0 {
+                        for (col, key) in keys.iter().enumerate().skip(1) {
+                            columns |= u8::from(*key == 1) << col;
+                        }
+                    }
+                }
+                columns
+            }
+            0x08 if self.variant == MachineModel::Pc530 => {
                 // Port 4 selects one or more of the seven keyboard rows.
                 // In standby all hotkeys feed the wake line before row selection.
                 let mut columns = u8::from(
@@ -481,13 +526,13 @@ impl Cc800Machine {
     fn io_write(&mut self, addr: u8, value: u8) {
         let reg = addr as usize;
         match addr {
-            0x3f if self.pc530 && self.io[0x3e] == 0x0b => {
+            0x3f if self.variant == MachineModel::Pc530 && self.io[0x3e] == 0x0b => {
                 let pending = self.io[PC530_VECTOR];
                 if (pending == 8 && value & 4 != 0) || (pending == 0 && value & 1 != 0) {
                     self.io[PC530_VECTOR] = 0xf8;
                 }
             }
-            0x3f if self.pc530 && self.io[0x3e] < 0x30 => {
+            0x3f if self.variant == MachineModel::Pc530 && self.io[0x3e] < 0x30 => {
                 self.io[PC530_RTC + self.io[0x3e] as usize] = value;
             }
             0x00 | 0x0A | 0x0D => {
@@ -510,7 +555,7 @@ impl Cc800Machine {
             0x05 => {
                 // Clock control: the low nibble drives the LCD; when the
                 // firmware clears it the device enters standby.
-                if self.pc530 {
+                if self.variant != MachineModel::Cc800 {
                     self.lcd_off = value >> 5 == 7;
                 } else if self.io[reg] & 0x08 != 0 && value & 0x0F == 0 {
                     self.lcd_off = true;
@@ -525,7 +570,7 @@ impl Cc800Machine {
                 self.io[reg] = value;
                 self.check_play();
             }
-            0x08 if self.pc530 => {
+            0x08 if self.variant == MachineModel::Pc530 => {
                 self.io[reg] = value;
                 self.io[io_reg::PORT0_OUT] = value;
             }
@@ -853,9 +898,10 @@ impl Cc800Machine {
             // Time base (~250 Hz, used for keyboard scanning).
             if self.tick_idx % 115 == 30
                 && self.io[io_reg::INT_ENABLE] & int_enable::TIME_BASE == 0
-                && (self.pc530 || self.io[io_reg::GENERAL_CTRL] & 0x0F != 0)
+                && (self.variant == MachineModel::Pc530
+                    || self.io[io_reg::GENERAL_CTRL] & 0x0F != 0)
             {
-                if self.pc530 {
+                if self.variant == MachineModel::Pc530 {
                     self.io[PC530_VECTOR] = 8;
                 }
                 self.io[io_reg::INT_STATUS] |= int_flags::TIME_BASE;
@@ -867,7 +913,7 @@ impl Cc800Machine {
         self.nmi_cycles += delta;
         if self.nmi_cycles >= NMI_CYCLES {
             self.nmi_cycles -= NMI_CYCLES;
-            if self.pc530 {
+            if self.variant == MachineModel::Pc530 {
                 // Bit 7 of the subsecond register supplies the half-second phase.
                 self.io[PC530_RTC + 4] ^= 0x80;
                 if self.io[PC530_RTC + 4] & 0x80 == 0 {
@@ -903,7 +949,7 @@ impl Cc800Machine {
     fn reset_machine(&mut self) {
         self.ram.fill(0);
         self.io.fill(0);
-        if self.pc530 {
+        if self.variant == MachineModel::Pc530 {
             self.io[PC530_VECTOR] = 0xf8;
         }
         self.zp_off = 0x40;
@@ -949,11 +995,7 @@ impl Page {
 
 impl Machine for Cc800Machine {
     fn model(&self) -> MachineModel {
-        if self.pc530 {
-            MachineModel::Pc530
-        } else {
-            MachineModel::Cc800
-        }
+        self.variant
     }
 
     fn reset(&mut self) {
@@ -985,17 +1027,21 @@ impl Machine for Cc800Machine {
             return;
         }
         // A held power key must not immediately wake the sleeping firmware.
-        if self.pc530 && pressed && self.keypad_matrix[row][col] == 1 {
+        if self.variant != MachineModel::Cc800 && pressed && self.keypad_matrix[row][col] == 1 {
             return;
         }
         self.keypad_matrix[row][col] = if pressed { 1 } else { 0 };
         // A press on the power/hotkey rows wakes the device from the
         // LCD-off standby (watchdog reset).
-        let wake = if self.pc530 { col == 0 } else { row < 2 };
+        let wake = if self.variant != MachineModel::Cc800 {
+            col == 0
+        } else {
+            row < 2
+        };
         if pressed && wake && self.lcd_off {
             self.do_warm_reset = true;
         }
-        if !self.pc530 && pressed && row == 0 && col == 2 {
+        if self.variant == MachineModel::Cc800 && pressed && row == 0 && col == 2 {
             // ON/OFF key arms the standby flag.
             self.lcd_off = true;
         }
@@ -1017,11 +1063,17 @@ impl Machine for Cc800Machine {
 
     fn end_of_frame(&mut self, _cpu: &mut Cpu) {
         // Copy the LCD framebuffer from RAM at the configured address.
-        if self.pc530 && self.lcd_off {
+        if self.variant != MachineModel::Cc800 && self.lcd_off {
             self.lcd.reset();
         } else if !self.lcd_off {
             let addr = (self.lcd_buff_addr as usize) & 0x3FFF;
-            if self.pc530 {
+            if self.variant != MachineModel::Cc800 {
+                // PC506 uses a fixed 672-byte display buffer ending at 0x0800.
+                let addr = if self.variant == MachineModel::Pc506 {
+                    0x560
+                } else {
+                    addr
+                };
                 // Expand the 14-byte scanlines to the shared frontend surface.
                 let mut frame = [0u8; 1600];
                 for y in 0..80 {
@@ -1104,7 +1156,7 @@ impl Machine for Cc800Machine {
         SaveState::new(
             cpu,
             &self.ram,
-            if self.pc530 {
+            if self.variant == MachineModel::Pc530 {
                 &self.io
             } else {
                 &self.io[..0x40]
@@ -1123,7 +1175,7 @@ impl Machine for Cc800Machine {
             self.io[..0x40].copy_from_slice(&state.io[..0x40]);
         }
         self.io[0x40..].fill(0);
-        if self.pc530 && state.io.len() == self.io.len() {
+        if self.variant == MachineModel::Pc530 && state.io.len() == self.io.len() {
             self.io.copy_from_slice(&state.io);
         }
         if state.ram.len() >= RAM_SIZE {
@@ -1139,7 +1191,7 @@ impl Machine for Cc800Machine {
         self.tm1v2 = 0;
         self.tma_value = 0;
         self.tma_reload = 0;
-        self.lcd_off = self.pc530 && self.io[5] >> 5 == 7;
+        self.lcd_off = self.variant != MachineModel::Cc800 && self.io[5] >> 5 == 7;
         self.do_warm_reset = false;
         self.update_map();
     }
@@ -1151,7 +1203,7 @@ impl Machine for Cc800Machine {
     fn load_persistent_state(&mut self, data: &[u8]) -> Result<()> {
         let mut restored: Self =
             bincode::deserialize(data).context("Failed to deserialize CC800 persistent state")?;
-        restored.pc530 = self.pc530;
+        restored.variant = self.variant;
         restored.rom = std::mem::take(&mut self.rom);
         *self = restored;
         Ok(())
@@ -1228,12 +1280,35 @@ mod tests {
     }
 
     #[test]
+    fn pc506_scans_active_low_hotkeys_and_selected_letters() {
+        let mut m = Cc800Machine::with_variant(&RomFiles::default(), MachineModel::Pc506).unwrap();
+        m.set_key(0, true);
+        m.io_write(9, 0x7e);
+        assert_eq!(m.io_read(0xb) & 1, 0);
+        m.io_write(9, 0xbe);
+        assert_eq!(m.io_read(0xb) & 1, 1);
+        m.set_key(29, true);
+        m.io_write(9, 0x10);
+        assert_eq!(m.io_read(8), 0x20);
+        m.io_write(9, 0x20);
+        assert_eq!(m.io_read(8), 0);
+    }
+
+    #[test]
+    fn pc506_firmware_reaches_dictionary_after_power_cycle() {
+        check_dictionary(MachineModel::Pc506, 0x19);
+    }
+
+    #[test]
     fn pc530_firmware_reaches_dictionary_after_power_cycle() {
+        check_dictionary(MachineModel::Pc530, 0x2e);
+    }
+
+    fn check_dictionary(model: MachineModel, dictionary_bank: u8) {
         use crate::{key_id_for_host_key, Emulator, HostKey};
         let Some(root) = std::env::var_os("WQX_ROM_DIR") else {
             return;
         };
-        let model = MachineModel::Pc530;
         let Ok(files) = RomFiles::for_model(std::path::Path::new(&root), model) else {
             return;
         };
@@ -1254,7 +1329,7 @@ mod tests {
         press(&mut emu, HostKey::Function(12), 240);
         assert!(!emu.is_sleeping());
         press(&mut emu, HostKey::Function(5), 60);
-        assert_eq!(emu.peek(0), 0x2e, "English dictionary bank");
+        assert_eq!(emu.peek(0), dictionary_bank, "English dictionary bank");
         for c in ['C', 'A', 'T'] {
             press(&mut emu, HostKey::Letter(c), 20);
         }

@@ -196,7 +196,6 @@ impl MachineModel {
                 | MachineModel::Gp150
                 | MachineModel::Gp160
                 | MachineModel::Pc505
-                | MachineModel::Pc506
         )
     }
 
@@ -230,7 +229,7 @@ impl MachineModel {
             MachineModel::Nc1020 => Some("obj_lu.bin"),
             MachineModel::Pc1000 => Some("pc1000.rom"),
             MachineModel::Cc800 => Some("obj.bin"),
-            MachineModel::Pc530 => Some("obj"),
+            MachineModel::Pc530 | MachineModel::Pc506 => Some("obj"),
             MachineModel::Nc2000
             | MachineModel::Nc2600c
             | MachineModel::Nc3000
@@ -257,7 +256,6 @@ impl MachineModel {
             | MachineModel::Gp150
             | MachineModel::Gp160
             | MachineModel::Pc505
-            | MachineModel::Pc506
             | MachineModel::Pc1010
             | MachineModel::Pc1300
             | MachineModel::Pc2300 => None,
@@ -271,7 +269,9 @@ impl MachineModel {
             MachineModel::Nc1020 => "nc1020.fls".to_owned(),
             MachineModel::Pc1000 => "pc1000.nor".to_owned(),
             MachineModel::Cc800 => "cc800.fls".to_owned(),
-            MachineModel::Pc530 => unreachable!("PC530 has no NOR image"),
+            MachineModel::Pc530 | MachineModel::Pc506 => {
+                unreachable!("This model has no NOR image")
+            }
             MachineModel::Nc2000 | MachineModel::Nc2600c | MachineModel::Nc3000 => {
                 format!("{}.nor", self.name())
             }
@@ -298,7 +298,6 @@ impl MachineModel {
             | MachineModel::Gp150
             | MachineModel::Gp160
             | MachineModel::Pc505
-            | MachineModel::Pc506
             | MachineModel::Pc1010
             | MachineModel::Pc1300
             | MachineModel::Pc2300 => format!("{}.nor", self.name()),
@@ -425,6 +424,7 @@ impl RomFiles {
                 }
                 files.nor = slot(&model.nor_file_name(), true);
             }
+            MachineModel::Pc506 => files.rom = slot("obj", true),
             MachineModel::Pc530 => {
                 files.rom = slot("obj", false).or_else(|| slot("sys_obj.dat", false));
                 if files.rom.is_none() {
@@ -480,8 +480,7 @@ impl RomFiles {
             | MachineModel::Pc700
             | MachineModel::Gp150
             | MachineModel::Gp160
-            | MachineModel::Pc505
-            | MachineModel::Pc506 => {
+            | MachineModel::Pc505 => {
                 unreachable!("preview models return before firmware lookup")
             }
         }
@@ -527,7 +526,7 @@ impl RomFiles {
                 reject(&self.nand0, "NAND0")?;
                 reject(&self.page12, "page12 Flash")?;
             }
-            MachineModel::Pc530 => {
+            MachineModel::Pc506 | MachineModel::Pc530 => {
                 require(&self.rom, "system ROM")?;
                 reject(&self.nor, "NOR Flash")?;
                 reject(&self.nand, "NAND Flash")?;
@@ -582,8 +581,7 @@ impl RomFiles {
             | MachineModel::Pc700
             | MachineModel::Gp150
             | MachineModel::Gp160
-            | MachineModel::Pc505
-            | MachineModel::Pc506 => {
+            | MachineModel::Pc505 => {
                 reject(&self.rom, "system ROM")?;
                 reject(&self.nor, "NOR Flash")?;
                 reject(&self.nand, "NAND Flash")?;
