@@ -257,6 +257,7 @@ For detailed architecture information, see [ARCHITECTURE.md](docs/ARCHITECTURE.m
 | PC530 | ✅ Working | <img src="res/PC530.png" width="120"> | Calendar, dictionary lookup, keyboard and power wake work |
 | PC560 | 🚧 Preview | <img src="res/PC560.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 | PC700 | 🚧 Preview | <img src="res/PC700.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| GP150 | 🚧 Preview | <img src="res/GP150.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 
 | Status | Description |
 |--------|-------------|

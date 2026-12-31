@@ -65,6 +65,8 @@ STRINGS = [
     # PC120 lid print labels.
     "功杂电能话项区单及和唐宋诗邮位制器声密按期显示汇率簿进量键下两个之从公再到加后向或所择拼排方次浏消然状览认选释错需",
     "（），。、〈〉▲▶▼◀",
+    # GP150 keypad labels.
+    "热键",
     # PC700 (traditional) lid and deck labels.
     "刪哈報壓學專庫族業測發稅級統網繼續義習般號記設詞變資路載選項驗務升",
     # PC560 deck labels.
