@@ -62,6 +62,7 @@ mod pc506;
 mod pc530;
 mod pc560;
 mod pc700;
+mod pc_keypad;
 mod tc1000;
 mod tc800;
 mod tc806;

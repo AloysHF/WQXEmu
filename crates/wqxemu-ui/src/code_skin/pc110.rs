@@ -288,12 +288,12 @@ fn draw_panel(canvas: &mut Canvas, screen: Rect) {
     }
 
     // GLOBAL VIEW and the model plate.
-    canvas.text_centered("GLOBAL VIEW", 857, 639, 24, 0xDCE0E2);
-    canvas.text_centered("PC-110", 970, 639, 24, 0x58D8D0);
+    canvas.text_centered("GLOBAL VIEW", 850, 639, 20, 0xDCE0E2);
+    canvas.text_centered("PC-110", 970, 639, 20, 0x58D8D0);
 }
 
 /// Draw `text` rotated by `angle` radians around (cx, cy).
-fn rotated_text(
+pub(super) fn rotated_text(
     canvas: &mut Canvas,
     text: &str,
     cx: f32,
@@ -322,17 +322,23 @@ fn rotated_text(
 
 fn draw_captions(canvas: &mut Canvas) {
     // Shift captions printed in the gaps above each key row.
-    let row_one: [(&str, usize); 6] = [
+    let row_one: [(&str, usize); 5] = [
         ("sin⁻¹", 0),
         ("cos⁻¹", 1),
         ("tan⁻¹", 2),
         ("hyp", 3),
         ("#", 7),
-        ("☎", 8),
     ];
     for (text, column) in row_one {
-        canvas.text_centered(text, COLUMNS[column], 685, 20, CAPTION);
+        canvas.text_centered(text, COLUMNS[column] + 14, 690, 20, CAPTION);
     }
+    let x = COLUMNS[8] + 14;
+    let y = ROWS[0] - 43;
+    canvas.ellipse(x, y + 3, 8, 4, CAPTION);
+    canvas.circle(x, y + 3, 2, KEY_TOP);
+    canvas.line(x - 9, y - 3, x - 4, y - 6, 3, CAPTION);
+    canvas.line(x - 4, y - 6, x + 4, y - 6, 3, CAPTION);
+    canvas.line(x + 4, y - 6, x + 9, y - 3, 3, CAPTION);
     let row_two: [(&str, usize); 6] = [
         ("10ˣ", 0),
         ("eˣ", 1),
@@ -342,11 +348,11 @@ fn draw_captions(canvas: &mut Canvas) {
         ("?", 8),
     ];
     for (text, column) in row_two {
-        canvas.text_centered(text, COLUMNS[column], 779, 20, CAPTION);
+        canvas.text_centered(text, COLUMNS[column] + 14, 779, 20, CAPTION);
     }
-    let row_three: [(&str, usize); 3] = [("y√x", 0), ("X!", 1), ("orr", 2)];
+    let row_three: [(&str, usize); 3] = [("ʸ√x", 0), ("X!", 1), ("°'''", 2)];
     for (text, column) in row_three {
-        canvas.text_centered(text, COLUMNS[column], 864, 20, CAPTION);
+        canvas.text_centered(text, COLUMNS[column] + 14, 864, 20, CAPTION);
     }
     canvas.text_centered("SHIFT", COLUMNS[2], 948, 16, CAPTION);
     canvas.text_centered("-", COLUMNS[5], 948, 20, CAPTION);
@@ -383,7 +389,12 @@ fn draw_legend(canvas: &mut Canvas, def: &KeyDef, region: Rect, cx: usize, cy: u
         (1, 0) => sub_legend(canvas, cx, cy, "A", "log", INK_CYAN),
         (1, 1) => sub_legend(canvas, cx, cy, "S", "ln", INK_CYAN),
         (1, 2) => sub_legend(canvas, cx, cy, "D", "√x", INK_CYAN),
-        (1, 3) => sub_legend(canvas, cx, cy, "F", "±", INK_CYAN),
+        (1, 3) => {
+            canvas.text_centered("F", cx - 19, cy, 28, INK_WHITE);
+            canvas.text_centered("+", cx + 4, cy - 5, 16, INK_CYAN);
+            canvas.line(cx + 4, cy + 9, cx + 23, cy - 10, 1, INK_CYAN);
+            canvas.text_centered("−", cx + 23, cy + 6, 16, INK_CYAN);
+        }
         (1, 4) => bubble(canvas, region, "G", "4"),
         (1, 5) => bubble(canvas, region, "H", "5"),
         (1, 6) => bubble(canvas, region, "J", "6"),
@@ -400,24 +411,24 @@ fn draw_legend(canvas: &mut Canvas, def: &KeyDef, region: Rect, cx: usize, cy: u
         (2, 5) => bubble(canvas, region, "N", "2"),
         (2, 6) => bubble(canvas, region, "M", "3"),
         (2, 7) => {
-            canvas.triangle(cx - 4, cy - 8, 11, (0, -1), INK_PINK);
-            canvas.text_centered("−", cx + 20, cy + 10, 22, INK_CYAN);
+            canvas.triangle(cx - 17, cy, 9, (0, -1), INK_PINK);
+            canvas.text_centered("−", cx + 16, cy + 3, 20, INK_CYAN);
         }
         (2, 8) => {
-            canvas.text_centered("輸入", cx, cy - 4, 22, INK_WHITE);
-            canvas.text_centered("M−", cx, cy + 14, 20, INK_CYAN);
+            canvas.text_centered("輸入", cx - 16, cy, 16, INK_WHITE);
+            canvas.text_centered("M−", cx + 17, cy, 16, INK_CYAN);
         }
         (3, 1) => canvas.text_centered("求助", cx, cy, 22, INK_WHITE),
         (3, 2) => {
             canvas.text_centered("中英", cx - 14, cy, 22, INK_WHITE);
-            canvas.text_centered("數", cx + 22, cy, 22, INK_CYAN);
+            canvas.text_centered("數", cx + 22, cy, 20, INK_CYAN);
         }
         (3, 3) => {
-            canvas.text_centered("AC", cx - 22, cy - 6, 20, INK_PINK);
-            canvas.text_centered("跳出", cx + 8, cy + 8, 22, INK_WHITE);
+            canvas.text_centered("AC", cx, cy - 9, 20, INK_PINK);
+            canvas.text_centered("跳出", cx, cy + 10, 16, INK_WHITE);
         }
         (3, 4) => bubble(canvas, region, "P", "0"),
-        (3, 5) => canvas.text_centered("·", cx, cy, 32, INK_WHITE),
+        (3, 5) => canvas.circle(cx + 17, cy, 3, INK_CYAN),
         (3, 6) => {
             canvas.triangle(cx - 20, cy, 12, (-1, 0), INK_PINK);
             canvas.text_centered("=", cx + 16, cy, 24, INK_CYAN);

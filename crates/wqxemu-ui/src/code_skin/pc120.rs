@@ -349,7 +349,23 @@ fn text_left(canvas: &mut Canvas, text: &str, x: i32, center_y: i32, size: u8, c
         return;
     };
     let bottom = ink_bottom(text, size);
-    canvas.draw_text(text, x, center_y - (top + bottom) / 2, size, color);
+    let baseline = center_y - (top + bottom) / 2;
+    let mut pen = x;
+    for ch in text.chars() {
+        if matches!(ch, '◀' | '▶' | '▲' | '▼') {
+            let dir = match ch {
+                '◀' => (-1, 0),
+                '▶' => (1, 0),
+                '▲' => (0, -1),
+                _ => (0, 1),
+            };
+            canvas.triangle((pen + 8) as usize, center_y as usize, 7, dir, color);
+            pen += 16;
+        } else {
+            canvas.draw_text(&ch.to_string(), pen, baseline, size, color);
+            pen += super::text_width(&ch.to_string(), size);
+        }
+    }
 }
 
 /// Horizontal rule used as a section divider on the lid print.
@@ -451,19 +467,20 @@ fn draw_lid_print(canvas: &mut Canvas) {
         if text.starts_with('所') {
             text_left(canvas, text, 576, y, 16, INK);
         } else {
-            canvas.text_centered("●", 566, y as usize, 16, INK_WHITE);
+            canvas.circle(568, y as usize, 7, INK_WHITE);
             text_left(canvas, text, 580, y, 16, INK);
         }
     }
     text_left(
         canvas,
         "〈查找〉状态下，按 输入 键浏览，之后按 Z 键增加记录，按 S 键删除记录。",
-        406,
+        427,
         555,
         16,
         INK,
     );
 
+    canvas.circle(412, 555, 7, INK_WHITE);
     // Tree headings.
     blue_box(canvas, 120, 127, 144, 27, "PC-120功能");
     blue_box(canvas, 120, 332, 144, 28, "杂 项");
@@ -652,8 +669,8 @@ fn draw_base(canvas: &mut Canvas, screen: Rect) {
     }
 
     // GLOBAL VIEW and the model plate.
-    canvas.text_centered("GLOBAL VIEW", 857, 1000, 20, INK_WHITE);
-    canvas.text_centered("PC-120", 970, 1000, 20, INK_TITLE);
+    canvas.text_centered("GLOBAL VIEW", 857, 1016, 20, INK_WHITE);
+    canvas.text_centered("PC-120", 970, 1016, 20, INK_TITLE);
 
     // Four diagonal capsule keys with their captions.
     for (index, (cx, cy)) in DIAMONDS.into_iter().enumerate() {
@@ -733,6 +750,13 @@ fn draw_captions(canvas: &mut Canvas) {
     for (text, column) in row_one {
         canvas.text_centered(text, COLUMNS[column] + 14, 1070, 16, CAPTION);
     }
+    let x = COLUMNS[8] + 14;
+    let y = ROWS[0] - 43;
+    canvas.ellipse(x, y + 3, 8, 4, CAPTION);
+    canvas.circle(x, y + 3, 2, KEY_TOP);
+    canvas.line(x - 9, y - 3, x - 4, y - 6, 3, CAPTION);
+    canvas.line(x - 4, y - 6, x + 4, y - 6, 3, CAPTION);
+    canvas.line(x + 4, y - 6, x + 9, y - 3, 3, CAPTION);
     let row_two: [(&str, usize); 6] = [
         ("10ˣ", 0),
         ("eˣ", 1),
@@ -744,7 +768,7 @@ fn draw_captions(canvas: &mut Canvas) {
     for (text, column) in row_two {
         canvas.text_centered(text, COLUMNS[column] + 14, 1146, 16, CAPTION);
     }
-    let row_three: [(&str, usize); 3] = [("y√x", 0), ("X!", 1), ("orr", 2)];
+    let row_three: [(&str, usize); 3] = [("ʸ√x", 0), ("X!", 1), ("°'''", 2)];
     for (text, column) in row_three {
         canvas.text_centered(text, COLUMNS[column] + 14, 1221, 16, CAPTION);
     }
@@ -759,7 +783,7 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
         (3, 0) => {
             canvas.rounded_rect(region, 14, KEY_EDGE);
             canvas.gradient_rounded_rect(inset(region, 4), 11, PINK_TOP, PINK_BOTTOM);
-            canvas.text_centered("ON/OFF", cx, cy, 18, 0xFFF3F5);
+            canvas.text_centered("ON/OFF", cx, cy, 16, 0xFFF3F5);
         }
         _ => {
             canvas.rounded_rect(region, 14, KEY_EDGE);
@@ -783,7 +807,12 @@ fn draw_legend(canvas: &mut Canvas, def: &KeyDef, region: Rect, cx: usize, cy: u
         (1, 0) => sub_legend(canvas, cx, cy, "A", "log", INK_CYAN),
         (1, 1) => sub_legend(canvas, cx, cy, "S", "ln", INK_CYAN),
         (1, 2) => sub_legend(canvas, cx, cy, "D", "√x", INK_CYAN),
-        (1, 3) => sub_legend(canvas, cx, cy, "F", "±", INK_CYAN),
+        (1, 3) => {
+            canvas.text_centered("F", cx - 19, cy, 28, INK_WHITE);
+            canvas.text_centered("+", cx + 4, cy - 5, 16, INK_CYAN);
+            canvas.line(cx + 4, cy + 9, cx + 23, cy - 10, 1, INK_CYAN);
+            canvas.text_centered("−", cx + 23, cy + 6, 16, INK_CYAN);
+        }
         (1, 4) => bubble(canvas, region, "G", "4"),
         (1, 5) => bubble(canvas, region, "H", "5"),
         (1, 6) => bubble(canvas, region, "J", "6"),
@@ -793,19 +822,19 @@ fn draw_legend(canvas: &mut Canvas, def: &KeyDef, region: Rect, cx: usize, cy: u
         (2, 1) => sub_legend(canvas, cx, cy, "X", "π", INK_CYAN),
         (2, 2) => sub_legend(canvas, cx, cy, "C", "EXP", INK_CYAN),
         (2, 3) => {
-            canvas.text_centered("V", cx - 16, cy, 30, INK_WHITE);
-            canvas.text_centered("C", cx + 14, cy + 8, 18, INK_PINK);
+            canvas.text_centered("V", cx - 16, cy, 28, INK_WHITE);
+            canvas.text_centered("C", cx + 14, cy + 8, 16, INK_PINK);
         }
         (2, 4) => bubble(canvas, region, "B", "1"),
         (2, 5) => bubble(canvas, region, "N", "2"),
         (2, 6) => bubble(canvas, region, "M", "3"),
         (2, 7) => {
-            canvas.triangle(cx - 4, cy - 8, 11, (0, -1), INK_PINK);
-            canvas.text_centered("−", cx + 20, cy + 10, 20, INK_CYAN);
+            canvas.triangle(cx - 17, cy, 9, (0, -1), INK_PINK);
+            canvas.text_centered("−", cx + 16, cy + 3, 20, INK_CYAN);
         }
         (2, 8) => {
-            canvas.text_centered("輸入", cx, cy - 4, 20, INK_WHITE);
-            canvas.text_centered("M−", cx, cy + 14, 18, INK_CYAN);
+            canvas.text_centered("輸入", cx - 16, cy, 16, INK_WHITE);
+            canvas.text_centered("M−", cx + 17, cy, 16, INK_CYAN);
         }
         (3, 1) => canvas.text_centered("求助", cx, cy, 20, INK_WHITE),
         (3, 2) => {
@@ -813,37 +842,37 @@ fn draw_legend(canvas: &mut Canvas, def: &KeyDef, region: Rect, cx: usize, cy: u
             canvas.text_centered("數", cx + 22, cy, 20, INK_CYAN);
         }
         (3, 3) => {
-            canvas.text_centered("AC", cx - 20, cy - 6, 18, INK_PINK);
-            canvas.text_centered("跳出", cx + 8, cy + 8, 20, INK_WHITE);
+            canvas.text_centered("AC", cx, cy - 9, 20, INK_PINK);
+            canvas.text_centered("跳出", cx, cy + 10, 16, INK_WHITE);
         }
         (3, 4) => bubble(canvas, region, "P", "0"),
-        (3, 5) => canvas.text_centered("·", cx, cy, 30, INK_WHITE),
+        (3, 5) => canvas.circle(cx + 17, cy, 3, INK_CYAN),
         (3, 6) => {
             canvas.triangle(cx - 18, cy, 11, (-1, 0), INK_PINK);
-            canvas.text_centered("=", cx + 15, cy, 22, INK_CYAN);
+            canvas.text_centered("=", cx + 15, cy, 20, INK_CYAN);
         }
         (3, 7) => {
             canvas.triangle(cx - 15, cy, 11, (0, 1), INK_PINK);
-            canvas.text_centered("+", cx + 15, cy, 22, INK_CYAN);
+            canvas.text_centered("+", cx + 15, cy, 20, INK_CYAN);
         }
         (3, 8) => {
             canvas.triangle(cx - 22, cy, 11, (1, 0), INK_PINK);
-            canvas.text_centered("M+", cx + 11, cy + 2, 18, INK_CYAN);
+            canvas.text_centered("M+", cx + 11, cy + 2, 16, INK_CYAN);
         }
         _ => canvas.text_centered(def.label, cx, cy, 20, INK_WHITE),
     }
 }
 
 fn sub_legend(canvas: &mut Canvas, cx: usize, cy: usize, letter: &str, sub: &str, color: u32) {
-    canvas.text_centered(letter, cx - 16, cy, 30, INK_WHITE);
+    canvas.text_centered(letter, cx - 16, cy, 28, INK_WHITE);
     canvas.text_centered(sub, cx + 13, cy + 8, 16, color);
 }
 
 fn bubble(canvas: &mut Canvas, region: Rect, letter: &str, digit: &str) {
     let cx = region.x + region.width / 2;
     let cy = region.y + region.height / 2;
-    canvas.text_centered(letter, cx - 16, cy, 30, INK_WHITE);
+    canvas.text_centered(letter, cx - 16, cy, 28, INK_WHITE);
     let bx = cx + 17;
     canvas.rounded_rect(Rect::centered(bx, cy + 1, 27, 40), 8, BUBBLE);
-    canvas.text_centered(digit, bx, cy + 1, 22, BUBBLE_INK);
+    canvas.text_centered(digit, bx, cy + 1, 24, BUBBLE_INK);
 }

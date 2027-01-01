@@ -108,6 +108,9 @@ for size in BRAND_SIZES:
 
 jobs += [(ch, 20, CJK_FONT) for ch in "搜索"]
 jobs += [(ch, 14, CJK_FONT) for ch in "授权"]
+# PC700 phonetic key labels.
+jobs += [(ch, 14, CJK_FONT) for ch in "ㄆㄅㄊㄉㄍˇㄐˋㄔㄓㄗˊㄧ˙ㄛㄟㄣㄦㄇㄋㄎㄑㄕㄘㄨㄜㄠㄈㄌㄏㄒㄖㄙㄩㄝㄡ"]
+jobs += [(ch, 16, CJK_FONT) for ch in "即确"]
 jobs.sort(key=lambda job: (ord(job[0]), job[1]))
 
 def rasterize(ch, size, font_file):

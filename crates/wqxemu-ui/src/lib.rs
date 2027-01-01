@@ -580,9 +580,9 @@ fn spec_for(model: MachineModel) -> SkinSpec {
         MachineModel::Pc700 => SkinSpec {
             screen: Rect {
                 x: 140,
-                y: 130,
+                y: 189,
                 width: 806,
-                height: 430,
+                height: 373,
             },
             lcd_background: 0x00A5_B69B,
             lcd_foreground: 0x001A_2216,
@@ -946,6 +946,35 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn pc_keypad_printed_positions_select_the_expected_keys() {
+        for (model, positions) in [
+            (
+                MachineModel::Pc506,
+                &[
+                    (86, 1299, "POWER"),
+                    (188, 1299, "HELP"),
+                    (289, 1243, "SHIFT"),
+                    (289, 1299, "IME"),
+                ][..],
+            ),
+            (MachineModel::Pc1000a, &[(1002, 1150, "输入/MR")][..]),
+        ] {
+            let skin = DeviceSkin::code(model, 4).unwrap();
+            for &(x, y, name) in positions {
+                let def = layout_for(model)
+                    .iter()
+                    .find(|def| def.label == name)
+                    .unwrap();
+                assert_eq!(
+                    skin.hit_test(skin.scale_x(x), skin.scale_y(y)),
+                    Some(SkinInput::Key(key_id_for(model, def.row, def.col))),
+                    "{name}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn gp160_skin_preserves_half_intensity_rows() {
         let lcd = vec![0xFF80_8080; LCD_WIDTH * LCD_HEIGHT];

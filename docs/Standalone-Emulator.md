@@ -184,7 +184,9 @@ keyboard with model-specific colors and raster primitives.
 
 The standalone frontend shares the default code-drawn device and physical
 keyboard mapping with RetroArch. Click the pictured keys to use the virtual
-keypad.
+keypad. On PC506, click the bottom-left ON/OFF key for power. The SHIFT
+label above the 中英数 key and the key face are separate click targets for
+Shift and input mode. On PC1000A the MR key is part of the preview layout.
 
 See [Physical Keyboard Controls](Keyboard-Controls.md) for the complete common
 and model-specific mapping.

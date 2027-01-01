@@ -19,18 +19,12 @@ const SUP: u32 = 0x601B34;
 const KEY_EDGE: u32 = 0x1B1A23;
 const KEY_TOP: u32 = 0x777D85;
 const KEY_BOTTOM: u32 = 0xC7C9C7;
-const KEY_INK: u32 = 0xFFFFFF;
-const SUB_INK: u32 = 0x13357F;
-const BUBBLE: u32 = 0x3753A0;
-const BUBBLE_INK: u32 = 0xF8FAFF;
 const ORANGE_TOP: u32 = 0xEAA955;
 const ORANGE_BOTTOM: u32 = 0xC37722;
 const PINK_TOP: u32 = 0xEDA2C0;
 const PINK_BOTTOM: u32 = 0xC67C97;
 const GREEN_TOP: u32 = 0x8BA763;
 const GREEN_BOTTOM: u32 = 0x4B6536;
-const MAROON: u32 = 0x902548;
-const RED_TEXT: u32 = 0x922347;
 const DARK_EDGE: u32 = 0x1D1B26;
 
 const COLUMNS: [usize; 10] = [86, 188, 289, 390, 492, 593, 695, 796, 897, 999];
@@ -467,7 +461,15 @@ fn draw_tilted_pill(
         0xACB3BC,
     );
     canvas.line(x0 + 2, y0 + 4, x1 + 2, y1 + 4, 7, 0x767C85);
-    canvas.text_centered(label, cx, cy, 20, 0xF7F8FA);
+    super::pc110::rotated_text(
+        canvas,
+        label,
+        cx as f32,
+        cy as f32,
+        20,
+        0xF7F8FA,
+        if y0 < y1 { 0.62 } else { -0.62 },
+    );
 }
 
 fn draw_deck(canvas: &mut Canvas) {
@@ -582,7 +584,7 @@ fn draw_superscripts(canvas: &mut Canvas) {
         ("hyp", 390),
         ("#", 909),
     ] {
-        canvas.text_centered(text, cx, 975, 20, SUP);
+        canvas.text_centered_bold(text, cx + 10, 968, 16, SUP);
     }
     // Telephone handset icon above the MC key.
     canvas.rounded_rect(Rect::centered(1010, 969, 15, 5), 2, SUP);
@@ -592,17 +594,17 @@ fn draw_superscripts(canvas: &mut Canvas) {
     for (text, cx) in [
         ("10ˣ", 98usize),
         ("eˣ", 199),
-        ("y√x", 300),
+        ("ʸ√x", 300),
         ("x²", 402),
         ("?", 808),
         ("*", 909),
         ("输入", 1010),
     ] {
-        canvas.text_centered(text, cx, 1064, 20, SUP);
+        canvas.text_centered(text, cx, 1060, 16, SUP);
     }
 
-    for (text, cx) in [(")", 98usize), ("X!", 199), ("o'''", 301)] {
-        canvas.text_centered(text, cx, 1155, 20, SUP);
+    for (text, cx) in [(")", 98usize), ("X!", 199), ("°'''", 301)] {
+        canvas.text_centered(text, cx, 1152, 16, SUP);
     }
 
     for (text, cx) in [
@@ -612,7 +614,7 @@ fn draw_superscripts(canvas: &mut Canvas) {
         ("英解 −", 592),
         ("汉解 √", 695),
     ] {
-        canvas.text_centered(text, cx, 1238, 20, SUP);
+        canvas.text_centered_bold(text, cx, 1242, 16, SUP);
     }
 }
 
@@ -621,8 +623,6 @@ fn is_orange_key(drow: u8, dcol: u8) -> bool {
 }
 
 fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
-    let cx = region.x + region.width / 2;
-    let cy = region.y + region.height / 2;
     canvas.rounded_rect(region, 18, KEY_EDGE);
     let face = inset(region, 3);
     let (top, bottom) = match (def.drow, def.dcol) {
@@ -631,148 +631,11 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
         _ => (KEY_TOP, KEY_BOTTOM),
     };
     canvas.gradient_rounded_rect(face, 15, top, bottom);
-    draw_legend(canvas, def, cx, cy);
-}
-
-fn draw_bubble(canvas: &mut Canvas, cx: usize, cy: usize, digit: &str) {
-    canvas.rounded_rect(
-        Rect {
-            x: cx,
-            y: cy - 20,
-            width: 32,
-            height: 41,
-        },
-        8,
-        BUBBLE,
+    super::pc_keypad::draw(
+        canvas,
+        wqxemu_core::MachineModel::Pc2300,
+        region,
+        def.drow,
+        def.dcol,
     );
-    canvas.text_centered(digit, cx + 16, cy, 36, BUBBLE_INK);
-}
-
-fn draw_bubble_dot(canvas: &mut Canvas, cx: usize, cy: usize) {
-    canvas.rounded_rect(
-        Rect {
-            x: cx,
-            y: cy - 20,
-            width: 32,
-            height: 41,
-        },
-        8,
-        BUBBLE,
-    );
-    canvas.circle(cx + 16, cy, 5, BUBBLE_INK);
-}
-
-fn draw_sub(canvas: &mut Canvas, cx: usize, cy: usize, letter: &str, sub: &str) {
-    canvas.text_centered(letter, cx - 18, cy, 28, KEY_INK);
-    canvas.text_centered(sub, cx + 16, cy + 3, 16, SUB_INK);
-}
-
-fn draw_legend(canvas: &mut Canvas, def: &KeyDef, cx: usize, cy: usize) {
-    match (def.drow, def.dcol) {
-        (0, 0) => draw_sub(canvas, cx, cy, "Q", "sin"),
-        (0, 1) => draw_sub(canvas, cx, cy, "W", "cos"),
-        (0, 2) => draw_sub(canvas, cx, cy, "E", "tan"),
-        (0, 3) => {
-            canvas.text_centered("R", cx - 16, cy - 4, 28, KEY_INK);
-            canvas.text_centered("1/X", cx + 12, cy + 8, 16, SUB_INK);
-        }
-        (0, 4) => {
-            canvas.text_centered("T", cx - 18, cy, 28, KEY_INK);
-            draw_bubble(canvas, cx, cy, "7");
-        }
-        (0, 5) => {
-            canvas.text_centered("Y", cx - 18, cy, 28, KEY_INK);
-            draw_bubble(canvas, cx, cy, "8");
-        }
-        (0, 6) => {
-            canvas.text_centered("U", cx - 18, cy, 28, KEY_INK);
-            draw_bubble(canvas, cx, cy, "9");
-        }
-        (0, 7) => draw_sub(canvas, cx, cy, "I", "%"),
-        (0, 8) => draw_sub(canvas, cx, cy, "O", "÷"),
-        (0, 9) => draw_sub(canvas, cx, cy, "P", "MC"),
-        (1, 0) => draw_sub(canvas, cx, cy, "A", "log"),
-        (1, 1) => draw_sub(canvas, cx, cy, "S", "ln"),
-        (1, 2) => draw_sub(canvas, cx, cy, "D", "xy"),
-        (1, 3) => draw_sub(canvas, cx, cy, "F", "√"),
-        (1, 4) => {
-            canvas.text_centered("G", cx - 18, cy, 28, KEY_INK);
-            draw_bubble(canvas, cx, cy, "4");
-        }
-        (1, 5) => {
-            canvas.text_centered("H", cx - 18, cy, 28, KEY_INK);
-            draw_bubble(canvas, cx, cy, "5");
-        }
-        (1, 6) => {
-            canvas.text_centered("J", cx - 18, cy, 28, KEY_INK);
-            draw_bubble(canvas, cx, cy, "6");
-        }
-        (1, 7) => draw_sub(canvas, cx, cy, "K", "+/−"),
-        (1, 8) => draw_sub(canvas, cx, cy, "L", "×"),
-        (1, 9) => canvas.text_centered("MR", cx + 12, cy + 4, 16, SUB_INK),
-        (2, 0) => draw_sub(canvas, cx, cy, "Z", "("),
-        (2, 1) => draw_sub(canvas, cx, cy, "X", "π"),
-        (2, 2) => draw_sub(canvas, cx, cy, "C", "EXP"),
-        (2, 3) => draw_sub(canvas, cx, cy, "V", "C"),
-        (2, 4) => {
-            canvas.text_centered("B", cx - 18, cy, 28, KEY_INK);
-            draw_bubble(canvas, cx, cy, "1");
-        }
-        (2, 5) => {
-            canvas.text_centered("N", cx - 18, cy, 28, KEY_INK);
-            draw_bubble(canvas, cx, cy, "2");
-        }
-        (2, 6) => {
-            canvas.text_centered("M", cx - 18, cy, 28, KEY_INK);
-            draw_bubble(canvas, cx, cy, "3");
-        }
-        (2, 7) => {
-            canvas.triangle(cx - 18, cy - 6, 7, (0, -1), MAROON);
-            canvas.triangle(cx - 18, cy + 6, 7, (0, -1), MAROON);
-            canvas.text_centered("税", cx + 8, cy, 24, KEY_INK);
-        }
-        (2, 8) => {
-            canvas.triangle(cx - 15, cy, 13, (0, -1), MAROON);
-            canvas.text_centered("−", cx + 16, cy + 5, 20, SUB_INK);
-        }
-        (2, 9) => {
-            canvas.triangle(cx - 17, cy - 7, 7, (0, 1), MAROON);
-            canvas.triangle(cx - 17, cy + 6, 7, (0, 1), MAROON);
-            canvas.text_centered("M−", cx + 13, cy, 20, SUB_INK);
-        }
-        (3, 0) => canvas.text_centered("求助", cx, cy, 22, RED_TEXT),
-        (3, 1) => canvas.text_centered("中英数", cx, cy, 22, KEY_INK),
-        (3, 2) => canvas.text_centered("输入法", cx, cy, 22, KEY_INK),
-        (3, 3) => {
-            canvas.text_centered("跳出", cx - 5, cy - 9, 22, KEY_INK);
-            canvas.text_centered("AC", cx + 14, cy + 10, 14, RED_TEXT);
-        }
-        (3, 4) => {
-            canvas.text_centered("符", cx - 17, cy - 11, 20, KEY_INK);
-            canvas.text_centered("号", cx - 17, cy + 11, 20, KEY_INK);
-            draw_bubble(canvas, cx, cy, "0");
-        }
-        (3, 5) => {
-            canvas.circle(cx - 18, cy, 5, KEY_INK);
-            draw_bubble_dot(canvas, cx, cy);
-        }
-        (3, 6) => {
-            canvas.text_centered("空格", cx, cy - 8, 22, KEY_INK);
-            canvas.text_centered("=", cx, cy + 10, 16, SUB_INK);
-        }
-        (3, 7) => {
-            canvas.rounded_rect(Rect::centered(cx - 25, cy, 5, 22), 1, MAROON);
-            canvas.triangle(cx - 7, cy, 11, (-1, 0), MAROON);
-        }
-        (3, 8) => {
-            canvas.triangle(cx - 15, cy, 11, (0, 1), MAROON);
-            canvas.text_centered("+", cx + 16, cy + 5, 24, SUB_INK);
-        }
-        (3, 9) => {
-            canvas.triangle(cx - 14, cy, 11, (1, 0), MAROON);
-            canvas.rounded_rect(Rect::centered(cx + 1, cy, 5, 22), 1, MAROON);
-            canvas.text_centered("M+", cx + 16, cy + 6, 20, SUB_INK);
-        }
-        _ => canvas.text_centered(def.label, cx, cy, 20, KEY_INK),
-    }
 }

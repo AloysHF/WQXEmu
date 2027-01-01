@@ -17,12 +17,9 @@ const PANEL: u32 = 0x1E2947;
 const GLASS: u32 = 0xA6B79C;
 const BRAND: u32 = 0xA6F4EB;
 const SUP: u32 = 0xF2EEFA;
-const CYAN: u32 = 0xA7F8EE;
 const KEY_EDGE: u32 = 0x14141C;
 const KEY_TOP: u32 = 0x575B69;
 const KEY_BOTTOM: u32 = 0x363A48;
-const BUBBLE: u32 = 0xFBF69A;
-const BUBBLE_INK: u32 = 0x1E2230;
 const KEYCAP_TOP: u32 = 0xC7CEE3;
 const KEYCAP_BOTTOM: u32 = 0x8D95AF;
 const KEYCAP_INK: u32 = 0x1B2338;
@@ -31,13 +28,13 @@ const PINK_BOTTOM: u32 = 0xD0839C;
 const ONOFF_TOP: u32 = 0xC3CBE1;
 const ONOFF_BOTTOM: u32 = 0x9098B2;
 const BEIGE: u32 = 0x989BA1;
-const STAR: u32 = 0x363C51;
+const STAR: u32 = 0x1C2439;
 
 /// Keypad grid: ten columns and four rows.
 const COLUMNS: [usize; 10] = [86, 188, 289, 390, 492, 593, 694, 796, 897, 998];
 const ROWS: [usize; 4] = [1045, 1134, 1224, 1314];
 const KEY_WIDTH: usize = 80;
-const KEY_HEIGHT: usize = 48;
+const KEY_HEIGHT: usize = 54;
 
 pub(super) fn key_region(def: &KeyDef) -> Option<Rect> {
     let column = *COLUMNS.get(def.dcol as usize)?;
@@ -49,7 +46,7 @@ pub(super) fn draw(canvas: &mut Canvas, screen: Rect, layout: &[KeyDef]) {
     draw_shell(canvas);
     draw_lid(canvas, screen);
     draw_base(canvas);
-    draw_captions(canvas);
+    super::pc_keypad::captions(canvas, wqxemu_core::MachineModel::Pc505, COLUMNS, ROWS, SUP);
     for def in layout {
         if let Some(region) = key_region(def) {
             draw_key(canvas, def, region);
@@ -281,64 +278,6 @@ fn body_color(y: usize) -> u32 {
     BODY_STOPS[BODY_STOPS.len() - 1].1
 }
 
-/// Filled five-pointed star built from fan triangles.
-fn star_fill(canvas: &mut Canvas, cx: i32, cy: i32, outer: i32, color: u32) {
-    let inner = outer * 42 / 100;
-    let mut points = [(0i32, 0i32); 10];
-    for (index, slot) in points.iter_mut().enumerate() {
-        let radius = if index % 2 == 0 { outer } else { inner };
-        // Start at the top point and step clockwise.
-        let angle = -std::f32::consts::FRAC_PI_2 + index as f32 * std::f32::consts::PI / 5.0;
-        *slot = (
-            cx + (radius as f32 * angle.cos()) as i32,
-            cy + (radius as f32 * angle.sin()) as i32,
-        );
-    }
-    for index in 0..10 {
-        let (ax, ay) = points[index];
-        let (bx, by) = points[(index + 1) % 10];
-        for step in 0..=14 {
-            let x = ax + (bx - ax) * step / 14;
-            let y = ay + (by - ay) * step / 14;
-            canvas.line(
-                cx.max(0) as usize,
-                cy.max(0) as usize,
-                x.max(0) as usize,
-                y.max(0) as usize,
-                2,
-                color,
-            );
-        }
-    }
-}
-
-/// Outlined five-pointed star.
-fn star_outline(canvas: &mut Canvas, cx: i32, cy: i32, outer: i32, thickness: usize, color: u32) {
-    let inner = outer * 42 / 100;
-    let mut points = [(0i32, 0i32); 10];
-    for (index, slot) in points.iter_mut().enumerate() {
-        let radius = if index % 2 == 0 { outer } else { inner };
-        let angle = -std::f32::consts::FRAC_PI_2 + index as f32 * std::f32::consts::PI / 5.0;
-        *slot = (
-            cx + (radius as f32 * angle.cos()) as i32,
-            cy + (radius as f32 * angle.sin()) as i32,
-        );
-    }
-    for index in 0..10 {
-        let (ax, ay) = points[index];
-        let (bx, by) = points[(index + 1) % 10];
-        canvas.line(
-            ax.max(0) as usize,
-            ay.max(0) as usize,
-            bx.max(0) as usize,
-            by.max(0) as usize,
-            thickness,
-            color,
-        );
-    }
-}
-
-/// Scanline-filled ellipse.
 fn ellipse(canvas: &mut Canvas, cx: usize, cy: usize, rx: usize, ry: usize, color: u32) {
     for dy in 0..=ry {
         for sign in [0isize, 1] {
@@ -476,6 +415,7 @@ fn draw_shell(canvas: &mut Canvas) {
 }
 
 fn draw_lid(canvas: &mut Canvas, screen: Rect) {
+    super::pc500::stars(canvas, STAR);
     // Dark navy printed panel that carries the LCD window.
     canvas.rounded_rect(
         Rect {
@@ -540,20 +480,14 @@ fn draw_lid(canvas: &mut Canvas, screen: Rect) {
     {
         canvas.text_centered(label, 822, cy, 16, INK_WHITE);
         canvas.circle(cx, cy, 15, 0xFBFBF6);
-        canvas.text_centered(&format!("F{}", index + 1), cx, cy, 14, 0x1B2436);
+        canvas.text_centered(&format!("F{}", index + 1), cx, cy, 16, INK_WHITE);
     }
 
     // Star print on the light-blue right side of the lid.
-    star_outline(canvas, 950, 192, 78, 3, STAR);
-    star_outline(canvas, 975, 333, 80, 3, STAR);
-    star_fill(canvas, 1009, 100, 30, STAR);
-    star_fill(canvas, 1003, 447, 32, STAR);
-    star_fill(canvas, 915, 456, 32, STAR);
-    star_fill(canvas, 1050, 250, 22, STAR);
-
     // Brand block: cyan brush script plus the model digits.
-    canvas.text_centered("文曲星", 161, 583, 48, BRAND);
-    canvas.text_centered("PC 505", 320, 584, 46, 0xFFFFFF);
+    canvas.text_centered_italic("文曲星", 161, 583, 48, BRAND);
+    canvas.text_centered_italic("PC", 284, 582, 46, 0xFFFFFF);
+    canvas.text_centered_italic("505", 362, 590, 32, 0xFFFFFF);
 
     // Beige signature plate.
     ellipse(canvas, 795, 583, 222, 48, BEIGE);
@@ -561,26 +495,7 @@ fn draw_lid(canvas: &mut Canvas, screen: Rect) {
 }
 
 fn draw_base(canvas: &mut Canvas) {
-    // Arc-shaped speaker grille in the top-right corner of the deck.
-    for (row, y) in (784..=952).step_by(18).enumerate() {
-        let shift = if row % 2 == 0 { 0 } else { 14 };
-        for i in 0..12 {
-            let x = 750 + shift + i * 28;
-            let dx = x as isize - 1085;
-            let dy = y as isize - 860;
-            if dx * dx + dy * dy <= 250 * 250 {
-                canvas.circle(x, y, 5, 0x141C2C);
-            }
-        }
-    }
-    // Curved ridge that separates the grille from the keypad.
-    for step in 0..=80 {
-        let angle = (118.0f32 + step as f32 * 1.5).to_radians();
-        let x = (1085.0 + 258.0 * angle.cos()) as usize;
-        let y = (860.0 + 258.0 * angle.sin()) as usize;
-        canvas.circle(x, y, 2, 0x3A4460);
-    }
-
+    super::pc500::grille(canvas, 822);
     // Feature labels under the lid edge: 汉英 / 记事 / ...
     for (label, cx) in [
         ("汉英", 113usize),
@@ -623,13 +538,14 @@ fn draw_base(canvas: &mut Canvas) {
     for (label, cx) in [("发音", 113usize), ("报时", 224), ("快捷", 334)] {
         canvas.rounded_rect(Rect::centered(cx, 957, 82, 38), 18, 0x1B1B24);
         canvas.gradient_rounded_rect(Rect::centered(cx, 957, 78, 34), 16, PINK_TOP, PINK_BOTTOM);
-        canvas.text_centered(label, cx, 957, 16, 0x2A2333);
+        canvas.text_centered(label, cx, 957, 16, 0xFFFFFF);
     }
     // Round function keys on the deck.
     for (index, cx) in [429usize, 510, 590, 671].into_iter().enumerate() {
-        canvas.circle(cx, 957, 17, 0x5E646C);
-        canvas.circle(cx, 955, 15, 0x9BA1A8);
-        canvas.text_centered(&format!("F{}", index + 1), cx, 957, 14, 0x1B2436);
+        canvas.circle(cx, 957, 24, 0x1D2030);
+        canvas.circle(cx, 957, 21, 0x969BA2);
+        canvas.circle(cx, 955, 19, 0x53585F);
+        canvas.text_centered(&format!("F{}", index + 1), cx, 957, 16, INK_WHITE);
     }
     // ON/OFF key and its printed caption.
     canvas.rounded_rect(Rect::centered(777, 909, 62, 32), 8, 0x1A1C22);
@@ -637,143 +553,15 @@ fn draw_base(canvas: &mut Canvas) {
     canvas.text_centered("ON/OFF", 777, 957, 16, INK_WHITE);
 }
 
-fn draw_captions(canvas: &mut Canvas) {
-    for (text, cx) in [
-        ("sin⁻¹", 102usize),
-        ("cos⁻¹", 203),
-        ("tan⁻¹", 304),
-        ("hyp", 406),
-    ] {
-        canvas.text_centered(text, cx, 998, 16, SUP);
-    }
-    canvas.text_centered("#", 910, 998, 16, SUP);
-    // Telephone icon: handset silhouette.
-    canvas.rounded_rect(Rect::centered(1010, 996, 16, 7), 3, SUP);
-    canvas.rounded_rect(Rect::centered(1003, 1000, 6, 9), 3, SUP);
-    canvas.rounded_rect(Rect::centered(1017, 1000, 6, 9), 3, SUP);
-
-    for (text, cx) in [("10ˣ", 103usize), ("eˣ", 203), ("y√x", 304), ("x²", 405)] {
-        canvas.text_centered(text, cx, 1088, 16, SUP);
-    }
-    canvas.text_centered("*", 910, 1088, 16, SUP);
-    // Shift arrow.
-    canvas.triangle(978, 1090, 9, (0, -1), SUP);
-    canvas.rounded_rect(Rect::centered(978, 1090, 4, 10), 0, SUP);
-    canvas.text_centered("?", 1011, 1088, 16, SUP);
-
-    for (text, cx) in [(")", 102usize), ("X!", 203), ("o'''", 304)] {
-        canvas.text_centered(text, cx, 1177, 16, SUP);
-    }
-    canvas.text_centered("继续", 807, 1177, 16, SUP);
-
-    canvas.text_centered("SHIFT", 188, 1267, 16, SUP);
-    canvas.text_centered("−", 593, 1267, 16, SUP);
-}
-
 fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
-    let cx = region.x + region.width / 2;
-    let cy = region.y + region.height / 2;
-    canvas.rounded_rect(region, 13, KEY_EDGE);
-    canvas.gradient_rounded_rect(inset(region, 3), 11, KEY_TOP, KEY_BOTTOM);
-    draw_legend(canvas, def, region, cx, cy);
-}
-
-fn draw_legend(canvas: &mut Canvas, def: &KeyDef, region: Rect, cx: usize, cy: usize) {
-    match (def.drow, def.dcol) {
-        (0, 0) => sub_legend(canvas, cx, cy, "Q", "sin"),
-        (0, 1) => sub_legend(canvas, cx, cy, "W", "cos"),
-        (0, 2) => sub_legend(canvas, cx, cy, "E", "tan"),
-        (0, 3) => sub_legend(canvas, cx, cy, "R", "1/x"),
-        (0, 4) => bubble(canvas, region, "T", "7"),
-        (0, 5) => bubble(canvas, region, "Y", "8"),
-        (0, 6) => bubble(canvas, region, "U", "9"),
-        (0, 7) => sub_legend(canvas, cx, cy, "I", "%"),
-        (0, 8) => sub_legend(canvas, cx, cy, "O", "÷"),
-        (0, 9) => sub_legend(canvas, cx, cy, "P", "MC"),
-        (1, 0) => sub_legend(canvas, cx, cy, "A", "log"),
-        (1, 1) => sub_legend(canvas, cx, cy, "S", "ln"),
-        (1, 2) => sub_legend(canvas, cx, cy, "D", "xʸ"),
-        (1, 3) => sub_legend(canvas, cx, cy, "F", "√"),
-        (1, 4) => bubble(canvas, region, "G", "4"),
-        (1, 5) => bubble(canvas, region, "H", "5"),
-        (1, 6) => bubble(canvas, region, "J", "6"),
-        (1, 7) => sub_legend(canvas, cx, cy, "K", "+/−"),
-        (1, 8) => sub_legend(canvas, cx, cy, "L", "×"),
-        (1, 9) => canvas.text_centered("MR", cx, cy, 20, CYAN),
-        (2, 0) => sub_legend(canvas, cx, cy, "Z", "("),
-        (2, 1) => sub_legend(canvas, cx, cy, "X", "π"),
-        (2, 2) => sub_legend(canvas, cx, cy, "C", "EXP"),
-        (2, 3) => sub_legend(canvas, cx, cy, "V", "℃"),
-        (2, 4) => bubble(canvas, region, "B", "1"),
-        (2, 5) => bubble(canvas, region, "N", "2"),
-        (2, 6) => bubble(canvas, region, "M", "3"),
-        (2, 7) => canvas.text_centered("增值税", cx, cy, 16, INK_WHITE),
-        (2, 8) => {
-            canvas.triangle(cx - 8, cy, 9, (0, -1), CYAN);
-            canvas.text_centered("−", cx + 14, cy, 20, CYAN);
-        }
-        (2, 9) => {
-            canvas.text_centered("输入", cx, cy - 8, 16, INK_WHITE);
-            canvas.text_centered("M−", cx, cy + 10, 14, CYAN);
-        }
-        (3, 0) => canvas.text_centered("求助", cx, cy, 16, CYAN),
-        (3, 1) => canvas.text_centered("中英数", cx, cy, 16, INK_WHITE),
-        (3, 2) => canvas.text_centered("输入法", cx, cy, 16, INK_WHITE),
-        (3, 3) => {
-            canvas.text_centered("跳出", cx, cy - 8, 16, INK_WHITE);
-            canvas.text_centered("AC", cx, cy + 10, 14, CYAN);
-        }
-        (3, 4) => bubble_cjk(canvas, region, "符号", "0"),
-        (3, 5) => {
-            canvas.text_centered("·", cx - 20, cy, 24, INK_WHITE);
-            bubble_mark(canvas, region);
-        }
-        (3, 6) => {
-            canvas.text_centered("空格", cx, cy - 8, 16, INK_WHITE);
-            canvas.text_centered("=", cx, cy + 10, 16, CYAN);
-        }
-        (3, 7) => {
-            canvas.triangle(cx, cy, 10, (-1, 0), CYAN);
-        }
-        (3, 8) => {
-            canvas.triangle(cx - 12, cy - 2, 10, (0, 1), CYAN);
-            canvas.text_centered("+", cx + 12, cy, 20, CYAN);
-        }
-        (3, 9) => {
-            canvas.triangle(cx - 12, cy - 2, 10, (1, 0), CYAN);
-            canvas.text_centered("M+", cx + 14, cy, 14, CYAN);
-        }
-        _ => canvas.text_centered(def.label, cx, cy, 20, INK_WHITE),
-    }
-}
-
-fn sub_legend(canvas: &mut Canvas, cx: usize, cy: usize, letter: &str, sub: &str) {
-    canvas.text_centered(letter, cx - 14, cy, 28, INK_WHITE);
-    canvas.text_centered(sub, cx + 14, cy + 10, 14, CYAN);
-}
-
-fn bubble(canvas: &mut Canvas, region: Rect, letter: &str, digit: &str) {
-    let cx = region.x + region.width / 2;
-    let cy = region.y + region.height / 2;
-    canvas.text_centered(letter, cx - 16, cy, 28, INK_WHITE);
-    let bx = cx + 16;
-    canvas.rounded_rect(Rect::centered(bx, cy + 1, 27, 36), 7, BUBBLE);
-    canvas.text_centered(digit, bx, cy + 1, 24, BUBBLE_INK);
-}
-
-fn bubble_cjk(canvas: &mut Canvas, region: Rect, label: &str, digit: &str) {
-    let cx = region.x + region.width / 2;
-    let cy = region.y + region.height / 2;
-    canvas.text_centered(label, cx - 14, cy, 16, INK_WHITE);
-    let bx = cx + 20;
-    canvas.rounded_rect(Rect::centered(bx, cy + 1, 26, 36), 7, BUBBLE);
-    canvas.text_centered(digit, bx, cy + 1, 24, BUBBLE_INK);
-}
-
-fn bubble_mark(canvas: &mut Canvas, region: Rect) {
-    let cx = region.x + region.width / 2;
-    let cy = region.y + region.height / 2;
-    let bx = cx + 12;
-    canvas.rounded_rect(Rect::centered(bx, cy + 1, 26, 36), 7, BUBBLE);
-    canvas.text_centered("•", bx, cy + 1, 20, BUBBLE_INK);
+    canvas.rounded_rect(region, 12, 0xB3ACA0);
+    canvas.rounded_rect(inset(region, 1), 11, KEY_EDGE);
+    canvas.gradient_rounded_rect(inset(region, 4), 8, KEY_TOP, KEY_BOTTOM);
+    super::pc_keypad::draw(
+        canvas,
+        wqxemu_core::MachineModel::Pc505,
+        region,
+        def.drow,
+        def.dcol,
+    );
 }
