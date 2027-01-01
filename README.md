@@ -37,7 +37,9 @@ A Wenquxing (文曲星) electronic dictionary emulator written in Rust, using Lo
 
 ### Standalone Mode
 
-Download the latest binary from the [Releases](https://github.com/AloysHF/WQXEmu/releases) page and run:
+Download the latest binary from the [Releases](https://github.com/AloysHF/WQXEmu/releases) page.
+
+Running `wqx-emu` without any arguments opens a GUI launcher (pick the model, firmware directory and optional application file, or drag them in; preview and copy the equivalent command line, and add extra CLI arguments via a picker with completions and live validation). Passing any argument keeps the command-line behaviour below unchanged.
 
 ```bash
 wqx-emu --model nc1020 --system-dir tmp/system
