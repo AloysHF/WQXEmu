@@ -297,13 +297,13 @@ fn spec_for(model: MachineModel) -> SkinSpec {
         },
         MachineModel::Cc800 => SkinSpec {
             screen: Rect {
-                x: 105,
-                y: 96,
-                width: 575,
-                height: 299,
+                x: 106,
+                y: 97,
+                width: 673,
+                height: 296,
             },
-            lcd_background: 0x0071_9A61,
-            lcd_foreground: 0x0008_241A,
+            lcd_background: 0x006A_985F,
+            lcd_foreground: 0x000B_3B4C,
         },
         MachineModel::Nc1020 => SkinSpec {
             screen: Rect {
@@ -715,8 +715,8 @@ fn keyboard_region(model: MachineModel, row: u8, col: u8) -> Option<Rect> {
             &[1031, 1112, 1193, 1279],
         ),
         MachineModel::Cc800 => (
-            &[116, 216, 315, 413, 510, 608, 705, 801, 894, 980],
-            &[999, 1082, 1166, 1252],
+            &[119, 217, 311, 404, 497, 591, 686, 779, 872, 966],
+            &[992, 1081, 1172, 1264],
         ),
         MachineModel::Nc1020 => (
             &[105, 202, 300, 397, 494, 591, 688, 786, 883, 980],
@@ -759,10 +759,10 @@ fn keyboard_region(model: MachineModel, row: u8, col: u8) -> Option<Rect> {
         | MachineModel::Pc1300
         | MachineModel::Pc2300 => unreachable!("TC models use their own key regions"),
     };
-    let (key_w, key_h) = if model == MachineModel::Pc1000 {
-        (81, if row == 5 { 60 } else { 56 })
-    } else {
-        (82, 61)
+    let (key_w, key_h) = match model {
+        MachineModel::Pc1000 => (81, if row == 5 { 60 } else { 56 }),
+        MachineModel::Cc800 => (81, 65),
+        _ => (82, 61),
     };
     Some(Rect::centered(
         columns[col as usize],
@@ -786,10 +786,16 @@ fn pc1000_special_region(def: &KeyDef) -> Option<Rect> {
 
 fn cc800_special_region(def: &KeyDef) -> Option<Rect> {
     match (def.drow, def.dcol) {
-        (0, col @ 0..=5) => Some(Rect::centered(202 + col as usize * 136, 809, 104, 58)),
-        (0, 6) => Some(Rect::centered(312, 910, 54, 54)),
-        (1, col @ 2..=5) => Some(Rect::centered(440 + (col as usize - 2) * 103, 910, 52, 52)),
-        (1, 8) => Some(Rect::centered(885, 910, 58, 58)),
+        (0, col @ 0..=5) => {
+            let centers = [203, 338, 473, 610, 747, 882];
+            Some(Rect::centered(centers[col as usize], 810, 100, 48))
+        }
+        (0, 6) => Some(Rect::centered(312, 900, 50, 50)),
+        (1, col @ 2..=5) => {
+            let centers = [438, 543, 646, 749];
+            Some(Rect::centered(centers[col as usize - 2], 901, 48, 48))
+        }
+        (1, 8) => Some(Rect::centered(884, 899, 50, 50)),
         _ => None,
     }
 }

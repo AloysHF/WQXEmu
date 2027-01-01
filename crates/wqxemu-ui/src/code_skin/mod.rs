@@ -13,6 +13,28 @@ mod font;
 
 mod cc100;
 mod cc180;
+
+/// A hinge cylinder with a reflected band and a dark joint.
+fn barrel(canvas: &mut Canvas, rect: Rect, radius: usize, edge: u32, light: u32) {
+    canvas.rounded_rect(rect, radius, mix(edge, 0, 1, 2));
+    for row in 2..rect.height - 2 {
+        let dy = radius.saturating_sub(row.min(rect.height - 1 - row));
+        let dx = radius - (radius * radius - dy * dy).isqrt();
+        let t = row as f32 / rect.height as f32;
+        let highlight = ((1.0 - (t - 0.32).abs() * 2.0).max(0.0).powf(1.45) + 0.11).min(1.0);
+        let weight = (highlight * 255.0) as u32;
+        let color = mix(light, edge, weight, 255 - weight);
+        for col in dx + 2..rect.width - dx - 2 {
+            let side = (col.min(rect.width - 1 - col) - dx).min(9) as u32;
+            canvas.set_pixel(
+                rect.x + col,
+                rect.y + row,
+                mix(color, edge, side + 4, 9 - side),
+            );
+        }
+    }
+}
+
 mod cc300;
 mod cc360;
 mod cc800;
@@ -251,6 +273,12 @@ fn draw_keys(canvas: &mut Canvas, model: MachineModel, layout: &[KeyDef]) {
 }
 
 fn draw_key(canvas: &mut Canvas, model: MachineModel, region: Rect, def: &KeyDef) {
+    if model == MachineModel::Cc800 {
+        // CC800 draws its keyboard (keycaps, legends and captions) in its own
+        // module from measured geometry.
+        cc800::draw_key(canvas, region, def);
+        return;
+    }
     let style = key_style(model, def);
     let (inset, radius) = if model == MachineModel::Pc1000 {
         draw_pc1000_button(canvas, region, style)
@@ -397,7 +425,7 @@ fn draw_arrow_key(
     };
     // Mark text uses a separate color: dark on light bodies, light on dark keys.
     let mark_color = match (def.label, model) {
-        ("PGUP", MachineModel::Cc800 | MachineModel::Pc1000 | MachineModel::Nc3000) => 0xF0F0F0,
+        ("PGUP", MachineModel::Pc1000 | MachineModel::Nc3000) => 0xF0F0F0,
         ("PGUP", _) => 0x2A2E32,
         _ => sublabel_color(model),
     };
@@ -521,11 +549,7 @@ fn draw_labeled_key(
         }
     }
     if def.label == "ENT" {
-        let tail = if model == MachineModel::Cc800 {
-            "MB"
-        } else {
-            "MR"
-        };
+        let tail = "MR";
         draw_key_text(
             canvas,
             model,
@@ -622,16 +646,8 @@ fn draw_key_captions(canvas: &mut Canvas, model: MachineModel, region: Rect, def
                     0x1A3298,
                 );
             }
-            MachineModel::Cc800 => {
-                canvas.text_centered(
-                    caption,
-                    region.x + region.width / 2,
-                    region.y - 18,
-                    SZ_INFO,
-                    0x9B2A20,
-                );
-            }
-            MachineModel::Nc3000
+            MachineModel::Cc800
+            | MachineModel::Nc3000
             | MachineModel::Tc1000
             | MachineModel::Tc1000s
             | MachineModel::Tc808
@@ -900,13 +916,8 @@ fn key_style(model: MachineModel, def: &KeyDef) -> ButtonStyle {
             text: 0xF2F4F6,
             shape: ButtonShape::Rect(15),
         },
-        MachineModel::Cc800 => ButtonStyle {
-            face: 0x262A30,
-            border: 0x0C0E10,
-            text: 0xF5F6F7,
-            shape: ButtonShape::Rect(13),
-        },
-        MachineModel::Nc3000
+        MachineModel::Cc800
+        | MachineModel::Nc3000
         | MachineModel::Tc1000
         | MachineModel::Tc1000s
         | MachineModel::Tc808
@@ -1008,36 +1019,6 @@ fn key_style(model: MachineModel, def: &KeyDef) -> ButtonStyle {
             text: 0xE884B4,
             shape: ButtonShape::Rect(13),
         },
-        (MachineModel::Cc800, 0, 0..=5) => ButtonStyle {
-            face: 0x0BA78B,
-            border: 0x065844,
-            text: 0xF2FFFB,
-            shape: ButtonShape::Capsule,
-        },
-        (MachineModel::Cc800, 0, 6) => ButtonStyle {
-            face: 0x0BA78B,
-            border: 0x065844,
-            text: 0xF2FFFB,
-            shape: ButtonShape::Circle,
-        },
-        (MachineModel::Cc800, 1, 2..=5) => ButtonStyle {
-            face: 0xF2C231,
-            border: 0x8E6E08,
-            text: 0x8E2418,
-            shape: ButtonShape::Circle,
-        },
-        (MachineModel::Cc800, 1, 8) => ButtonStyle {
-            face: 0xBE4470,
-            border: 0x6E1E38,
-            text: 0xF6DCE6,
-            shape: ButtonShape::Circle,
-        },
-        (MachineModel::Cc800, 3, 9) => ButtonStyle {
-            face: 0x0BA78B,
-            border: 0x065844,
-            text: 0xF2FFFB,
-            shape: ButtonShape::Rect(13),
-        },
         (MachineModel::Nc2000 | MachineModel::Nc2600c, 0, _) => ButtonStyle {
             face: 0x3A9A78,
             border: 0x2A2E32,
@@ -1100,9 +1081,9 @@ fn segment_color(model: MachineModel) -> u32 {
     match model {
         MachineModel::Nc1020 => 0x1A5ECC,
         MachineModel::Pc1000 => 0x6FD1CF,
-        MachineModel::Cc800 => 0xE8C040,
         MachineModel::Nc2000 | MachineModel::Nc2600c => 0x4048C8,
-        MachineModel::Nc3000
+        MachineModel::Cc800
+        | MachineModel::Nc3000
         | MachineModel::Tc1000
         | MachineModel::Tc1000s
         | MachineModel::Tc808
@@ -1136,7 +1117,7 @@ fn segment_color(model: MachineModel) -> u32 {
 
 fn segment_text_color(model: MachineModel) -> u32 {
     match model {
-        MachineModel::Pc1000 | MachineModel::Nc3000 | MachineModel::Cc800 => 0x1A1A1A,
+        MachineModel::Pc1000 | MachineModel::Nc3000 => 0x1A1A1A,
         _ => 0xFFFFFF,
     }
 }
@@ -1177,13 +1158,13 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
             (MachineModel::Nc2000 | MachineModel::Nc2600c, 4) => "测验",
             (MachineModel::Nc2000 | MachineModel::Nc2600c, 5) => "时间",
             (MachineModel::Nc2000 | MachineModel::Nc2600c, 6) => "网络",
-            (MachineModel::Pc1000 | MachineModel::Cc800, 0) => "英汉",
-            (MachineModel::Pc1000 | MachineModel::Cc800, 1) => "名片",
-            (MachineModel::Pc1000 | MachineModel::Cc800, 2) => "计算",
-            (MachineModel::Pc1000 | MachineModel::Cc800, 3) => "提醒",
-            (MachineModel::Pc1000 | MachineModel::Cc800, 4) => "资料",
-            (MachineModel::Pc1000 | MachineModel::Cc800, 5) => "时间",
-            (MachineModel::Pc1000 | MachineModel::Cc800, 6) => "网络",
+            (MachineModel::Pc1000, 0) => "英汉",
+            (MachineModel::Pc1000, 1) => "名片",
+            (MachineModel::Pc1000, 2) => "计算",
+            (MachineModel::Pc1000, 3) => "提醒",
+            (MachineModel::Pc1000, 4) => "资料",
+            (MachineModel::Pc1000, 5) => "时间",
+            (MachineModel::Pc1000, 6) => "网络",
             (MachineModel::Nc3000, 0) => "PDA",
             (MachineModel::Nc3000, 1) => "计算",
             (MachineModel::Nc3000, 2) => "时间",
@@ -1194,7 +1175,6 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
         };
     }
     match (model, def.drow, def.dcol) {
-        (MachineModel::Cc800, 1, 8) => "",
         (MachineModel::Nc2000 | MachineModel::Nc2600c, 1, 8) => "",
         (MachineModel::Pc1000, 1, 8) => "",
         (MachineModel::Nc2000 | MachineModel::Nc2600c, 1, 2..=5) => "",
@@ -1276,10 +1256,9 @@ fn category_label(model: MachineModel, def: &KeyDef) -> Option<(&'static str, u3
         MachineModel::Nc2000 | MachineModel::Nc2600c => {
             &["汉英", "通讯", "换算", "记事", "游戏", "其他"]
         }
-        MachineModel::Pc1000 | MachineModel::Cc800 => {
-            &["汉英", "记事", "换算", "测验", "游戏", "其他"]
-        }
-        MachineModel::Nc3000
+        MachineModel::Pc1000 => &["汉英", "记事", "换算", "测验", "游戏", "其他"],
+        MachineModel::Cc800
+        | MachineModel::Nc3000
         | MachineModel::Tc1000
         | MachineModel::Tc1000s
         | MachineModel::Tc808
@@ -1313,7 +1292,6 @@ fn category_label(model: MachineModel, def: &KeyDef) -> Option<(&'static str, u3
     match (model, def.drow, def.dcol) {
         (MachineModel::Nc3000, 0, column @ 0..=5) => Some((entries[column as usize], color)),
         (MachineModel::Nc3000, _, _) => None,
-        (MachineModel::Cc800, 0, 6) => Some(("网络", color)),
         (_, 0, column @ 0..=5) => Some((entries[column as usize], color)),
         _ => None,
     }
@@ -1322,7 +1300,6 @@ fn category_label(model: MachineModel, def: &KeyDef) -> Option<(&'static str, u3
 fn category_color(model: MachineModel) -> u32 {
     match model {
         MachineModel::Nc1020 => 0xC0202C,
-        MachineModel::Cc800 => 0x3A3E42,
         _ => 0x2F55B4,
     }
 }
@@ -1350,7 +1327,6 @@ fn key_superscript(model: MachineModel, def: &KeyDef) -> Option<(&'static str, u
         return match (model, def.dcol) {
             (MachineModel::Nc2000 | MachineModel::Nc2600c, 2) => Some(("反查CAPS", color)),
             (MachineModel::Nc2000 | MachineModel::Nc2600c, 4) => Some(("录音", color)),
-            (MachineModel::Cc800, 4) => Some(("继 续", color)),
             (MachineModel::Nc3000, 4) => Some(("双解", color)),
             (MachineModel::Nc3000, 5) => Some(("英解 −", color)),
             (MachineModel::Nc3000, 6) => Some(("汉解 √", color)),
@@ -1431,8 +1407,8 @@ fn sublabel_color(model: MachineModel) -> u32 {
     match model {
         MachineModel::Nc1020 | MachineModel::Nc2000 | MachineModel::Nc2600c => 0x2456B0,
         MachineModel::Pc1000 => 0x8ED4D2,
-        MachineModel::Cc800 => 0x6FA8E0,
-        MachineModel::Nc3000
+        MachineModel::Cc800
+        | MachineModel::Nc3000
         | MachineModel::Tc1000
         | MachineModel::Tc1000s
         | MachineModel::Tc808
@@ -1506,6 +1482,14 @@ impl Canvas {
     pub(super) fn set_pixel(&mut self, x: usize, y: usize, color: u32) {
         if x < SOURCE_WIDTH && y < SOURCE_HEIGHT {
             self.pixels[y * SOURCE_WIDTH + x] = color;
+        }
+    }
+
+    pub(super) fn get_pixel(&self, x: usize, y: usize) -> u32 {
+        if x < SOURCE_WIDTH && y < SOURCE_HEIGHT {
+            self.pixels[y * SOURCE_WIDTH + x]
+        } else {
+            WINDOW_BACKGROUND
         }
     }
 
@@ -1782,6 +1766,55 @@ impl Canvas {
         );
     }
 
+    /// Draw text centred on (center_x, center_y) with its upper rows shifted
+    /// right, giving the italic slant of brand marks and number ovals.
+    pub(super) fn text_centered_italic(
+        &mut self,
+        text: &str,
+        center_x: usize,
+        center_y: usize,
+        size: u8,
+        color: u32,
+    ) {
+        let width = text_width(text, size);
+        let Some(top) = ink_top(text, size) else {
+            return;
+        };
+        let bottom = ink_bottom(text, size);
+        let baseline = center_y as i32 - (top + bottom) / 2;
+        let mut pen = center_x as i32 - width / 2;
+        for ch in text.chars() {
+            let Some(glyph) = font::glyph(ch, size) else {
+                pen += size as i32 / 2;
+                continue;
+            };
+            let x = pen + glyph.x_offset;
+            let y = baseline + glyph.y_offset;
+            for row in 0..glyph.height {
+                let shift = (glyph.height - row) as i32 / 7;
+                for column in 0..glyph.width {
+                    let alpha = glyph.alpha[row * glyph.width + column] as u32;
+                    if alpha == 0 {
+                        continue;
+                    }
+                    let pixel_x = x + column as i32 + shift;
+                    let pixel_y = y + row as i32;
+                    if pixel_x < 0
+                        || pixel_x >= SOURCE_WIDTH as i32
+                        || pixel_y < 0
+                        || pixel_y >= SOURCE_HEIGHT as i32
+                    {
+                        continue;
+                    }
+                    let index = pixel_y as usize * SOURCE_WIDTH + pixel_x as usize;
+                    let background = self.pixels[index];
+                    self.pixels[index] = mix(color, background, alpha, 255 - alpha);
+                }
+            }
+            pen += glyph.advance;
+        }
+    }
+
     /// Draw a slightly heavier weight for large key legends, keeping small
     /// annotations single-pass so they stay crisp and legible.
     pub(super) fn text_centered_bold(
@@ -2037,4 +2070,176 @@ fn ink_bottom(text: &str, size: u8) -> i32 {
         .map(|glyph| glyph.y_offset + glyph.height as i32)
         .max()
         .unwrap_or(0)
+}
+
+/// Shared scientific and navigation legends on the CC300 and CC360 decks.
+fn cc_legend(canvas: &mut Canvas, def: &KeyDef, region: Rect, lavender: bool) {
+    let (x, y) = (region.x + region.width / 2, region.y + region.height / 2);
+    let (r, k) = (def.drow as usize, def.dcol as usize);
+    let (ink, sub, cap, arrow) = if lavender {
+        (0x121020, 0x18346A, 0x153B60, 0xC04D3C)
+    } else {
+        (0xFCFCF6, 0xFFF1AD, 0x19171F, 0x58CDC0)
+    };
+    let captions = [
+        ["sin⁻¹", "cos⁻¹", "tan⁻¹", "hyp", "", "", "", "", "#", ""],
+        ["10ˣ", "eˣ", "ʸ√x", "x²", "", "", "", "?", "*", ""],
+        [")", "X!", "° ' \"", "", "", "", "", "", "", ""],
+        ["", "SHIFT", "CAPS", "", "", "−", "", "", "", ""],
+    ];
+    let caption = match (r, k, lavender) {
+        (1, 7, false) | (3, 2, false) => "",
+        (1, 9, false) => "?",
+        (2, 7, false) => "搜索",
+        (3, 4, true) => "继续",
+        _ => captions[r][k],
+    };
+    canvas.text_centered_bold(
+        caption,
+        x + if k < 4 && r < 3 { 15 } else { 0 },
+        region.y - 13,
+        if r == 3 && k < 3 { 20 } else { 16 },
+        cap,
+    );
+    if (r, k) == (0, 9) {
+        cc800::draw_handset(canvas, x + 14, region.y - 13);
+    }
+    if !lavender && k == 9 && (1..=2).contains(&r) {
+        let ax = x - 20;
+        let ay = region.y - 13;
+        let dir = if r == 1 { -1 } else { 1 };
+        canvas.line(ax, ay - 6, ax, ay + 6, 5, 0x643463);
+        canvas.triangle(
+            ax,
+            if dir < 0 { ay - 4 } else { ay + 4 },
+            6,
+            (0, dir),
+            0x643463,
+        );
+    }
+    if r < 3 && k < 7 || r < 2 && k < 9 {
+        let main = [b"QWERTYUIO", b"ASDFGHJKL", b"ZXCVBNM  "][r][k] as char;
+        canvas.text_centered(&main.to_string(), x - 17, y, 32, ink);
+        if !(4..7).contains(&k) {
+            let small = [
+                ["sin", "cos", "tan", "1/x", "", "", "", "%", "÷"],
+                ["log", "ln", "xʸ", "√", "", "", "", "+/-", "×"],
+                ["(", "π", "EXP", "C", "", "", "", "", ""],
+            ][r][k];
+            canvas.text_centered_bold(
+                small,
+                x + 15,
+                y + 6,
+                if small.len() > 2 { 16 } else { 20 },
+                if main == 'V' {
+                    if lavender {
+                        0xC54548
+                    } else {
+                        0x22A989
+                    }
+                } else {
+                    sub
+                },
+            );
+        }
+    }
+    if (4..=6).contains(&k) && (r < 3 || k < 6) {
+        let digit = if r == 3 {
+            if k == 4 { "0" } else { "·" }.to_string()
+        } else {
+            (k + 3 - r * 3).to_string()
+        };
+        let (bg, fg) = if lavender {
+            (0x1D5199, 0xFFFFFF)
+        } else {
+            (0xEED066, 0x342B23)
+        };
+        canvas.rounded_rect(
+            Rect::centered(x + 16, y, 33, 44),
+            if lavender { 9 } else { 4 },
+            bg,
+        );
+        canvas.text_centered(&digit, x + 16, y, 28, fg);
+    }
+    match (r, k) {
+        (0, 9) => {
+            canvas.text_centered("P", x - 17, y, 32, ink);
+            canvas.text_centered("MC", x + 15, y + 5, 16, sub);
+        }
+        (1, 9) => {
+            if lavender {
+                canvas.text_centered("输", x - 17, y - 10, 16, ink);
+                canvas.text_centered("入", x - 17, y + 10, 16, ink);
+            }
+            canvas.text_centered("MR", x + if lavender { 14 } else { 0 }, y + 4, 20, sub);
+        }
+        (2, 7) if !lavender => canvas.text_centered("增值税", x, y, 20, ink),
+        (2, 7) => {
+            for dy in [0, 13] {
+                canvas.triangle(x - 17, y + 5 - dy, 8, (0, -1), arrow);
+            }
+            canvas.text_centered("税", x + 12, y, 24, ink);
+        }
+        (2, 8) | (2, 9) | (3, 7..=9) => {
+            if !lavender && (r, k) == (2, 9) {
+                canvas.text_centered("输入", x, y - 10, 20, ink);
+                canvas.text_centered("M−", x + 8, y + 12, 16, sub);
+                return;
+            }
+            let (dir, label) = match (r, k) {
+                (2, 8) => ((0, -1), "−"),
+                (2, 9) => ((0, 1), "M−"),
+                (3, 7) => ((-1, 0), ""),
+                (3, 8) => ((0, 1), "+"),
+                _ => ((1, 0), "M+"),
+            };
+            if k == 9 && r == 2 {
+                canvas.triangle(x - 15, y - 8, 7, dir, arrow);
+                canvas.triangle(x - 15, y + 6, 7, dir, arrow);
+            } else {
+                canvas.triangle(x - 15, y, 10, dir, arrow);
+            }
+            canvas.text_centered_bold(label, x + 14, y + 5, 16, sub);
+        }
+        (3, 0..=3) => {
+            let label = ["求助", "中英数", "输入法", "跳出"][k];
+            canvas.text_centered_bold(
+                label,
+                x,
+                y - if k == 3 { 10 } else { 0 },
+                20,
+                if k != 0 {
+                    ink
+                } else if lavender {
+                    0x9B262A
+                } else {
+                    arrow
+                },
+            );
+            if k == 3 {
+                canvas.text_centered_bold(
+                    "AC",
+                    x + 10,
+                    y + 12,
+                    16,
+                    if lavender { 0xA03434 } else { arrow },
+                );
+            }
+        }
+        (3, 4) => {
+            canvas.text_centered("符", x - 17, y - 10, 16, ink);
+            canvas.text_centered("号", x - 17, y + 10, 16, ink);
+        }
+        (3, 5) => {
+            if lavender {
+                canvas.circle(x - 16, y + 7, 3, ink);
+            }
+            canvas.circle(x + 16, y, 3, if lavender { 0xFFFFFF } else { 0x332915 });
+        }
+        (3, 6) => {
+            canvas.text_centered("空格", x, y - 9, 20, ink);
+            canvas.text_centered("=", x + 8, y + 12, 20, sub);
+        }
+        _ => {}
+    }
 }

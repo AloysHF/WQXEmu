@@ -106,6 +106,7 @@ for size in LABEL_SIZES:
 for size in BRAND_SIZES:
     jobs += [(ch, size, BRAND_FONT) for ch in BRAND]
 
+jobs += [(ch, 20, CJK_FONT) for ch in "搜索"]
 jobs.sort(key=lambda job: (ord(job[0]), job[1]))
 
 def rasterize(ch, size, font_file):

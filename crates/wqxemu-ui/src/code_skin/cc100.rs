@@ -157,7 +157,7 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
                 ),
                 (3, 2) => {
                     canvas.text_centered(
-                        "中英数",
+                        "中 英 數",
                         region.x + region.width / 2,
                         region.y + region.height * 62 / 100,
                         24,
@@ -192,6 +192,9 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
         (row, column) if row < 3 && (4..=6).contains(&column) => {
             // Blue numeric keys (7 8 9 / 4 5 6 / 1 2 3).
             key_face(canvas, region, KEY_TOP, KEY_BOTTOM);
+            for y in (region.y + 3..region.y + region.height - 2).step_by(5) {
+                canvas.line(region.x + 2, y, region.x + region.width - 2, y, 1, 0x4C5060);
+            }
             let digit = match (row, column) {
                 (0, 4) => "7",
                 (0, 5) => "8",
@@ -205,22 +208,16 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
             };
             canvas.text_centered(
                 digit,
-                region.x + region.width / 2,
-                region.y + region.height / 2,
-                36,
+                region.x + region.width * 73 / 100,
+                region.y + region.height * 62 / 100,
+                46,
                 TEXT_BLUE,
             );
         }
         (2, 7) => {
             // Up triangle with its minus sub-label.
             key_face(canvas, region, KEY_TOP, KEY_BOTTOM);
-            canvas.triangle(
-                region.x + region.width * 36 / 100,
-                region.y + region.height * 44 / 100,
-                15,
-                (0, -1),
-                TEXT_RED,
-            );
+            outline_arrow(canvas, region, (0, -1));
             canvas.text_centered(
                 "-",
                 region.x + region.width * 72 / 100,
@@ -232,13 +229,7 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
         (3, 6) | (3, 7) | (3, 8) => {
             key_face(canvas, region, KEY_TOP, KEY_BOTTOM);
             let direction = [(-1isize, 0isize), (0, 1), (1, 0)][(def.dcol - 6) as usize];
-            canvas.triangle(
-                region.x + region.width * 36 / 100,
-                region.y + region.height * 44 / 100,
-                15,
-                direction,
-                TEXT_RED,
-            );
+            outline_arrow(canvas, region, direction);
             let sub = ["=", "+", "M+"][(def.dcol - 6) as usize];
             canvas.text_centered(
                 sub,
@@ -252,16 +243,16 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
             key_face(canvas, region, KEY_TOP, KEY_BOTTOM);
             canvas.text_centered(
                 "P",
-                region.x + region.width * 30 / 100,
-                region.y + region.height * 34 / 100,
-                20,
+                region.x + region.width * 20 / 100,
+                region.y + region.height * 29 / 100,
+                32,
                 TEXT_WHITE,
             );
             canvas.text_centered(
                 "0",
-                region.x + region.width / 2,
+                region.x + region.width * 73 / 100,
                 region.y + region.height * 66 / 100,
-                36,
+                46,
                 TEXT_BLUE,
             );
         }
@@ -278,14 +269,14 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
                 "·",
                 region.x + region.width / 2,
                 region.y + region.height * 62 / 100,
-                36,
+                46,
                 TEXT_BLUE,
             );
         }
         (2, 8) => {
             key_face(canvas, region, KEY_TOP, KEY_BOTTOM);
             canvas.text_centered(
-                "输入",
+                "輸入",
                 region.x + region.width * 40 / 100,
                 region.y + region.height * 42 / 100,
                 24,
@@ -302,11 +293,17 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
         _ => {
             key_face(canvas, region, KEY_TOP, KEY_BOTTOM);
             let (main, sup, sub) = legends(def);
+            if legend == (0, 8) {
+                let (x, y) = (region.x + 85, region.y + 18);
+                canvas.ellipse(x, y, 10, 6, TEXT_RED);
+                canvas.ellipse(x, y + 1, 6, 4, KEY_TOP);
+                canvas.line(x - 9, y - 7, x + 9, y - 7, 3, TEXT_RED);
+            }
             canvas.text_centered(
                 main,
-                region.x + region.width * 30 / 100,
-                region.y + region.height * 40 / 100,
-                28,
+                region.x + region.width * 20 / 100,
+                region.y + region.height * 29 / 100,
+                36,
                 TEXT_WHITE,
             );
             if let Some(sup) = sup {
@@ -314,7 +311,7 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
                     sup,
                     region.x + region.width * 72 / 100,
                     region.y + region.height * 28 / 100,
-                    14,
+                    16,
                     TEXT_RED,
                 );
             }
@@ -323,8 +320,8 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
                     sub,
                     region.x + region.width * 72 / 100,
                     region.y + region.height * 72 / 100,
-                    16,
-                    TEXT_BLUE,
+                    if main == "V" { 32 } else { 20 },
+                    if main == "V" { TEXT_RED } else { TEXT_BLUE },
                 );
             }
         }
@@ -352,4 +349,10 @@ fn legends(def: &KeyDef) -> (&'static str, Option<&'static str>, Option<&'static
         (2, 3) => ("V", None, Some("C")),
         _ => (def.label, None, None),
     }
+}
+
+fn outline_arrow(canvas: &mut Canvas, rect: Rect, dir: (isize, isize)) {
+    let (x, y) = (rect.x + 23, rect.y + 22);
+    canvas.triangle(x, y, 16, dir, TEXT_RED);
+    canvas.triangle(x, y, 13, dir, KEY_TOP);
 }
