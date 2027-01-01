@@ -169,6 +169,30 @@ device window has the same LCD rectangle and clickable key geometry in both
 frontends. The code skin redraws the shell, controls, labels, speaker, and
 keyboard with model-specific colors and raster primitives.
 
+To compare a shell with its reference photo, export notice-off skin PNGs at
+scale `10` (1125x1500) and run the comparison script. The script needs Pillow
+and NumPy. Run these commands from the repository root with the output
+directories already created.
+
+```bash
+cargo run --release -p wqxemu-ui --example dump_skins -- tmp/work/render 10
+python scripts/gen-shell-compare.py --render-dir tmp/work/render --out-dir tmp/work/shell-compare
+```
+
+The sheet header and terminal report the same mean absolute error (MAE) from
+the renders in `--render-dir`; pass model ids to regenerate only a subset, for
+example `python scripts/gen-shell-compare.py --render-dir tmp/work/render PC1000`.
+The comparison uses a fixed 1086x1448 canvas (reference composited on
+`(240, 240, 240)`, matching `WINDOW_BACKGROUND`, aspect-fitted and centred),
+so changing `--height` only resizes the displayed panels and never changes the
+score. Use scale `10` to reproduce the archived MAE values: the measurement is
+nearly resolution-independent, but Lanczos resampling to the fixed canvas can
+shift the score by a few hundredths at other scales. The `dump_skins` example
+does not load firmware, so it works for every model even when firmware dumps
+are unavailable; `wqx-emu --dump-skin <PATH> --scale 10` exports the same
+notice-off bitmap for a single model, but requires that model's firmware under
+`--system-dir`.
+
 ### State Management
 
 - `--state-file <PATH>` — Path to save/load a compressed session state
