@@ -3,71 +3,71 @@
 
 use wqxemu_core::KeyDef;
 
-use super::{draw_gradient_button, Canvas, Rect, SZ_INFO, SZ_KEY, SZ_LOGO, SZ_NUM, SZ_TEXT, WHITE};
+use super::{draw_gradient_button, Canvas, Rect, SZ_INFO, SZ_LOGO, SZ_NUM, SZ_TEXT, WHITE};
 
 const LCD_BG: u32 = 0x6B7665;
 
 pub(super) fn key_region(def: &KeyDef) -> Option<Rect> {
     let rect = match (def.drow, def.dcol) {
         // Column 0: top shortcut cluster and power.
-        (0, 0) => Rect::centered(334, 840, 80, 46),
-        (1, 0) => Rect::centered(334, 780, 80, 46),
-        (2, 0) => Rect::centered(436, 776, 78, 46),
-        (3, 0) => Rect::centered(536, 776, 78, 46),
-        (4, 0) => Rect::centered(634, 776, 78, 46),
-        (5, 0) => Rect::centered(732, 776, 78, 46),
-        (6, 0) => Rect::centered(88, 1296, 80, 52),
+        (0, 0) => Rect::centered(334, 845, 66, 46),
+        (1, 0) => Rect::centered(334, 780, 66, 46),
+        (2, 0) => Rect::centered(436, 779, 69, 46),
+        (3, 0) => Rect::centered(536, 779, 69, 46),
+        (4, 0) => Rect::centered(634, 779, 69, 46),
+        (5, 0) => Rect::centered(732, 779, 69, 46),
+        (6, 0) => Rect::centered(88, 1300, 80, 64),
         (7, 0) => Rect::centered(222, 811, 80, 54),
         // Column 1: F1-F4 and 1-4.
-        (row @ 0..=3, 1) => Rect::centered([436, 535, 634, 732][row as usize], 842, 70, 42),
-        (row @ 4..=7, 1) => Rect::centered([128, 220, 312, 406][row as usize - 4], 910, 72, 44),
+        (row @ 0..=3, 1) => Rect::centered([436, 535, 634, 732][row as usize], 845, 66, 42),
+        (row @ 4..=7, 1) => Rect::centered([128, 220, 312, 406][row as usize - 4], 908, 71, 44),
         // Column 2: 5-0, Q, W.
         (row @ 0..=5, 2) => {
-            Rect::centered([498, 590, 682, 775, 867, 959][row as usize], 910, 72, 44)
+            Rect::centered([498, 590, 682, 775, 867, 959][row as usize], 908, 71, 44)
         }
-        (6, 2) => Rect::centered(88, 992, 74, 58),
-        (7, 2) => Rect::centered(180, 992, 74, 58),
+        (6, 2) => Rect::centered(88, 996, 74, 65),
+        (7, 2) => Rect::centered(180, 996, 74, 65),
         // Column 3: E-P.
         (row @ 0..=7, 3) => Rect::centered(
             [270, 360, 450, 540, 630, 722, 812, 902][row as usize],
-            992,
+            996,
             74,
-            58,
+            65,
         ),
         // Column 4: A-K.
         (row @ 0..=7, 4) => Rect::centered(
             [88, 180, 270, 360, 450, 540, 630, 722][row as usize],
-            1092,
+            1096,
             74,
-            58,
+            65,
         ),
         // Column 5: L, ., Z-N.
-        (0, 5) => Rect::centered(812, 1092, 74, 58),
-        (1, 5) => Rect::centered(902, 1092, 74, 58),
+        (0, 5) => Rect::centered(812, 1096, 74, 65),
+        (1, 5) => Rect::centered(902, 1096, 74, 65),
         (row @ 2..=7, 5) => Rect::centered(
             [88, 180, 270, 360, 450, 540][row as usize - 2],
-            1192,
+            1196,
             74,
-            58,
+            65,
         ),
         // Column 6: M, -, orange row keys, F-key area pronunciation key.
-        (0, 6) => Rect::centered(630, 1192, 74, 58),
-        (1, 6) => Rect::centered(722, 1192, 74, 58),
-        (2, 6) => Rect::centered(378, 1297, 84, 56),
-        (3, 6) => Rect::centered(282, 1296, 78, 54),
-        (4, 6) => Rect::centered(864, 806, 82, 46),
-        (5, 6) => Rect::centered(186, 1296, 78, 54),
-        (6, 6) => Rect::centered(476, 1297, 78, 54),
-        (7, 6) => Rect::centered(572, 1296, 78, 54),
+        (0, 6) => Rect::centered(630, 1196, 74, 65),
+        (1, 6) => Rect::centered(722, 1196, 74, 65),
+        (2, 6) => Rect::centered(378, 1300, 84, 64),
+        (3, 6) => Rect::centered(282, 1300, 78, 64),
+        (4, 6) => Rect::centered(864, 810, 78, 56),
+        (5, 6) => Rect::centered(186, 1300, 78, 64),
+        (6, 6) => Rect::centered(476, 1300, 78, 64),
+        (7, 6) => Rect::centered(572, 1300, 78, 64),
         // Column 7: enter, navigation, page keys and help.
-        (0, 7) => Rect::centered(688, 1296, 116, 54),
+        (0, 7) => Rect::centered(688, 1300, 116, 64),
         (1, 7) => Rect::centered(882, 1246, 64, 62),
         (2, 7) => Rect::centered(882, 1382, 64, 62),
         (3, 7) => Rect::centered(814, 1313, 64, 62),
         (4, 7) => Rect::centered(949, 1313, 64, 62),
         (5, 7) => Rect::centered(992, 1096, 72, 66),
         (6, 7) => Rect::centered(992, 1194, 72, 62),
-        (7, 7) => Rect::centered(992, 993, 74, 58),
+        (7, 7) => Rect::centered(992, 996, 74, 65),
         _ => return None,
     };
     Some(rect)
@@ -80,45 +80,34 @@ pub(super) fn draw(canvas: &mut Canvas, screen: Rect, layout: &[KeyDef]) {
 
 fn draw_shell(canvas: &mut Canvas, screen: Rect) {
     // Outer silver frame.
-    canvas.gradient_rounded_rect(
-        Rect {
-            x: 16,
-            y: 0,
-            width: 1038,
-            height: 672,
-        },
-        34,
-        0xDCDCDE,
-        0xA4A4A8,
-    );
-    // Yellow striped lid.
-    canvas.gradient_rounded_rect(
-        Rect {
-            x: 30,
-            y: 12,
-            width: 1026,
-            height: 640,
-        },
-        26,
-        0xF6E6B8,
-        0xEBD296,
-    );
-    let mut x = 44;
-    while x < 1040 {
+    for (n, col) in [
+        (0, 0xC5BCB6),
+        (5, 0xE7E6E5),
+        (12, 0x766E66),
+        (16, 0x332E28),
+        (20, 0xF1E6D4),
+    ] {
         canvas.rounded_rect(
-            Rect {
-                x,
-                y: 26,
-                width: 9,
-                height: 612,
-            },
-            0,
-            0xEACF98,
+            Rect::centered(543, 332, 1045 - 2 * n, 664 - 2 * n),
+            48 - n,
+            col,
         );
-        x += 18;
     }
-
-    // LCD with silver bezel.
+    for col in 0..48 {
+        let x = 56 + col * 21;
+        let h = if (92..997).contains(&x) { 53 } else { 617 };
+        canvas.gradient_rounded_rect(Rect::centered(x, 21 + h / 2, 15, h), 1, 0xF1D48D, 0xF9DB90);
+        if h == 53 {
+            canvas.rounded_rect(Rect::centered(x, 605, 15, 77), 1, 0xF9DC96);
+        }
+    }
+    super::barrel(
+        canvas,
+        Rect::centered(545, 22, 78, 35),
+        5,
+        0x564735,
+        0xFFFFFF,
+    );
     canvas.rounded_rect(
         Rect {
             x: screen.x - 22,
@@ -126,8 +115,8 @@ fn draw_shell(canvas: &mut Canvas, screen: Rect) {
             width: screen.width + 44,
             height: screen.height + 44,
         },
-        24,
-        0xC2C2C6,
+        10,
+        0xD2C7B9,
     );
     canvas.rounded_rect(
         Rect {
@@ -136,8 +125,8 @@ fn draw_shell(canvas: &mut Canvas, screen: Rect) {
             width: screen.width + 28,
             height: screen.height + 28,
         },
-        18,
-        0xEFEFF1,
+        8,
+        0xF6EFE1,
     );
     canvas.rounded_rect(
         Rect {
@@ -149,26 +138,21 @@ fn draw_shell(canvas: &mut Canvas, screen: Rect) {
         10,
         0x232528,
     );
-    canvas.rounded_rect(screen, 6, LCD_BG);
-    canvas.rounded_rect(
-        Rect {
-            x: screen.x + 6,
-            y: screen.y + 2,
-            width: screen.width - 12,
-            height: 6,
-        },
-        3,
-        super::mix(LCD_BG, 0x000000, 5, 1),
-    );
-
-    canvas.text_centered("文曲星", 205, 48, 40, 0xC42026);
-    canvas.text_centered("www.ggv.com.cn", 410, 58, 20, 0x2A2A2A);
+    super::nc_glass(canvas, screen, 0x6D7868, LCD_BG);
+    canvas.text_centered_bold("文曲星", 205, 54, 48, 0xC42026);
+    canvas.text_centered_bold("www.ggv.com.cn", 403, 65, 24, 0x2A2A2A);
 
     for (label, y) in [("同反义", 268), ("相关", 308), ("辨析", 348), ("例句", 388)] {
-        canvas.text_centered(label, 72, y, SZ_KEY, 0x24262A);
+        if label == "同反义" {
+            canvas.text_centered_bold(label, 75, y + 6, 20, 0x24262A);
+        } else {
+            for (i, ch) in label.chars().enumerate() {
+                canvas.text_centered_bold(&ch.to_string(), 58 + 36 * i, y + 6, 20, 0x24262A);
+            }
+        }
     }
 
-    for (index, x) in [253usize, 302, 351, 400, 450, 500, 550, 600, 650, 700]
+    for (index, x) in [257usize, 323, 390, 456, 522, 588, 654, 720, 786, 852]
         .into_iter()
         .enumerate()
     {
@@ -178,63 +162,88 @@ fn draw_shell(canvas: &mut Canvas, screen: Rect) {
         } else {
             (index + 1).to_string()
         };
-        canvas.text_centered(&digit, x, 573, SZ_TEXT, WHITE);
+        canvas.text_centered_bold(&digit, x, 574, 20, WHITE);
     }
-    canvas.text_centered("TC", 951, 573, 32, 0xC42026);
-    canvas.text_centered("800", 1005, 573, 32, 0x1E1E20);
-
-    draw_hinge(canvas);
+    canvas.text_centered_bold("TC", 959, 568, 36, 0xC42026);
+    canvas.text_centered_bold("800", 1014, 574, 28, 0x1E1E20);
 
     // Lower silver cover.
     canvas.gradient_rounded_rect(
         Rect {
             x: 30,
-            y: 718,
+            y: 715,
             width: 1026,
-            height: 730,
+            height: 718,
         },
-        28,
-        0xE3E0DC,
-        0xCBC7C2,
+        48,
+        0xE1DCD8,
+        0xD5CFCA,
+    );
+    draw_hinge(canvas);
+    super::barrel(
+        canvas,
+        Rect::centered(543, 1437, 136, 20),
+        6,
+        0x7D756F,
+        0xEFEFEF,
     );
 }
 
 fn draw_hinge(canvas: &mut Canvas) {
-    for x in [110, 978] {
-        canvas.gradient_rounded_rect(Rect::centered(x, 672, 196, 58), 28, 0xE4E4E6, 0xA6A6AA);
-        canvas.rounded_rect(Rect::centered(x, 662, 150, 8), 4, 0xFFFFFF);
+    super::barrel(
+        canvas,
+        Rect::centered(543, 711, 926, 42),
+        9,
+        0x504940,
+        0xE4DCD5,
+    );
+    for x in [118, 970] {
+        super::barrel(
+            canvas,
+            Rect::centered(x, 681, 194, 58),
+            21,
+            0x60554D,
+            0xFFFFFF,
+        );
     }
-    for x in [240, 846] {
-        canvas.gradient_rounded_rect(Rect::centered(x, 676, 84, 74), 8, 0xDCDCDE, 0xB6B6BA);
+    for x in [244, 848] {
+        super::barrel(
+            canvas,
+            Rect::centered(x, 681, 86, 68),
+            4,
+            0x89827B,
+            0xF1ECEA,
+        );
     }
-    canvas.gradient_rounded_rect(Rect::centered(543, 670, 520, 64), 20, 0x26272A, 0x0B0C0E);
-    canvas.rounded_rect(Rect::centered(543, 650, 470, 6), 3, 0x45474C);
+    super::barrel(
+        canvas,
+        Rect::centered(547, 681, 522, 67),
+        5,
+        0x08080A,
+        0x29292D,
+    );
 }
-
 fn draw_keyboard(canvas: &mut Canvas, layout: &[KeyDef]) {
-    // Speaker slots on both sides of the top cluster.
-    for x in [111, 123, 135, 147, 949, 961, 973, 985] {
-        for y in [787, 848] {
-            canvas.rounded_rect(Rect::centered(x, y, 7, 36), 3, 0x2A2A2C);
+    for x in [72, 95, 119, 142, 942, 965, 988, 1011] {
+        for y in [789, 846] {
+            canvas.rounded_rect(Rect::centered(x, y, 12, 46), 6, 0x292932);
         }
     }
-
-    // Captions around the top cluster.
     for (label, x) in [("汉英", 436), ("学习", 536), ("词库", 634), ("娱乐", 732)] {
-        canvas.text_centered(label, x, 746, SZ_TEXT, 0x2A2E32);
+        canvas.text_centered_bold(label, x + 33, 743, 20, 0x2A2E32);
     }
     for (label, x) in [("插入", 436), ("删除", 533), ("查找", 632), ("修改", 730)] {
-        canvas.text_centered(label, x, 813, SZ_TEXT, 0x55585C);
+        canvas.text_centered_bold(label, x + 33, 811, 20, 0x55585C);
     }
-    for (label, x) in [("Caps", 88), ("续查", 282), ("反查", 378)] {
-        canvas.text_centered(label, x, 1250, SZ_TEXT, 0x55585C);
+    for (label, x) in [("Caps", 88), ("续查", 197), ("反查", 294), ("=", 700)] {
+        canvas.text_centered_bold(label, x, 1251, 20, 0x55585C);
     }
-    canvas.circle(805, 1180, 7, 0x1A1A1C);
-    canvas.text_centered("RESET", 862, 1180, SZ_TEXT, 0x55585C);
+    canvas.circle(808, 1190, 12, 0x1A1A1C);
+    canvas.text_centered_bold("RESET", 872, 1190, SZ_TEXT, 0x55585C);
 
     // Interface slot at the bottom edge.
-    canvas.rounded_rect(Rect::centered(543, 1418, 132, 28), 8, 0x9A9A9E);
-    canvas.rounded_rect(Rect::centered(543, 1418, 104, 18), 6, 0x3A3A3E);
+    canvas.rounded_rect(Rect::centered(543, 1404, 98, 42), 8, 0x9A9A9E);
+    canvas.rounded_rect(Rect::centered(543, 1404, 90, 32), 6, 0x3A3A3E);
 
     for def in layout {
         if let Some(region) = key_region(def) {
@@ -253,11 +262,11 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
         (4, 0) => dark_pill(canvas, region, "新华"),
         (5, 0) => dark_pill(canvas, region, "时间"),
         (6, 0) => {
-            orange_key(canvas, region, "Shift", 18);
+            orange_key(canvas, region, "Shift", 24);
         }
         (7, 0) => {
-            draw_gradient_button(canvas, region, 13, 0x7A3052, 0xF5A8CC, 0xE27FB0);
-            canvas.text_centered(
+            draw_gradient_button(canvas, region, 13, 0x191625, 0xF5A8CC, 0xE27FB0);
+            canvas.text_centered_bold(
                 "开关",
                 region.x + region.width / 2,
                 region.y + region.height / 2,
@@ -266,8 +275,8 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
             );
         }
         (row @ 0..=3, 1) => {
-            draw_gradient_button(canvas, region, 12, 0x2A2C30, 0xFAF9F2, 0xDCDAD0);
-            canvas.text_centered(
+            draw_gradient_button(canvas, region, 21, 0x2A2C30, 0xFAF9F2, 0xDCDAD0);
+            canvas.text_centered_bold(
                 &format!("F{}", row + 1),
                 region.x + region.width / 2,
                 region.y + region.height / 2,
@@ -278,8 +287,8 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
         (row @ 4..=7, 1) => blue_pill(canvas, region, ["1", "2", "3", "4"][row as usize - 4]),
         (row @ 0..=5, 2) => blue_pill(canvas, region, ["5", "6", "7", "8", "9", "0"][row as usize]),
         (4, 6) => {
-            draw_gradient_button(canvas, region, 13, 0x7A3410, 0xF8A15B, 0xE2702A);
-            canvas.text_centered(
+            draw_gradient_button(canvas, region, 13, 0x191625, 0xFFA856, 0xC54818);
+            canvas.text_centered_bold(
                 "发音",
                 region.x + region.width / 2,
                 region.y + region.height / 2,
@@ -300,16 +309,18 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
                 region.y + region.height / 2,
                 13,
                 direction,
-                0x1E3A66,
+                0x15386A,
             );
         }
         (5, 7) | (6, 7) => {
             draw_blue_nav(canvas, region);
-            let direction = if def.drow == 5 { (0, -1) } else { (0, 1) };
             let cx = region.x + region.width / 2;
             let cy = region.y + region.height / 2;
-            canvas.triangle(cx, cy - 11, 9, direction, 0x1E3A66);
-            canvas.triangle(cx, cy + 11, 9, direction, 0x1E3A66);
+            for y in [cy - 5, cy + 5] {
+                let tip = if def.drow == 5 { y - 5 } else { y + 5 };
+                canvas.line(cx - 14, 2 * y - tip, cx, tip, 5, 0x15386A);
+                canvas.line(cx, tip, cx + 14, 2 * y - tip, 5, 0x15386A);
+            }
         }
         _ => draw_letter_key(canvas, def, region),
     }
@@ -338,16 +349,24 @@ fn draw_letter_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
         return;
     }
 
-    draw_gradient_button(canvas, region, 14, 0x2A2C30, 0xFAF9EF, 0xDCD9CC);
+    draw_gradient_button(canvas, region, 14, 0x2A2C30, 0xFAF9EF, 0xCFCDBD);
+    if (def.drow, def.dcol) == (1, 6) {
+        canvas.rounded_rect(
+            Rect::centered(region.x + 37, region.y + 31, 26, 3),
+            1,
+            0x151628,
+        );
+        return;
+    }
     let label = main_label(def);
     let sub = sublabel(def);
     let is_cjk = label.chars().any(|ch| ch as u32 > 0x7F);
     let label_x = if sub.is_some() {
-        region.x + region.width * 34 / 100
+        region.x + region.width * 28 / 100
     } else {
         region.x + region.width / 2
     };
-    canvas.text_centered(
+    canvas.text_centered_bold(
         label,
         label_x,
         region.y + region.height / 2,
@@ -355,35 +374,28 @@ fn draw_letter_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
         0x22262A,
     );
     if let Some(text) = sub {
-        canvas.text_centered(
+        canvas.text_centered_bold(
             text,
             region.x + region.width * 70 / 100,
-            region.y + region.height * 68 / 100,
-            SZ_TEXT,
-            0x2F60B0,
+            region.y + region.height * 56 / 100,
+            if text.chars().count() == 1 { 24 } else { 16 },
+            0x141520,
         );
     }
     if let Some(sup) = superscript(def) {
-        canvas.text_centered(
+        canvas.text_centered_bold(
             sup,
             region.x + region.width / 2,
-            region.y - 12,
-            SZ_KEY,
+            region.y - 14,
+            20,
             0x24262A,
         );
     }
 }
 
 fn white_pill(canvas: &mut Canvas, region: Rect, label: &str, size: u8) {
-    draw_gradient_button(
-        canvas,
-        region,
-        region.height / 2,
-        0x2A2C30,
-        0xFAF9F2,
-        0xDCDAD0,
-    );
-    canvas.text_centered(
+    draw_gradient_button(canvas, region, 10, 0x2A2C30, 0xFAF9F2, 0xDCDAD0);
+    canvas.text_centered_bold(
         label,
         region.x + region.width / 2,
         region.y + region.height / 2,
@@ -401,12 +413,12 @@ fn dark_pill(canvas: &mut Canvas, region: Rect, label: &str) {
         0x50545C,
         0x2E3238,
     );
-    canvas.text_centered(
+    canvas.text_centered_bold(
         label,
         region.x + region.width / 2,
         region.y + region.height / 2,
         20,
-        0xF0ECC8,
+        0xFFFFFF,
     );
 }
 
@@ -419,7 +431,7 @@ fn blue_pill(canvas: &mut Canvas, region: Rect, digit: &str) {
         0x7FB0E8,
         0x3D73C4,
     );
-    canvas.text_centered(
+    canvas.text_centered_bold(
         digit,
         region.x + region.width / 2,
         region.y + region.height / 2,
@@ -433,8 +445,8 @@ fn draw_blue_nav(canvas: &mut Canvas, region: Rect) {
 }
 
 fn orange_key(canvas: &mut Canvas, region: Rect, label: &str, size: u8) {
-    draw_gradient_button(canvas, region, 18, 0x7A3410, 0xF8A15B, 0xE2702A);
-    canvas.text_centered(
+    draw_gradient_button(canvas, region, 18, 0x191625, 0xFFA856, 0xC54818);
+    canvas.text_centered_bold(
         label,
         region.x + region.width / 2,
         region.y + region.height / 2,
@@ -453,7 +465,7 @@ fn main_label(def: &KeyDef) -> &'static str {
         (1, 5) => ".",
         (row @ 2..=7, 5) => ["Z", "X", "C", "V", "B", "N"][row as usize - 2],
         (0, 6) => "M",
-        (1, 6) => "−",
+
         (7, 7) => "帮助",
         _ => def.label,
     }
@@ -482,8 +494,8 @@ fn sublabel(def: &KeyDef) -> Option<&'static str> {
         (2, 5) => Some("("),
         (3, 5) => Some("π"),
         (4, 5) => Some("exp"),
-        (6, 5) => Some("AC"),
-        (7, 5) => Some("c"),
+        (7, 5) => Some("AC"),
+        (0, 6) => Some("C"),
         _ => None,
     }
 }
@@ -494,7 +506,7 @@ fn superscript(def: &KeyDef) -> Option<&'static str> {
         (7, 2) => Some("cos⁻¹"),
         (0, 3) => Some("tan⁻¹"),
         (1, 3) => Some("hyp"),
-        (7, 3) => Some("#"),
+
         (0, 4) => Some("10ˣ"),
         (1, 4) => Some("eˣ"),
         (2, 4) => Some("ʸ√x"),

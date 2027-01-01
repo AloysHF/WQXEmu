@@ -5,9 +5,7 @@
 
 use wqxemu_core::{KeyDef, MachineModel};
 
-use super::{
-    draw_gradient_button, Canvas, Rect, SZ_INFO, SZ_KEY, SZ_LOGO, SZ_NUM, SZ_SMALL, SZ_TEXT,
-};
+use super::{draw_gradient_button, Canvas, Rect, SZ_KEY, SZ_NUM, SZ_SMALL, SZ_TEXT};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Variant {
@@ -15,8 +13,8 @@ pub(super) enum Variant {
     Tc1000s,
 }
 
-const COLUMNS: [usize; 10] = [110, 206, 302, 398, 495, 591, 688, 784, 880, 976];
-const ROWS: [usize; 4] = [1060, 1156, 1250, 1346];
+const COLUMNS: [usize; 10] = [111, 207, 303, 399, 495, 591, 687, 783, 879, 975];
+const ROWS: [usize; 4] = [1060, 1154, 1249, 1345];
 const HOTKEY_X: [usize; 6] = [241, 354, 466, 578, 690, 802];
 const FKEY_X: [usize; 4] = [216, 318, 422, 526];
 const DOT_X: [usize; 9] = [266, 335, 404, 472, 542, 610, 680, 748, 816];
@@ -37,7 +35,6 @@ struct Palette {
     text: u32,
     brand: u32,
     caption: u32,
-    caption_dim: u32,
     label_on_green: u32,
     dot_fill: u32,
     dot_text: u32,
@@ -77,19 +74,18 @@ fn palette(variant: Variant) -> Palette {
             rim_bottom: 0xC2A066,
             upper_top: 0xE1DBD0,
             upper_bottom: 0xD4CDC2,
-            lower_top: 0xE2DCD1,
-            lower_bottom: 0xCEC7BC,
+            lower_top: 0xD7CFC6,
+            lower_bottom: 0xD8CDC1,
             text: 0x2A2C30,
             brand: 0x544E46,
             caption: 0x2F3236,
-            caption_dim: 0xA8ACB0,
             label_on_green: 0x33383A,
             dot_fill: 0x2E2E30,
             dot_text: 0xFFFFFF,
             hinge_bar_top: 0xE6CC90,
             hinge_bar_bottom: 0xBD9A5C,
             hinge_barrel_top: 0xE8E8EA,
-            hinge_barrel_bottom: 0x9C9CA0,
+            hinge_barrel_bottom: 0x5D5D60,
             hinge_cap_top: 0xE2C588,
             hinge_cap_bottom: 0xB28E4E,
             panel: 0x27282E,
@@ -105,33 +101,32 @@ fn palette(variant: Variant) -> Palette {
             fkey_bottom: 0xD8D3C0,
             key_top: 0xF2F0E4,
             key_bottom: 0xCFCBB9,
-            key_border: 0x3A3C40,
+            key_border: 0x1D1D27,
             key_text: 0x2A2C30,
             blue_top: 0x3369B8,
             blue_bottom: 0x1B4C99,
             sublabel: 0x2E5CA6,
             superscript: 0x24262A,
             arrow: 0xC42A34,
-            lcd_background: 0x667361,
+            lcd_background: 0x697463,
         },
         Variant::Tc1000s => Palette {
-            rim_top: 0xD8D8DC,
-            rim_bottom: 0x8E8E94,
+            rim_top: 0x222226,
+            rim_bottom: 0x131314,
             upper_top: 0x1A1B1D,
             upper_bottom: 0x111214,
             lower_top: 0x27272A,
-            lower_bottom: 0x1B1C1F,
+            lower_bottom: 0x202024,
             text: 0xECEEF0,
             brand: 0xF2F2F4,
             caption: 0xD8DADC,
-            caption_dim: 0xA8ACB0,
             label_on_green: 0x2E3430,
             dot_fill: 0xF2F2F2,
             dot_text: 0x1A1A1C,
             hinge_bar_top: 0x242527,
             hinge_bar_bottom: 0x0C0D0F,
             hinge_barrel_top: 0xE6E6E8,
-            hinge_barrel_bottom: 0x96969A,
+            hinge_barrel_bottom: 0x515155,
             hinge_cap_top: 0x232427,
             hinge_cap_bottom: 0x111214,
             panel: 0x232326,
@@ -162,16 +157,35 @@ fn palette(variant: Variant) -> Palette {
 pub(super) fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
     let compact = model == MachineModel::Tc1000s;
     let pwr_x = if compact { 118 } else { 134 };
-    let (key_width, key_height) = if compact { (76, 68) } else { (78, 74) };
+    let (key_width, key_height) = if compact { (76, 68) } else { (74, 68) };
     match (def.drow, def.dcol) {
-        (0, col @ 0..=5) => Some(Rect::centered(HOTKEY_X[col as usize], 865, 90, 44)),
-        (0, 6) => Some(Rect::centered(632, 958, 62, 62)),
-        (1, col @ 2..=5) => Some(Rect::centered(FKEY_X[col as usize - 2], 956, 88, 48)),
-        (1, 8) => Some(Rect::centered(pwr_x, 931, 56, 56)),
-        (1, 9) => Some(Rect::centered(737, 958, 62, 62)),
+        (0, col @ 0..=5) => Some(Rect::centered(HOTKEY_X[col as usize], 867, 96, 50)),
+        (0, 6) => Some(Rect::centered(
+            632,
+            958,
+            if compact { 78 } else { 62 },
+            if compact { 48 } else { 62 },
+        )),
+        (1, col @ 2..=5) => Some(Rect::centered(
+            FKEY_X[col as usize - 2],
+            958,
+            if compact { 78 } else { 88 },
+            48,
+        )),
+        (1, 8) => Some(Rect::centered(pwr_x, 932, 56, 56)),
+        (1, 9) => Some(Rect::centered(
+            737,
+            958,
+            if compact { 78 } else { 62 },
+            if compact { 48 } else { 62 },
+        )),
         (row @ 2..=5, col @ 0..=9) => Some(Rect::centered(
-            COLUMNS[col as usize],
-            ROWS[(row - 2) as usize],
+            COLUMNS[col as usize] - usize::from(compact),
+            (if compact {
+                [1060, 1155, 1250, 1345]
+            } else {
+                ROWS
+            })[(row - 2) as usize],
             key_width,
             key_height,
         )),
@@ -186,10 +200,10 @@ pub(super) fn draw(canvas: &mut Canvas, _screen: Rect, layout: &[KeyDef], varian
     // Outer rim and the two cover halves.
     canvas.gradient_rounded_rect(
         Rect {
-            x: 38,
+            x: 41,
             y: 0,
-            width: 1010,
-            height: 1448,
+            width: 1004,
+            height: 679,
         },
         36,
         p.rim_top,
@@ -197,10 +211,10 @@ pub(super) fn draw(canvas: &mut Canvas, _screen: Rect, layout: &[KeyDef], varian
     );
     canvas.gradient_rounded_rect(
         Rect {
-            x: 52,
-            y: 22,
-            width: 982,
-            height: 640,
+            x: 63,
+            y: 20,
+            width: 958,
+            height: 618,
         },
         22,
         p.upper_top,
@@ -208,21 +222,42 @@ pub(super) fn draw(canvas: &mut Canvas, _screen: Rect, layout: &[KeyDef], varian
     );
     canvas.gradient_rounded_rect(
         Rect {
-            x: 52,
-            y: 738,
-            width: 982,
-            height: 696,
+            x: 44,
+            y: 744,
+            width: 998,
+            height: 690,
         },
         22,
         p.lower_top,
         p.lower_bottom,
     );
 
+    if compact {
+        for x in [49, 1036] {
+            canvas.gradient_rounded_rect(Rect::centered(x, 338, 15, 655), 7, 0xEBE3D8, 0xA39380);
+        }
+    }
     // Top clasp.
     canvas.rounded_rect(Rect::centered(548, 10, 88, 26), 8, 0xB8B0A2);
     canvas.rounded_rect(Rect::centered(548, 9, 78, 18), 6, 0xD6CFC2);
 
     // Brushed horizontal lines on the lower part of the top cover.
+    for (x, w) in [(136, 177), (543, 633), (947, 181)] {
+        super::barrel(
+            canvas,
+            Rect::centered(x, 15, w, 30),
+            6,
+            p.hinge_cap_bottom,
+            if compact { 0x3F3F42 } else { 0xFFE4B3 },
+        );
+    }
+    super::barrel(
+        canvas,
+        Rect::centered(546, 16, 82, 32),
+        6,
+        p.hinge_cap_bottom,
+        0xFFF5E1,
+    );
     let line_color = if compact { 0x2A2A2C } else { 0xD0C9BD };
     for y in [540, 556, 572, 588, 604, 620, 636] {
         canvas.rounded_rect(
@@ -240,17 +275,17 @@ pub(super) fn draw(canvas: &mut Canvas, _screen: Rect, layout: &[KeyDef], varian
     // Recessed LCD panel including the printed F-key margin on its right.
     let panel = if compact {
         Rect {
-            x: 138,
-            y: 92,
+            x: 139,
+            y: 88,
             width: 810,
-            height: 381,
+            height: 386,
         }
     } else {
         Rect {
-            x: 142,
-            y: 96,
-            width: 806,
-            height: 376,
+            x: 141,
+            y: 91,
+            width: 809,
+            height: 384,
         }
     };
     let bezel_outer = if compact { 0x0A0A0B } else { 0xB8B2A6 };
@@ -301,7 +336,7 @@ pub(super) fn draw(canvas: &mut Canvas, _screen: Rect, layout: &[KeyDef], varian
     }
 
     // Large brands and model name on the upper cover.
-    canvas.text_centered("文曲星", 188, 47, 34, p.brand);
+    canvas.text_centered_bold("文曲星", 181, 48, 40, p.brand);
     canvas.text_centered(
         if compact { "TC1000S" } else { "TC 1000" },
         360,
@@ -335,31 +370,50 @@ pub(super) fn draw(canvas: &mut Canvas, _screen: Rect, layout: &[KeyDef], varian
 
     // Category captions above the blue hotkeys.
     for (index, label) in CATEGORY_LABELS.iter().enumerate() {
-        canvas.text_centered(label, HOTKEY_X[index], 803, 20, p.caption);
+        canvas.text_centered(label, HOTKEY_X[index], 807, 20, p.caption);
     }
     // F-key captions.
     for (index, label) in FKEY_CAPTIONS.iter().enumerate() {
-        canvas.text_centered(label, FKEY_X[index], 908, 20, p.caption);
+        canvas.text_centered(label, FKEY_X[index] + 10, 912, 20, 0xEFEFF1);
     }
-    canvas.text_centered("视听教材", 790, 906, 14, p.caption_dim);
-
-    // ON/OFF caption above the power button.
-    let pwr_x = if compact { 118 } else { 134 };
-    canvas.text_centered("ON/OFF", pwr_x, 856, SZ_TEXT, 0xE0E2E4);
-
-    // Captions printed above the bottom key row.
-    for (label, x) in [("SHIFT", 206), ("反查", 302), ("CAPS", 398), ("续查", 495)] {
-        canvas.text_centered(label, x, 1285, SZ_TEXT, p.superscript);
+    for (ch, x, y) in [
+        ("视", 695, 920),
+        ("听", 726, 904),
+        ("教", 749, 904),
+        ("材", 779, 920),
+    ] {
+        canvas.text_centered(ch, x, y, 16, 0xEEEEEE);
     }
-
-    // Decorative pronunciation key.
+    if !compact {
+        canvas.ring(842, 957, 41, 3, p.panel_decor);
+    }
+    canvas.rounded_rect(Rect::centered(540, 1409, 102, 36), 2, 0x58504B);
+    super::barrel(
+        canvas,
+        Rect::centered(540, 1413, 88, 29),
+        4,
+        0x655E58,
+        if compact { 0xFFFFFF } else { 0xADA49C },
+    );
+    super::barrel(
+        canvas,
+        Rect::centered(543, 1438, 132, 17),
+        6,
+        0x766F68,
+        0xF1F1F1,
+    );
     draw_style(
         canvas,
         &p,
         &HotStyle::Net,
-        Rect::centered(842, 958, 62, 62),
+        Rect::centered(
+            842,
+            958,
+            if compact { 78 } else { 62 },
+            if compact { 48 } else { 62 },
+        ),
         "发音",
-        16,
+        20,
     );
 
     for def in layout {
@@ -380,80 +434,72 @@ pub(super) fn draw(canvas: &mut Canvas, _screen: Rect, layout: &[KeyDef], varian
 fn draw_lower_cover_text(canvas: &mut Canvas, variant: Variant) {
     match variant {
         Variant::Tc1000 => {
-            canvas.text_centered("完整内置", 148, 590, 16, 0x4E4E4E);
-            canvas.text_centered("新华词典", 288, 560, 16, 0x4E4E4E);
-            canvas.text_centered("剑桥美国英语词典", 330, 597, 16, 0x4E4E4E);
-            for (x, ch) in [(806, "纯"), (858, "音"), (912, "王")] {
-                canvas.text_centered(ch, x, 590, 34, 0x2C2C2C);
+            canvas.text_centered("完整内置", 148, 573, 20, 0x4E4E4E);
+            for (right, y) in [(308, 558), (388, 586)] {
+                for d in [0, 3] {
+                    canvas.line(210 + d, y - 9 + d, 216, y - 9 + d, 1, 0x484441);
+                    canvas.line(210 + d, y - 9 + d, 210 + d, y + 3, 1, 0x484441);
+                    canvas.line(right - 6, y + 9 - d, right - d, y + 9 - d, 1, 0x484441);
+                    canvas.line(right - d, y - 3, right - d, y + 9 - d, 1, 0x484441);
+                }
             }
-            canvas.text_centered("www.ggv.com.cn", 540, 642, 24, 0x3A3A3A);
+            canvas.text_centered("新华词典", 260, 558, 20, 0x4E4E4E);
+            canvas.text_centered("剑桥美国英语词典", 300, 586, 20, 0x4E4E4E);
+            for (x, ch) in [(806, "纯"), (858, "音"), (912, "王")] {
+                canvas.text_centered(ch, x, 572, if ch == "音" { 48 } else { 34 }, 0x2C2C2C);
+            }
+            canvas.text_centered_bold("www.ggv.com.cn", 543, 647, 28, 0x3A3A3A);
         }
         Variant::Tc1000s => {
-            canvas.text_centered("完整内置", 148, 590, 16, 0xB0B4B8);
+            canvas.text_centered("完整内置", 148, 573, 20, 0xB0B4B8);
             // Dictionary promo badge.
-            canvas.rounded_rect(Rect::centered(302, 600, 216, 96), 12, 0xE4E4E8);
-            canvas.gradient_rounded_rect(Rect::centered(302, 600, 206, 86), 9, 0x4E8AE0, 0xE86AA8);
-            canvas.rounded_rect(Rect::centered(258, 598, 64, 50), 4, 0xD42A2A);
-            canvas.rounded_rect(Rect::centered(254, 594, 46, 24), 2, 0xF05A50);
-            canvas.text_centered("剑桥", 350, 584, 24, 0xFFFFFF);
-            canvas.text_centered("国际英语辞典", 356, 618, 14, 0xFFFFFF);
+            canvas.rounded_rect(Rect::centered(304, 570, 208, 78), 12, 0xE4E4E8);
+            canvas.gradient_rounded_rect(Rect::centered(304, 570, 198, 68), 9, 0x4E8AE0, 0xE86AA8);
+            // Angled book and white page block.
+            for i in 0..49 {
+                canvas.line(247 + i, 575 - i / 6, 247 + i, 588 - i / 6, 1, 0xFFFFFF);
+                canvas.line(215 + i, 552 - i / 6, 247 + i, 575 - i / 6, 1, 0xDF142A);
+            }
+            canvas.text_centered("剑桥", 350, 557, 24, 0xFFFFFF);
+            canvas.text_centered("国际英语辞典", 348, 584, 16, 0xFFFFFF);
             for (x, ch, color) in [
                 (806, "纯", 0xFFFFFF),
                 (858, "音", 0xF06AA0),
                 (912, "王", 0xFFFFFF),
             ] {
-                canvas.text_centered(ch, x, 590, 34, color);
+                canvas.text_centered(ch, x, 572, if ch == "音" { 48 } else { 34 }, color);
             }
-            canvas.text_centered("www.ggv.com.cn", 540, 660, 24, 0xE4E6E8);
+            canvas.text_centered_bold("www.ggv.com.cn", 543, 647, 28, 0xE4E6E8);
         }
     }
 }
 
 fn draw_hinge(canvas: &mut Canvas, p: &Palette, compact: bool) {
-    if compact {
-        // Black body with silver barrels.
-        canvas.rounded_rect(Rect::centered(88, 700, 96, 58), 28, 0x18191B);
-        canvas.rounded_rect(Rect::centered(998, 700, 96, 58), 28, 0x18191B);
-        canvas.rounded_rect(Rect::centered(543, 700, 520, 44), 20, 0x0E0F11);
-        canvas.rounded_rect(Rect::centered(543, 692, 480, 8), 4, p.hinge_bar_top);
-        for x in [208, 872] {
-            canvas.gradient_rounded_rect(
-                Rect::centered(x, 700, 152, 58),
-                22,
-                p.hinge_barrel_top,
-                p.hinge_barrel_bottom,
-            );
-            canvas.rounded_rect(Rect::centered(x, 700, 152, 8), 4, 0xFFFFFF);
-        }
-        canvas.rounded_rect(Rect::centered(543, 726, 240, 16), 6, 0x0B0C0D);
-    } else {
-        // Gold bar with silver barrels and gold end caps.
-        canvas.gradient_rounded_rect(
-            Rect::centered(543, 700, 520, 34),
-            16,
-            p.hinge_bar_top,
-            p.hinge_bar_bottom,
+    let y = 707;
+    super::barrel(
+        canvas,
+        Rect::centered(543, y, 994, 62),
+        15,
+        p.hinge_bar_bottom,
+        p.hinge_bar_top,
+    );
+    for x in [87, 999] {
+        super::barrel(
+            canvas,
+            Rect::centered(x, y, 89, 59),
+            14,
+            p.hinge_cap_bottom,
+            if compact { p.hinge_cap_top } else { 0xF3EADB },
         );
-        canvas.rounded_rect(Rect::centered(543, 691, 460, 5), 2, 0xF2DFAF);
-        for x in [86, 1004] {
-            canvas.gradient_rounded_rect(
-                Rect::centered(x, 700, 96, 58),
-                28,
-                p.hinge_cap_top,
-                p.hinge_cap_bottom,
-            );
-        }
-        for x in [210, 880] {
-            canvas.gradient_rounded_rect(
-                Rect::centered(x, 700, 152, 58),
-                22,
-                p.hinge_barrel_top,
-                p.hinge_barrel_bottom,
-            );
-            canvas.rounded_rect(Rect::centered(x, 700, 152, 8), 4, 0xFFFFFF);
-            canvas.rounded_rect(Rect::centered(x - 70, 700, 6, 54), 2, 0x8E8E92);
-            canvas.rounded_rect(Rect::centered(x + 70, 700, 6, 54), 2, 0x8E8E92);
-        }
+    }
+    for x in if compact { [188, 895] } else { [211, 869] } {
+        super::barrel(
+            canvas,
+            Rect::centered(x, y, if compact { 124 } else { 148 }, 66),
+            4,
+            p.hinge_barrel_bottom,
+            p.hinge_barrel_top,
+        );
     }
 }
 
@@ -461,14 +507,15 @@ fn draw_panel_decor(canvas: &mut Canvas, p: &Palette, compact: bool) {
     if compact {
         // Left lightning mark and two grille clusters.
         lightning(canvas, 74, 862, p.panel_decor);
-        for x in [122, 140, 158, 176] {
-            for y in [840, 866] {
-                grille_capsule(canvas, Rect::centered(x, y, 12, 18), p.panel);
-            }
-        }
-        for x in [916, 934, 952] {
-            for y in [840, 866] {
-                grille_capsule(canvas, Rect::centered(x, y, 12, 18), p.panel);
+        for cx in [158, 947] {
+            for row in 0..4 {
+                for col in 0..4 - row {
+                    grille_capsule(
+                        canvas,
+                        Rect::centered(cx + 17 * col + row * 8 - 25, 840 + row * 16, 16, 9),
+                        p.panel,
+                    );
+                }
             }
         }
         // Right arch mark.
@@ -535,14 +582,18 @@ fn draw_style(
             draw_gradient_button(
                 canvas,
                 region,
-                region.height / 2,
+                if matches!(style, HotStyle::Net) {
+                    region.height / 2
+                } else {
+                    12
+                },
                 p.hotkey_border,
                 p.hotkey_top,
                 p.hotkey_bottom,
             );
         }
     }
-    canvas.text_centered(
+    canvas.text_centered_bold(
         label,
         region.x + region.width / 2,
         region.y + region.height / 2,
@@ -570,8 +621,15 @@ fn draw_key(canvas: &mut Canvas, variant: Variant, p: &Palette, def: &KeyDef, re
             return;
         }
         (1, col @ 2..=5) => {
-            draw_gradient_button(canvas, region, 12, p.key_border, p.fkey_top, p.fkey_bottom);
-            canvas.text_centered(
+            draw_gradient_button(
+                canvas,
+                region,
+                if compact { 24 } else { 12 },
+                p.key_border,
+                p.fkey_top,
+                p.fkey_bottom,
+            );
+            canvas.text_centered_bold(
                 FKEY_LABELS[col as usize - 2],
                 region.x + region.width / 2,
                 region.y + region.height / 2,
@@ -590,7 +648,7 @@ fn draw_key(canvas: &mut Canvas, variant: Variant, p: &Palette, def: &KeyDef, re
                 p.pink_bottom,
             );
             canvas.text_centered(
-                "ON",
+                "ON/",
                 region.x + region.width / 2,
                 region.y + 18,
                 SZ_SMALL,
@@ -612,9 +670,8 @@ fn draw_key(canvas: &mut Canvas, variant: Variant, p: &Palette, def: &KeyDef, re
         _ => {}
     }
 
-    let radius = if compact { 15 } else { region.height / 2 };
-    let is_pink = matches!((def.drow, def.dcol), (3, 9));
-    if is_pink {
+    let radius = if compact { 13 } else { region.height / 2 };
+    if (def.drow, def.dcol) == (3, 9) {
         draw_gradient_button(
             canvas,
             region,
@@ -623,164 +680,160 @@ fn draw_key(canvas: &mut Canvas, variant: Variant, p: &Palette, def: &KeyDef, re
             p.pink_top,
             p.pink_bottom,
         );
-        canvas.text_centered(
-            "输入",
-            region.x + region.width / 2,
-            region.y + region.height * 42 / 100,
-            20,
-            p.pink_text,
-        );
-        canvas.text_centered(
-            "MR",
-            region.x + region.width * 72 / 100,
-            region.y + region.height * 72 / 100,
-            SZ_TEXT,
-            p.sublabel,
-        );
+        let x = region.x + region.width / 2;
+        canvas.text_centered("输入", x, region.y + region.height / 2, 22, p.pink_text);
+        canvas.text_centered_bold("MR", x + 17, region.y - 12, 16, p.superscript);
         return;
     }
-
-    draw_gradient_button(
-        canvas,
-        region,
-        radius,
-        p.key_border,
-        p.key_top,
-        p.key_bottom,
-    );
-
-    if let Some(number) = numeric_legend(def) {
-        draw_numeric(canvas, p, def, region, number);
-        return;
-    }
-    if let Some(direction) = arrow_direction(def.label) {
-        draw_arrow(canvas, p, region, def.label, direction);
-        return;
-    }
-
-    let label = main_label(def);
-    let label_color = if matches!((def.drow, def.dcol), (5, 0)) {
-        0xD83A48
-    } else {
-        p.key_text
-    };
-    let sub = sublabel(def);
-    let label_x = if sub.is_some() {
-        region.x + region.width * 34 / 100
-    } else {
-        region.x + region.width / 2
-    };
-    canvas.text_centered(
-        label,
-        label_x,
-        region.y + region.height / 2,
-        if label.chars().any(|ch| ch as u32 > 0x7F) {
-            SZ_INFO
-        } else {
-            SZ_LOGO
-        },
-        label_color,
-    );
-    if let Some((text, red)) = sub {
-        canvas.text_centered(
-            text,
-            region.x + region.width * 70 / 100,
-            region.y + region.height * 70 / 100,
-            SZ_TEXT,
-            if red { 0xC8303C } else { p.sublabel },
-        );
-    }
-    if let Some(sup) = superscript(def) {
-        canvas.text_centered(
-            sup,
-            region.x + region.width / 2,
-            region.y - 8,
-            SZ_KEY,
-            p.superscript,
-        );
-    }
-}
-
-fn draw_numeric(
-    canvas: &mut Canvas,
-    p: &Palette,
-    def: &KeyDef,
-    region: Rect,
-    number: &'static str,
-) {
-    // Blue pill on the right half of the key.
-    let segment = Rect {
-        x: region.x + region.width * 44 / 100,
-        y: region.y + 8,
-        width: region.width * 48 / 100,
-        height: region.height - 16,
-    };
-    canvas.gradient_rounded_rect(segment, segment.height / 2, p.blue_top, p.blue_bottom);
-    let left = match (def.drow, def.dcol) {
-        (5, 4) => "符号",
-        (5, 5) => "·",
-        _ => def.label,
-    };
-    let left_size = if left.chars().any(|ch| ch as u32 > 0x7F) {
-        14
-    } else {
-        SZ_LOGO
-    };
-    canvas.text_centered(
-        left,
-        region.x + region.width * 26 / 100,
-        region.y + region.height / 2,
-        left_size,
-        p.key_text,
-    );
-    canvas.text_centered(
-        number,
-        segment.x + segment.width / 2,
-        region.y + region.height / 2,
-        SZ_LOGO,
-        super::WHITE,
-    );
-}
-
-fn draw_arrow(
-    canvas: &mut Canvas,
-    p: &Palette,
-    region: Rect,
-    label: &str,
-    direction: (isize, isize),
-) {
-    let mark = match label {
-        "PGUP" => "税",
-        "UP" => "−",
-        "PGDN" => "M−",
-        "DN" => "+",
-        "RT" => "M+",
-        _ => "",
-    };
-    let center_x = region.x + region.width / 2;
-    let center_y = region.y + region.height / 2;
-    let arrow_x = if mark.is_empty() {
-        center_x as isize
-    } else {
-        center_x as isize - 10
-    };
-    canvas.triangle(arrow_x.max(0) as usize, center_y, 12, direction, p.arrow);
-    if !mark.is_empty() {
-        let size = if mark.chars().any(|ch| ch as u32 > 0x7F) {
-            16
-        } else {
-            14
+    if compact {
+        canvas.rounded_rect(region, 14, 0xAEACAF);
+        let inset = |n| Rect {
+            x: region.x + n,
+            y: region.y + n,
+            width: region.width - 2 * n,
+            height: region.height - 2 * n,
         };
-        canvas.text_centered(
-            mark,
-            region.x + region.width / 2 + 18,
-            center_y + 2,
-            size,
-            p.key_text,
+        canvas.rounded_rect(inset(1), 13, p.key_border);
+        canvas.gradient_rounded_rect(inset(5), 9, p.key_top, p.key_bottom);
+    } else {
+        draw_gradient_button(
+            canvas,
+            region,
+            radius,
+            p.key_border,
+            p.key_top,
+            p.key_bottom,
         );
     }
+    keypad_legend(canvas, def, region, p, if compact { 1 } else { 0 });
 }
 
+/// The TC1000 pair and TC808 share a scientific keypad and shifted functions.
+pub(super) fn tc808_legend(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
+    keypad_legend(canvas, def, region, &palette(Variant::Tc1000), 2);
+}
+fn keypad_legend(canvas: &mut Canvas, def: &KeyDef, region: Rect, p: &Palette, style: u8) {
+    let (x, y) = (region.x + region.width / 2, region.y + region.height / 2);
+    let (r, k) = (def.drow, def.dcol);
+    let body = p.key_text;
+    let shifted = p.superscript;
+    let sub = p.sublabel;
+    let sy = region.y - if style == 2 { 11 } else { 12 };
+    if let Some(sup) = superscript(def) {
+        canvas.text_centered_bold(sup, x + 15, sy, if style == 1 { 20 } else { 16 }, shifted);
+    }
+    if (r, k) == (4, 2) {
+        canvas.ring(x + 6, sy - 3, 3, 1, shifted);
+        for dx in [13, 21, 25] {
+            canvas.line(x + dx, sy, x + dx + 2, sy - 6, 1, shifted);
+        }
+    }
+    if (r, k) == (2, 9) {
+        let cx = x + 14;
+        canvas.ellipse(cx, sy + 3, 8, 5, shifted);
+        canvas.circle(cx, sy + 3, 2, p.lower_top);
+        canvas.line(cx - 10, sy - 3, cx - 4, sy - 7, 3, shifted);
+        canvas.line(cx - 4, sy - 7, cx + 4, sy - 7, 3, shifted);
+        canvas.line(cx + 4, sy - 7, cx + 10, sy - 3, 3, shifted);
+    }
+    if r == 5 {
+        let (label, pos) = match k {
+            1 => ("SHIFT", x + 6),
+            2 => ("反查", x - 34),
+            4 => ("续查", x),
+            5 => ("−", x),
+            _ => ("", x),
+        };
+        canvas.text_centered_bold(label, pos, sy, 16, shifted);
+        if k == 2 {
+            canvas.text_centered_bold("CAPS", x + 25, sy, 16, shifted);
+        }
+        if k == 6 {
+            canvas.line(x - 49, sy, x - 45, sy + 6, 3, shifted);
+            canvas.line(x - 45, sy + 6, x - 38, sy - 6, 3, shifted);
+        }
+    }
+    if let Some(number) = numeric_legend(def) {
+        let bx = x + 15;
+        canvas.gradient_rounded_rect(
+            Rect::centered(bx, y, 29, region.height - 16),
+            if style == 0 { 14 } else { 5 },
+            p.blue_top,
+            p.blue_bottom,
+        );
+        if r == 5 && k == 5 {
+            canvas.circle(x - 15, y, 3, body);
+            canvas.circle(bx, y, 3, super::WHITE);
+        } else {
+            canvas.text_centered(number, bx, y, 24, super::WHITE);
+            if r == 5 {
+                canvas.text_centered("符", x - 15, y - 10, 16, body);
+                canvas.text_centered("号", x - 15, y + 9, 16, body);
+            } else {
+                canvas.text_centered(
+                    main_label(def).split('/').next().unwrap_or_default(),
+                    x - 16,
+                    y,
+                    28,
+                    body,
+                );
+            }
+        }
+    } else if let Some(dir) = arrow_direction(def.label) {
+        let label = match (r, k) {
+            (4, 7) => "税",
+            (4, 8) => "−",
+            (4, 9) => "M−",
+            (5, 8) => "+",
+            (5, 9) => "M+",
+            _ => "",
+        };
+        let ax = x - if label.is_empty() { 0 } else { 13 };
+        if r == 4 && k != 8 {
+            for dy in [0, 13] {
+                canvas.triangle(ax, y + 6 - dy, 7, dir, p.arrow);
+            }
+        } else {
+            canvas.triangle(ax, y, 9, dir, p.arrow);
+        }
+        canvas.text_centered(
+            label,
+            x + 14,
+            y + 3,
+            if label == "税" { 20 } else { 16 },
+            if label == "税" { body } else { sub },
+        );
+    } else if r == 5 {
+        let name = main_label(def);
+        if k == 3 || k == 6 {
+            canvas.text_centered_bold(name, x - 4, y - 9, 20, body);
+            canvas.text_centered_bold(
+                if k == 3 { "AC" } else { "=" },
+                x + 8,
+                y + 11,
+                16,
+                if k == 3 { p.arrow } else { sub },
+            );
+        } else {
+            canvas.text_centered_bold(name, x, y, 20, if k == 0 { p.arrow } else { body });
+        }
+    } else {
+        canvas.text_centered(main_label(def), x - 15, y, 28, body);
+        if let Some((text, red)) = sublabel(def) {
+            canvas.text_centered_bold(
+                text,
+                x + 14,
+                y + 5,
+                match text.chars().count() {
+                    1 => 20,
+                    2 => 16,
+                    _ => 14,
+                },
+                if red { p.arrow } else { sub },
+            );
+        }
+    }
+}
 fn numeric_legend(def: &KeyDef) -> Option<&'static str> {
     match (def.drow, def.dcol) {
         (2, 4..=6) => Some(["7", "8", "9"][(def.dcol - 4) as usize]),
@@ -833,7 +886,7 @@ fn sublabel(def: &KeyDef) -> Option<(&'static str, bool)> {
         (4, 0) => Some(("(", false)),
         (4, 1) => Some(("π", false)),
         (4, 2) => Some(("EXP", false)),
-        (4, 3) => Some(("c", true)),
+        (4, 3) => Some(("C", true)),
         (5, 3) => Some(("AC", true)),
         (5, 6) => Some(("=", false)),
         _ => None,
@@ -856,7 +909,7 @@ fn superscript(def: &KeyDef) -> Option<&'static str> {
         (3, 9) => Some("MR"),
         (4, 0) => Some(")"),
         (4, 1) => Some("X!"),
-        (4, 2) => Some("°"),
+
         _ => None,
     }
 }

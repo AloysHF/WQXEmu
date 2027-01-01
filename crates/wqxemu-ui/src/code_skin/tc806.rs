@@ -292,21 +292,21 @@ fn cylinder(
 
 fn draw_keyboard(canvas: &mut Canvas, layout: &[KeyDef]) {
     // Recessed top control strip.
-    canvas.rounded_rect(Rect::centered(544, 830, 940, 92), 46, 0x28292D);
-    canvas.rounded_rect(Rect::centered(544, 830, 930, 82), 41, 0x3C3D41);
+    canvas.rounded_rect(Rect::centered(544, 838, 752, 82), 41, 0x737379);
+    canvas.rounded_rect(Rect::centered(544, 838, 746, 76), 38, 0x252429);
 
     // Decorative capsule outlines flanking the control strip.
-    for x in [98, 142, 928, 972] {
-        for y in [818, 848] {
-            let outer = Rect::centered(x, y, 38, 18);
-            canvas.rounded_rect(outer, 9, 0x242528);
+    for x in [94, 130, 952, 987] {
+        for y in [820, 850] {
+            let outer = Rect::centered(x, y, 31, 16);
+            canvas.rounded_rect(outer, 8, 0xB7B5BE);
             let inner = Rect {
                 x: outer.x + 3,
                 y: outer.y + 3,
                 width: outer.width - 6,
                 height: outer.height - 6,
             };
-            canvas.rounded_rect(inner, 6, 0x3C3D41);
+            canvas.rounded_rect(inner, 6, 0x1A181F);
         }
     }
 
@@ -318,7 +318,7 @@ fn draw_keyboard(canvas: &mut Canvas, layout: &[KeyDef]) {
         ("游戏", 476),
         ("闹钟", 583),
     ] {
-        canvas.text_centered(label, x, 886, SZ_KEY, 0xE8EEF4);
+        canvas.text_centered_bold(label, x, 888, SZ_KEY, 0xE8EEF4);
     }
     for (index, label) in [
         "慢三", "慢二", "慢一", "正常", "快一", "新增", "编辑", "删除", "查找", "Caps",
@@ -334,28 +334,71 @@ fn draw_keyboard(canvas: &mut Canvas, layout: &[KeyDef]) {
         canvas.text_centered(label, x, 974, SZ_TEXT, 0xDCEAF8);
     }
     // Signal strength bars next to the page keys.
-    for base_x in [850, 948] {
+    for base_x in [857, 955] {
         for (index, height) in [12, 20, 28].into_iter().enumerate() {
             let x = base_x + index * 9;
             canvas.rounded_rect(
                 Rect {
                     x,
-                    y: 932 - height,
+                    y: 940 - height,
                     width: 6,
                     height,
                 },
                 2,
-                0x7EA8D8,
+                0xA1CDDD,
             );
         }
     }
-    canvas.circle(932, 982, 6, 0xE86AA8);
-    // Status LED and microphone icon on the lower right.
-    canvas.circle(783, 1236, 5, 0xC8CCD0);
-    canvas.rounded_rect(Rect::centered(952, 1234, 20, 42), 10, 0x28282C);
-    canvas.rounded_rect(Rect::centered(952, 1258, 40, 6), 3, 0x28282C);
-
-    // Silver latch tab at the bottom centre.
+    for x in [112, 970] {
+        canvas.circle(x, 834, 9, 0x131319);
+    }
+    canvas.circle(962, 1046, 7, 0xFB86AD);
+    canvas.text_centered("=", 677, 1296, 20, WHITE);
+    canvas.circle(786, 1234, 8, 0xC8CCD0);
+    canvas.rounded_rect(Rect::centered(978, 1215, 12, 25), 6, 0x101016);
+    canvas.ring(978, 1223, 13, 4, 0x101016);
+    canvas.rounded_rect(Rect::centered(978, 1214, 32, 12), 1, 0x39393D);
+    canvas.rounded_rect(Rect::centered(978, 1215, 12, 25), 6, 0x101016);
+    canvas.line(978, 1235, 978, 1243, 3, 0x101016);
+    canvas.line(970, 1243, 986, 1243, 3, 0x101016);
+    for x in [627, 878] {
+        canvas.rounded_rect(
+            Rect::centered(x + 2, 1046, 14, 14),
+            0,
+            if x == 627 { WHITE } else { 0x91DACC },
+        );
+    }
+    canvas.rounded_rect(Rect::centered(629, 1046, 12, 12), 0, 0x37373C);
+    for dy in [-1isize, 1] {
+        canvas.line(
+            625,
+            (1046 + 4 * dy) as usize,
+            633,
+            (1046 - 4 * dy) as usize,
+            1,
+            WHITE,
+        );
+    }
+    for (x, dir, col) in [(702, -1, WHITE), (804, 1, WHITE), (865, 1, 0x91DACC)] {
+        canvas.triangle(x, 1046, 6, (dir, 0), col);
+        if col == WHITE {
+            canvas.line(
+                (x as isize - 13 * dir) as usize,
+                1040,
+                (x as isize - 13 * dir) as usize,
+                1052,
+                3,
+                WHITE,
+            );
+        }
+    }
+    super::barrel(
+        canvas,
+        Rect::centered(543, 1436, 130, 21),
+        7,
+        0x857F7C,
+        0xFFFFFF,
+    );
     canvas.rounded_rect(Rect::centered(545, 1412, 118, 36), 10, 0x1E1E20);
     canvas.gradient_rounded_rect(Rect::centered(545, 1411, 110, 30), 8, 0xE4E2DD, 0xC6C4BE);
 
@@ -367,25 +410,25 @@ fn draw_keyboard(canvas: &mut Canvas, layout: &[KeyDef]) {
 }
 
 fn white_circle(canvas: &mut Canvas, region: Rect) -> Rect {
-    draw_gradient_button(
-        canvas,
-        region,
-        region.height / 2,
-        0x1A1C20,
-        0xFAFBF6,
-        0xE0E3DC,
-    )
+    let radius = region.height / 2;
+    canvas.circle(
+        region.x + radius,
+        region.y + radius + 2,
+        radius + 2,
+        0xB9B6C0,
+    );
+    draw_gradient_button(canvas, region, radius, 0x1A1C20, 0xFAFBF6, 0xE0E3DC)
 }
 
 fn purple_circle(canvas: &mut Canvas, region: Rect) -> Rect {
-    draw_gradient_button(
-        canvas,
-        region,
-        region.height / 2,
-        0x1A1C20,
-        0xE2DEF0,
-        0xB4AED4,
-    )
+    let radius = region.height / 2;
+    canvas.circle(
+        region.x + radius,
+        region.y + radius + 2,
+        radius + 2,
+        0xB9B6C0,
+    );
+    draw_gradient_button(canvas, region, radius, 0x1A1C20, 0xE2DEF0, 0xB4AED4)
 }
 
 fn blue_capsule(canvas: &mut Canvas, region: Rect, label: &str, size: u8) {
@@ -397,7 +440,7 @@ fn blue_capsule(canvas: &mut Canvas, region: Rect, label: &str, size: u8) {
         0xDCF4F8,
         0xB8E4EF,
     );
-    canvas.text_centered(
+    canvas.text_centered_bold(
         label,
         region.x + region.width / 2,
         region.y + region.height / 2,
@@ -415,7 +458,7 @@ fn white_capsule(canvas: &mut Canvas, region: Rect, label: &str, size: u8) {
         0xFAFBF6,
         0xDFE3D8,
     );
-    canvas.text_centered(
+    canvas.text_centered_bold(
         label,
         region.x + region.width / 2,
         region.y + region.height / 2,
@@ -428,18 +471,9 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
     match (def.drow, def.dcol) {
         (0, 0) => {
             draw_gradient_button(canvas, region, 31, 0x2A0E0A, 0xE9504A, 0xB82620);
-            canvas.ring(241, 842, 12, 4, WHITE);
-            canvas.rounded_rect(Rect::centered(241, 830, 5, 14), 2, WHITE);
-            canvas.rounded_rect(
-                Rect {
-                    x: 233,
-                    y: 826,
-                    width: 16,
-                    height: 6,
-                },
-                0,
-                0xD23A34,
-            );
+            canvas.ring(241, 838, 12, 3, WHITE);
+            canvas.rounded_rect(Rect::centered(241, 827, 12, 9), 1, 0xE74741);
+            canvas.line(241, 822, 241, 836, 3, WHITE);
         }
         (0, 1) => white_capsule(canvas, region, "目录", 20),
         (0, 2) => white_capsule(canvas, region, "帮助", 20),
@@ -461,6 +495,11 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
         }
         (1, 6) | (1, 7) => {
             purple_circle(canvas, region);
+            if def.dcol == 6 {
+                canvas.line(811, 942, 833, 942, 4, 0x222428);
+            } else {
+                canvas.line(909, 916, 931, 916, 4, 0x222428);
+            }
             let direction = if def.dcol == 6 { (0, -1) } else { (0, 1) };
             canvas.triangle(
                 region.x + region.width / 2,
@@ -477,7 +516,7 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
             } else {
                 (col + 1).to_string()
             };
-            canvas.text_centered(
+            canvas.text_centered_bold(
                 &digit,
                 region.x + region.width / 2,
                 region.y + region.height / 2,
@@ -491,7 +530,7 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
             let label = labels[col as usize];
             canvas.text_centered(
                 label,
-                region.x + region.width * 36 / 100,
+                region.x + region.width * if col < 8 { 34 } else { 50 } / 100,
                 region.y + region.height / 2,
                 SZ_LOGO,
                 0x1E2226,
@@ -511,9 +550,9 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
                 canvas.text_centered(
                     sub,
                     region.x + region.width * 72 / 100,
-                    region.y + region.height * 68 / 100,
+                    region.y + region.height * 56 / 100,
                     SZ_TEXT,
-                    0xC8303C,
+                    0xAE2420,
                 );
             }
             let sup = match col {
@@ -527,7 +566,7 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
                 canvas.text_centered(
                     sup,
                     region.x + region.width / 2,
-                    region.y - 8,
+                    region.y - 11,
                     SZ_TEXT,
                     0xD8DCE0,
                 );
@@ -537,8 +576,8 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
             white_circle(canvas, region);
             let cx = region.x + region.width / 2;
             let cy = region.y + region.height / 2;
-            canvas.triangle(cx + 6, cy, 10, (-1, 0), 0x1E2226);
-            canvas.rounded_rect(Rect::centered(cx + 6, cy, 20, 4), 2, 0x1E2226);
+            canvas.triangle(cx - 5, cy, 7, (-1, 0), 0x1E2226);
+            canvas.rounded_rect(Rect::centered(cx + 4, cy, 14, 5), 2, 0x1E2226);
         }
         (4, col @ 0..=9) => {
             white_circle(canvas, region);
@@ -546,7 +585,7 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
             let label = labels[col as usize];
             canvas.text_centered(
                 label,
-                region.x + region.width * 36 / 100,
+                region.x + region.width * if col < 8 { 34 } else { 50 } / 100,
                 region.y + region.height / 2,
                 SZ_LOGO,
                 0x1E2226,
@@ -566,9 +605,9 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
                 canvas.text_centered(
                     sub,
                     region.x + region.width * 72 / 100,
-                    region.y + region.height * 68 / 100,
+                    region.y + region.height * 56 / 100,
                     SZ_TEXT,
-                    0xC8303C,
+                    0xAE2420,
                 );
             }
             let sup = match col {
@@ -582,7 +621,7 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
                 canvas.text_centered(
                     sup,
                     region.x + region.width / 2,
-                    region.y - 8,
+                    region.y - 11,
                     SZ_TEXT,
                     0xD8DCE0,
                 );
@@ -595,7 +634,7 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
             let size = if col == 0 { SZ_KEY } else { SZ_LOGO };
             canvas.text_centered(
                 label,
-                region.x + region.width * if col == 0 { 50 } else { 36 } / 100,
+                region.x + region.width * if matches!(col, 0 | 1 | 7) { 50 } else { 34 } / 100,
                 region.y + region.height / 2,
                 size,
                 0x1E2226,
@@ -605,16 +644,16 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
                 3 => Some("±"),
                 4 => Some("%"),
                 5 => Some("AC"),
-                6 => Some("c"),
+                6 => Some("C"),
                 _ => None,
             };
             if let Some(sub) = sub {
                 canvas.text_centered(
                     sub,
                     region.x + region.width * 72 / 100,
-                    region.y + region.height * 68 / 100,
+                    region.y + region.height * 56 / 100,
                     SZ_TEXT,
-                    0xC8303C,
+                    0xAE2420,
                 );
             }
             let sup = match col {
@@ -627,7 +666,7 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
                 canvas.text_centered(
                     sup,
                     region.x + region.width / 2,
-                    region.y - 8,
+                    region.y - 11,
                     SZ_TEXT,
                     0xD8DCE0,
                 );
