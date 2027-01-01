@@ -1,11 +1,12 @@
-//! Export notice-off device skin bitmaps for reference comparison.
+//! Export blank-shell device bitmaps for reference comparison.
 //!
 //! Usage:
 //!   cargo run --release -p wqxemu-ui --example dump_skins -- <out-dir> [scale] [MODEL...]
 //!
 //! The PNGs are the static code skin without the LCD or preview notice
-//! overlay, i.e. notice-off renders. Scale 10 produces 1125x1500 images, the
-//! resolution used by the archived `tmp/work/shell-compare` sheets. Unlike
+//! overlay, i.e. blank-shell renders, identical to `wqx-emu --dump-skin` or
+//! `wqx-emu --shell-only --screenshot`. Scale 10 produces 1125x1500 images, the
+//! resolution used by the archived `tmp/work/shell-compare` sheets. Like
 //! `wqx-emu --dump-skin`, this example does not load firmware, so it works for
 //! every model even when firmware dumps are unavailable. With no MODEL
 //! arguments it exports all 34 models, matching the reference set in `res/`.

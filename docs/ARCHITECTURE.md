@@ -703,9 +703,9 @@ known reset entry or a documented boot mapping is available.
   `Machine` trait as a placeholder so the model can be selected and started
   without firmware: it accepts an empty `RomFiles` set, ignores key presses
   and repaints a fixed 160×80 notice ("该机型尚未支持") every frame. The UI
-  renders that notice as a toggleable screen overlay (`--preview-notice
-  on|off`, default `on`); turning it off leaves the unpowered LCD glass and
-  does not affect models with firmware emulation.
+  renders that notice on the LCD in the default whole-device view and in
+  `--lcd-only`; `--shell-only` leaves the unpowered glass instead and works
+  on every model without firmware.
 - State handling is intentionally minimal: save states carry the default
   CPU snapshot, persistent sessions only store a format version, and both
   restore paths repaint the notice. Application listing is empty and
