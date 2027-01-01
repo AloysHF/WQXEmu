@@ -38,6 +38,7 @@ fn barrel(canvas: &mut Canvas, rect: Rect, radius: usize, edge: u32, light: u32)
 mod cc300;
 mod cc360;
 mod cc800;
+mod gp;
 mod gp150;
 mod gp160;
 mod nc1020;

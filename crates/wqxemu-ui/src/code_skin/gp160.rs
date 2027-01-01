@@ -7,7 +7,7 @@
 
 use wqxemu_core::KeyDef;
 
-use super::{mix, Canvas, Rect};
+use super::{gp, gp::ramp, Canvas, Rect};
 
 const KEY_FACE: u32 = 0xADC1B0;
 const KEY_SEAM: u32 = 0x344D4A;
@@ -16,7 +16,7 @@ const LCD_BG: u32 = 0x9AA8A1;
 const LCD_EDGE: u32 = 0x23282A;
 
 /// Key row boundaries: ten cells in a single row.
-const KEY_COLS: [usize; 11] = [196, 264, 334, 402, 471, 540, 608, 678, 746, 815, 882];
+const KEY_COLS: [usize; 11] = [196, 265, 334, 403, 471, 540, 609, 678, 747, 816, 886];
 const KEY_TOP: usize = 826;
 const KEY_BOTTOM: usize = 911;
 
@@ -143,57 +143,6 @@ const ARC: &[(u16, u16)] = &[
     (965, 974),
 ];
 
-fn span(y: usize) -> Option<(usize, usize)> {
-    if y < SPAN[0].0 as usize || y > SPAN[SPAN.len() - 1].0 as usize {
-        return None;
-    }
-    for pair in SPAN.windows(2) {
-        let (y0, l0, r0) = pair[0];
-        let (y1, l1, r1) = pair[1];
-        if y >= y0 as usize && y <= y1 as usize {
-            let d = (y1 - y0).max(1) as i64;
-            let t = (y - y0 as usize) as i64;
-            let left = l0 as i64 + (l1 as i64 - l0 as i64) * t / d;
-            let right = r0 as i64 + (r1 as i64 - r0 as i64) * t / d;
-            return Some((left.max(0) as usize, right.max(0) as usize));
-        }
-    }
-    None
-}
-
-fn arc_y(x: usize) -> usize {
-    if x <= ARC[0].0 as usize {
-        return ARC[0].1 as usize;
-    }
-    for pair in ARC.windows(2) {
-        let (x0, y0) = pair[0];
-        let (x1, y1) = pair[1];
-        if x >= x0 as usize && x <= x1 as usize {
-            let d = (x1 - x0).max(1) as i64;
-            let t = (x - x0 as usize) as i64;
-            return (y0 as i64 + (y1 as i64 - y0 as i64) * t / d).max(0) as usize;
-        }
-    }
-    ARC[ARC.len() - 1].1 as usize
-}
-
-/// Piecewise-linear colour ramp.
-fn ramp(stops: &[(u16, u32)], y: usize) -> u32 {
-    if y <= stops[0].0 as usize {
-        return stops[0].1;
-    }
-    for pair in stops.windows(2) {
-        let (y0, c0) = pair[0];
-        let (y1, c1) = pair[1];
-        if y >= y0 as usize && y <= y1 as usize {
-            let d = (y1 - y0).max(1) as i64;
-            let t = (y - y0 as usize) as i64;
-            return mix(c0, c1, (d - t) as u32, t as u32);
-        }
-    }
-    stops[stops.len() - 1].1
-}
-
 const RAIL_STOPS: &[(u16, u32)] = &[
     (21, 0xD6D6DA),
     (36, 0xEFEEF1),
@@ -264,6 +213,7 @@ pub(super) fn key_region(def: &KeyDef) -> Option<Rect> {
 
 pub(super) fn draw(canvas: &mut Canvas, screen: Rect, _layout: &[KeyDef]) {
     draw_body(canvas);
+    gp::side_rails(canvas, 965, SPAN, RAIL_STOPS, 0x68676B, 0x85868B);
     draw_screen(canvas, screen);
     draw_key_row(canvas);
     draw_plate(canvas);
@@ -273,7 +223,7 @@ fn draw_body(canvas: &mut Canvas) {
     // Side rails: the full-height silver shell with a rounded bevel that
     // darkens towards the outer edge.
     for y in 21..=1446usize {
-        let Some((left, right)) = span(y) else {
+        let Some((left, right)) = gp::span(SPAN, y) else {
             continue;
         };
         let color = ramp(RAIL_STOPS, y);
@@ -287,36 +237,11 @@ fn draw_body(canvas: &mut Canvas) {
             0,
             color,
         );
-        let bevel = 26usize.min((right - left) / 2);
-        if bevel > 2 {
-            canvas.horizontal_gradient_rounded_rect(
-                Rect {
-                    x: left,
-                    y,
-                    width: bevel,
-                    height: 1,
-                },
-                0,
-                0x8C8D8E,
-                color,
-            );
-            canvas.horizontal_gradient_rounded_rect(
-                Rect {
-                    x: right + 1 - bevel,
-                    y,
-                    width: bevel,
-                    height: 1,
-                },
-                0,
-                color,
-                0x8C8D8E,
-            );
-        }
     }
 
     // Inner face between the two side rails.
     for y in 34..=1436usize {
-        let Some((left, right)) = span(y) else {
+        let Some((left, right)) = gp::span(SPAN, y) else {
             continue;
         };
         let x0 = left.max(135);
@@ -338,7 +263,7 @@ fn draw_body(canvas: &mut Canvas) {
 
     // Bright lip along the top edge.
     for y in 24..=31usize {
-        let Some((left, right)) = span(y) else {
+        let Some((left, right)) = gp::span(SPAN, y) else {
             continue;
         };
         let color = match y {
@@ -359,55 +284,57 @@ fn draw_body(canvas: &mut Canvas) {
     }
 
     // Model name above the display.
-    canvas.text_centered("GP160", 271, 68, 50, 0x33363A);
+    draw_model_mark(canvas);
+}
+
+// Wide, rounded strokes on the GP160 top bezel.
+fn draw_model_mark(canvas: &mut Canvas) {
+    let ink = 0x444347;
+    let face = ramp(FACE_STOPS, 88);
+    let mut loop_stroke = |x, y, w, h| {
+        canvas.rounded_rect(Rect::centered(x, y, w, h), 10, ink);
+        canvas.rounded_rect(Rect::centered(x, y, w - 8, h - 8), 6, face);
+    };
+    loop_stroke(241, 89, 37, 30);
+    loop_stroke(280, 84, 32, 20);
+    loop_stroke(352, 89, 34, 30);
+    loop_stroke(392, 89, 36, 30);
+    canvas.rounded_rect(Rect::centered(257, 86, 7, 7), 1, face);
+    canvas.rounded_rect(Rect::centered(250, 90, 19, 4), 1, ink);
+    canvas.rounded_rect(Rect::centered(266, 89, 4, 30), 1, ink);
+    canvas.line(307, 85, 319, 76, 5, ink);
+    canvas.rounded_rect(Rect::centered(321, 89, 5, 30), 1, ink);
+    canvas.rounded_rect(Rect::centered(367, 84, 6, 7), 1, face);
+    canvas.rounded_rect(Rect::centered(352, 92, 32, 14), 7, ink);
+    canvas.rounded_rect(Rect::centered(352, 94, 24, 11), 5, face);
 }
 
 fn draw_screen(canvas: &mut Canvas, screen: Rect) {
-    // Light frame around the display, then the dark bezel and the glass.
+    let edge = Rect {
+        x: screen.x - 4,
+        y: screen.y - 4,
+        width: screen.width + 8,
+        height: 912 - screen.y + 10,
+    };
+    let rim = Rect {
+        x: edge.x - 9,
+        y: edge.y - 10,
+        width: edge.width + 18,
+        height: edge.height + 21,
+    };
+    canvas.gradient_rounded_rect(rim, 16, 0x6B6D72, 0xFDFEFF);
+    canvas.rounded_rect(edge, 11, LCD_EDGE);
     canvas.rounded_rect(
-        Rect {
-            x: screen.x - 8,
-            y: screen.y - 8,
-            width: screen.width + 16,
-            height: screen.height + 16,
-        },
-        10,
-        0xD8D9DD,
-    );
-    canvas.rounded_rect(
-        Rect {
-            x: screen.x - 3,
-            y: screen.y - 3,
-            width: screen.width + 6,
-            height: screen.height + 6,
-        },
-        6,
-        LCD_EDGE,
-    );
-    canvas.rounded_rect(screen, 4, LCD_BG);
-    canvas.gradient_rounded_rect(
         Rect {
             x: screen.x,
             y: screen.y,
             width: screen.width,
-            height: 24,
+            height: edge.height - 7,
         },
-        4,
-        0x46524B,
+        7,
         LCD_BG,
     );
-    for y in screen.y + 24..screen.y + screen.height {
-        canvas.rounded_rect(
-            Rect {
-                x: screen.x,
-                y,
-                width: 9,
-                height: 1,
-            },
-            0,
-            mix(0x5E6B64, LCD_BG, 1, 2),
-        );
-    }
+    super::nc_glass(canvas, screen, LCD_BG, 0x9CAAA3);
 }
 
 fn draw_key_row(canvas: &mut Canvas) {
@@ -427,12 +354,12 @@ fn draw_key_row(canvas: &mut Canvas) {
         let x1 = KEY_COLS[column + 1];
         canvas.rounded_rect(
             Rect {
-                x: x0 + 3,
-                y: KEY_TOP + 3,
-                width: x1 - x0 - 6,
-                height: KEY_BOTTOM - KEY_TOP - 6,
+                x: x0 + 6,
+                y: KEY_TOP + 7,
+                width: x1 - x0 - 12,
+                height: KEY_BOTTOM - KEY_TOP - 14,
             },
-            3,
+            1,
             KEY_FACE,
         );
     }
@@ -445,12 +372,12 @@ fn draw_key_row(canvas: &mut Canvas) {
     // Arrow keys: double chevrons in the seventh and eighth cells, single
     // triangles in the last two.
     let arrows = [
-        (6usize, true, 858usize, 11usize),
-        (6, true, 876, 11),
-        (7, false, 861, 11),
-        (7, false, 880, 11),
-        (8, true, 866, 14),
-        (9, false, 870, 13),
+        (6usize, true, 858usize, 9usize),
+        (6, true, 877, 9),
+        (7, false, 860, 9),
+        (7, false, 879, 9),
+        (8, true, 866, 12),
+        (9, false, 870, 12),
     ];
     for (column, up, cy, radius) in arrows {
         let cx = (KEY_COLS[column] + KEY_COLS[column + 1]) / 2;
@@ -470,114 +397,5 @@ fn stacked(canvas: &mut Canvas, label: &str, cx: usize, first_y: usize, second_y
 }
 
 fn draw_plate(canvas: &mut Canvas) {
-    // Shadowed lip and the bright highlight line under the key row.
-    canvas.rounded_rect(
-        Rect {
-            x: 135,
-            y: 911,
-            width: 831,
-            height: 7,
-        },
-        0,
-        0x80838A,
-    );
-    canvas.rounded_rect(
-        Rect {
-            x: 135,
-            y: 918,
-            width: 831,
-            height: 9,
-        },
-        0,
-        0xFAFAFB,
-    );
-
-    // Silver lower plate below the curved seam, split into the two side
-    // shoulders above the bottom of the arc.
-    for y in 973..=1446usize {
-        let spans: Vec<(usize, usize)> = if y < 1041 {
-            let mut left = None;
-            let mut right = None;
-            for x in 135..=540usize {
-                if arc_y(x) <= y {
-                    left = Some(x);
-                }
-            }
-            for x in (540..=965usize).rev() {
-                if arc_y(x) <= y {
-                    right = Some(x);
-                }
-            }
-            let mut out = Vec::new();
-            if let Some(x) = left {
-                out.push((135, x));
-            }
-            if let Some(x) = right {
-                out.push((x, 965));
-            }
-            out
-        } else if y < 1400 {
-            vec![(135, 965)]
-        } else {
-            match span(y) {
-                Some((left, right)) => vec![(left, right)],
-                None => continue,
-            }
-        };
-        for (x0, x1) in spans {
-            if x1 <= x0 {
-                continue;
-            }
-            canvas.rounded_rect(
-                Rect {
-                    x: x0,
-                    y,
-                    width: x1 - x0 + 1,
-                    height: 1,
-                },
-                0,
-                ramp(PLATE_STOPS, y),
-            );
-        }
-    }
-
-    // Bright bevel band that follows the arc, deeper in the middle.
-    for x in 135..=965usize {
-        let top = arc_y(x);
-        let band = 10 + (top.saturating_sub(974)) * 78 / 100;
-        let mut d = 0usize;
-        while d < band && top + d < 1440 {
-            let step = 8usize.min(band - d);
-            let color = mix(0xF8F8F9, 0xE6E5EC, d as u32, (band - d) as u32);
-            canvas.rounded_rect(
-                Rect {
-                    x,
-                    y: top + d,
-                    width: 1,
-                    height: step,
-                },
-                0,
-                color,
-            );
-            d += step;
-        }
-    }
-
-    // Dark seam following the arc.
-    for pair in ARC.windows(2) {
-        let (x0, y0) = pair[0];
-        let (x1, y1) = pair[1];
-        canvas.line(
-            x0 as usize,
-            y0 as usize,
-            x1 as usize,
-            y1 as usize,
-            2,
-            0x2B2A2A,
-        );
-    }
-
-    // Embossed brand on the plate.
-    canvas.text_centered("文曲星", 551, 1239, 72, 0xF4F3F1);
-    canvas.text_centered("文曲星", 550, 1237, 72, 0x1E1E20);
+    gp::draw_silver_plate(canvas, 965, SPAN, ARC, PLATE_STOPS, 0xF1F0F6);
 }
