@@ -25,6 +25,58 @@ cargo build -p wqxemu --release
 
 The binary will be at `target/release/wqx-emu` (or `wqx-emu.exe` on Windows).
 
+## GUI launcher
+
+Starting `wqx-emu` with **no arguments** opens a launcher window instead of
+printing a CLI error. It lets you pick the model, the firmware directory and
+an optional application file, validates the selected model's firmware before
+starting, and spawns the same executable with explicit CLI arguments. Dropping
+an application file sets the application field; dropping a folder sets the
+firmware directory.
+
+The firmware directory is required and uses the same fixed layout as the CLI:
+`<system-dir>/wqxemu/<model>/`, with the model selected from the five
+supported models (`nc1020`, `pc1000`, `cc800`, `nc2000`, `nc3000`; default
+`nc1020`). The launcher checks the folder with the emulator core and reports
+the missing directory or files before launch: `nc1020` needs `obj_lu.bin` and
+`nc1020.fls`, `pc1000` needs `pc1000.rom` and `pc1000.nor`, `cc800` needs
+`obj.bin` and `cc800.fls`, `nc2000` needs `nc2000.nor`, `nc2000.nand` and
+`nc2000.nand0`, and `nc3000` needs `nc3000.nor` and `nc3000.nand`
+(`nc3000.nand0` optional).
+
+The application file is optional. With the default normal launch the selected
+application (if any) is installed and the device boots; leaving it empty boots
+the firmware alone. A firmware-only launch boots the selected model's firmware
+and ignores any selected application. The launcher shows the equivalent
+command line (`wqx-emu.exe …`) live as you edit the form, with a copy button
+for pasting into a terminal.
+
+An optional extra-arguments field appends additional CLI flags (for example
+`--scale 2` or `--state-file session.wqxs`) to both the preview and the
+launched process. The `添加参数` list is generated from the real `wqx-emu` CLI
+definition, so every available option is listed with its Chinese description,
+value placeholder and default; clicking an entry inserts it. Typing `--` shows
+matching completions, and the field checks the input live: unknown options,
+missing values, values already set by the form (`--model`, `--system-dir`),
+duplicates and stray positional arguments are reported and block launching
+until fixed. `--screenshot-frames` is grouped with the batch/screenshot
+options because it only takes effect together with `--screenshot`.
+
+Passing **any** argument — including `--help`, `--version`, an application
+path, or a headless flag — bypasses the launcher and keeps the command-line
+behaviour described below. The launcher remembers the last model, firmware
+directory and recent applications in the platform config directory
+(`%APPDATA%\wqxemu` on Windows, `~/Library/Application Support/wqxemu` on
+macOS, `$XDG_CONFIG_HOME/wqxemu` or `~/.config/wqxemu` on Linux). Child
+output goes to `%TEMP%\wqxemu-last-launch.log` and its tail is shown if the
+emulator exits with an error. When started by double-click on Windows, the
+short-lived console window is hidden; a terminal you opened yourself stays
+open.
+
+The launcher UI lives in the shared [`emu-shell`](https://github.com/AloysHF/emu-shell)
+crate so future emulator projects can reuse the same shell instead of copying
+the window code.
+
 ## Firmware Layout
 
 Every frontend reads the same fixed, case-sensitive layout below the system

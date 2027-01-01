@@ -22,6 +22,7 @@ use wqxemu_core::{
 use wqxemu_ui::{DeviceSkin, SkinInput, DEFAULT_DEVICE_SCALE};
 
 mod gamepad;
+mod launcher;
 
 /// WQXEmu - Wenquxing Emulator
 #[derive(Parser)]
@@ -251,6 +252,16 @@ fn validate_state_file_path(path: Option<&Path>, files: &RomFiles) -> Result<()>
 }
 
 fn main() -> Result<()> {
+    // Bare executable (for example a Windows double-click) opens the shared
+    // launcher instead of printing a CLI error into a console that vanishes.
+    // Any argument keeps the existing command-line behaviour unchanged.
+    if std::env::args_os().len() == 1 {
+        return launcher::run();
+    }
+    run_cli()
+}
+
+fn run_cli() -> Result<()> {
     env_logger::init();
 
     let args = Args::parse();
