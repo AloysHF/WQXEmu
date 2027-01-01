@@ -279,6 +279,14 @@ fn draw_key(canvas: &mut Canvas, model: MachineModel, region: Rect, def: &KeyDef
         cc800::draw_key(canvas, region, def);
         return;
     }
+    if matches!(
+        model,
+        MachineModel::Nc1020 | MachineModel::Nc2000 | MachineModel::Nc3000
+    ) && def.drow >= 2
+    {
+        nc_key(canvas, region, model, def);
+        return;
+    }
     let style = key_style(model, def);
     let (inset, radius) = if model == MachineModel::Pc1000 {
         draw_pc1000_button(canvas, region, style)
@@ -588,7 +596,7 @@ fn draw_sublabel(
 fn draw_key_captions(canvas: &mut Canvas, model: MachineModel, region: Rect, def: &KeyDef) {
     if let Some((category, color)) = category_label(model, def) {
         let (size, offset) = match model {
-            MachineModel::Nc3000 => (SZ_INFO, 12),
+            MachineModel::Nc3000 => (16, 13),
             MachineModel::Pc1000 => (22, 24),
             _ => (SZ_INFO, 16),
         };
@@ -607,10 +615,17 @@ fn draw_key_captions(canvas: &mut Canvas, model: MachineModel, region: Rect, def
             MachineModel::Nc1020 => {
                 // White pill button to the LEFT of the blue F key.
                 let pill_captions = ["同反义", "变化", "解析", "例句"];
+                canvas.text_centered(
+                    &format!("F{}", def.dcol - 1),
+                    836,
+                    [143, 201, 259, 316][(def.dcol - 2) as usize],
+                    16,
+                    0x182018,
+                );
                 let pill = pill_captions[(def.dcol - 2) as usize];
                 draw_aux_button(
                     canvas,
-                    Rect::centered(856, region.y + region.height / 2, 78, 28),
+                    Rect::centered(885, [143, 201, 259, 316][(def.dcol - 2) as usize], 70, 31),
                     0xFAFAF8,
                     0x3A3E42,
                     pill,
@@ -877,23 +892,205 @@ pub(super) fn draw_aux_button(
     );
 }
 
-pub(super) fn draw_hinge(canvas: &mut Canvas, drum: u32, bar: u32, notch: u32) {
-    // Silver cylinder body with colored end caps.
-    canvas.rounded_rect(Rect::centered(165, 712, 214, 66), 26, bar);
-    canvas.rounded_rect(Rect::centered(75, 712, 60, 66), 26, drum);
-    canvas.rounded_rect(Rect::centered(255, 712, 60, 66), 26, drum);
-    canvas.rounded_rect(Rect::centered(921, 712, 214, 66), 26, bar);
-    canvas.rounded_rect(Rect::centered(831, 712, 60, 66), 26, drum);
-    canvas.rounded_rect(Rect::centered(1011, 712, 60, 66), 26, drum);
-    canvas.rounded_rect(Rect::centered(543, 712, 470, 30), 12, bar);
-    canvas.rounded_rect(Rect::centered(543, 712, 130, 14), 6, notch);
+/// The three NC clamshells use recessed LCDs and segmented hinges.
+fn nc_glass(canvas: &mut Canvas, screen: Rect, top: u32, bottom: u32) {
+    canvas.gradient_rounded_rect(screen, 7, top, bottom);
+    for dy in 0..screen.height {
+        for dx in 0..screen.width {
+            let depth = (dy * 2)
+                .min(dx * 3)
+                .min((screen.width - 1 - dx) * 5)
+                .min((screen.height - 1 - dy) * 10);
+            if depth < 35 {
+                let x = screen.x + dx;
+                let y = screen.y + dy;
+                let weight = if depth == 0 {
+                    170
+                } else {
+                    (35 - depth).pow(2) as u32 / 13
+                };
+                let bg = canvas.pixels[y * SOURCE_WIDTH + x];
+                canvas.set_pixel(x, y, mix(0x121816, bg, weight, 255 - weight));
+            }
+        }
+    }
 }
 
-pub(super) fn draw_screen_numbers(canvas: &mut Canvas, screen: Rect, y: usize, color: u32) {
-    for number in 1..=9 {
-        let x = screen.x + screen.width * number / 10;
-        canvas.text_centered(&number.to_string(), x, y, SZ_NUM, color);
+fn nc_chassis(canvas: &mut Canvas, model: MachineModel) {
+    let blue = model == MachineModel::Nc1020;
+    let large = model == MachineModel::Nc3000;
+    let (rim, face, deck, hinge, drum) = match model {
+        MachineModel::Nc1020 => (0x076BD1, 0xF4F3F4, 0xF2F0EF, 707, 0x0C71D4),
+        MachineModel::Nc2000 => (0x9CA6D5, 0xBBC0E5, 0xEBEBEB, 686, 0x8F9BDB),
+        _ => (0xA7A5A5, 0xDAD9D9, 0xDADADA, 682, 0xBF825F),
+    };
+    let edge = if large {
+        57
+    } else if blue {
+        39
+    } else {
+        43
+    };
+    let base = if blue {
+        1390
+    } else if large {
+        1380
+    } else {
+        1365
+    };
+    let border = if large { 16 } else { 17 };
+    for x in 14usize..1072 {
+        let d = x.abs_diff(543);
+        let rise = d * d / if large { 10200 } else { 17800 };
+        let top = if blue { 23 + rise } else { 18 + rise };
+        if x >= edge && x < 1086 - edge {
+            for y in top..hinge - 22 {
+                let dist = (y - top)
+                    .min(x - edge)
+                    .min(1085 - edge - x)
+                    .min(hinge - 23 - y);
+                let color = if dist < border {
+                    match dist {
+                        0..=2 => mix(rim, 0, 3, 1),
+                        3..=6 => mix(rim, WHITE, 3, 1),
+                        14.. => mix(rim, 0x181818, 1, 1),
+                        _ => rim,
+                    }
+                } else {
+                    mix(face, mix(face, 0, 30, 1), 700 - y as u32, y as u32)
+                };
+                canvas.set_pixel(x, y, color);
+            }
+        }
     }
+    let w = if blue {
+        1054
+    } else if large {
+        1014
+    } else {
+        1000
+    };
+    let start = hinge + 28;
+    let h = base - start;
+    canvas.rounded_rect(Rect::centered(543, start + h / 2, w, h), 42, 0x989697);
+    canvas.gradient_rounded_rect(
+        Rect::centered(543, start + h / 2 - 3, w - 6, h - 8),
+        38,
+        deck,
+        mix(deck, 0, 36, 1),
+    );
+    let y = hinge;
+    if !large {
+        canvas.rounded_rect(
+            Rect::centered(543, hinge - 21, 946, 12),
+            4,
+            if blue { WHITE } else { 0xCBCBD3 },
+        );
+    }
+    barrel(
+        canvas,
+        Rect::centered(543, y, 1086 - 2 * edge, 22),
+        6,
+        if large { 0x383434 } else { rim },
+        if blue { 0x0D69C8 } else { 0xE7E6E6 },
+    );
+    for x in [edge + 46, 1040 - edge] {
+        barrel(canvas, Rect::centered(x, y, 92, 59), 13, 0x969494, 0xFFFFFF);
+    }
+    for x in [edge + 148, 938 - edge] {
+        barrel(
+            canvas,
+            Rect::centered(x, y, 115, 61),
+            17,
+            mix(drum, 0, 1, 1),
+            mix(drum, WHITE, 2, 1),
+        );
+    }
+    if large {
+        for (x, w) in [(420, 330), (787, 88)] {
+            barrel(canvas, Rect::centered(x, y, w, 58), 4, 0x79777A, 0xFFFFFF);
+        }
+    } else {
+        barrel(
+            canvas,
+            Rect::centered(330, y, 146, 36),
+            4,
+            0x77777A,
+            0xFFFFFF,
+        );
+    }
+    barrel(
+        canvas,
+        Rect::centered(543, 46, 66, 32),
+        5,
+        0x474549,
+        if large { 0x555457 } else { WHITE },
+    );
+    canvas.rounded_rect(Rect::centered(542, base - 36, 86, 24), 2, 0x434141);
+    canvas.rounded_rect(
+        Rect::centered(542, base - 34, 74, 17),
+        1,
+        if blue {
+            0x075086
+        } else if large {
+            0x141414
+        } else {
+            0xB3B2B2
+        },
+    );
+}
+
+fn nc_speaker(canvas: &mut Canvas, blue: bool) {
+    let (y, h) = if blue { (820, 169) } else { (814, 176) };
+    canvas.rounded_rect(
+        Rect::centered(543, y, if blue { 996 } else { 974 }, h),
+        7,
+        0x938F8F,
+    );
+    canvas.gradient_rounded_rect(
+        Rect::centered(543, y, if blue { 990 } else { 968 }, h - 7),
+        6,
+        if blue { 0xD2D2D5 } else { 0xE6E5E5 },
+        if blue { 0xD0CFD2 } else { 0xE1E0E0 },
+    );
+    let start = if blue { 752 } else { 740 };
+    for row in 0..=if blue { 9 } else { 10 } {
+        for col in 0..=19 {
+            let x = if blue { 119 + col * 15 } else { 120 + col * 15 };
+            let y = if blue {
+                start + row * 146 / 10
+            } else {
+                start + row * 15
+            };
+            canvas.circle(x, y + 1, 6, WHITE);
+            canvas.circle(x, y, 4, 0x15151A);
+        }
+    }
+    if blue {
+        canvas.text_centered("w w w . g g v . c o m . c n", 838, 870, 20, 0x242221);
+    } else {
+        canvas.text_centered("www.ggv.com.cn", 879, 764, 28, 0x434343);
+    }
+    for (x, label) in [(107, "发音"), (205, "报时")] {
+        draw_aux_button(
+            canvas,
+            Rect::centered(x, if blue { 951 } else { 946 }, 72, 40),
+            0xF88A2B,
+            0x271006,
+            label,
+            22,
+        );
+    }
+    canvas.text_centered_bold("RESET", 303, 939, 16, 0x272727);
+    canvas.circle(303, 965, 9, 0x25203D);
+    canvas.circle(304, 966, 6, 0x3267A1);
+}
+
+fn nc_brand(canvas: &mut Canvas, x: usize, y: usize, size: u8) {
+    canvas.text_centered_bold("文曲星", x, y, size, 0x565457);
+    let logo = x + size as usize * 2 + 52;
+    canvas.rounded_rect(Rect::centered(logo, y + 12, 130, 34), 16, 0x161821);
+    canvas.text_centered("真人发音", logo, y + 12, 20, WHITE);
 }
 
 fn key_style(model: MachineModel, def: &KeyDef) -> ButtonStyle {
@@ -1020,9 +1217,9 @@ fn key_style(model: MachineModel, def: &KeyDef) -> ButtonStyle {
             shape: ButtonShape::Rect(13),
         },
         (MachineModel::Nc2000 | MachineModel::Nc2600c, 0, _) => ButtonStyle {
-            face: 0x3A9A78,
+            face: 0xB3C975,
             border: 0x2A2E32,
-            text: 0xF0FFF8,
+            text: 0x171717,
             shape: ButtonShape::Rect(3),
         },
         (MachineModel::Nc2000 | MachineModel::Nc2600c, 1, 2..=5)
@@ -1175,7 +1372,7 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
         };
     }
     match (model, def.drow, def.dcol) {
-        (MachineModel::Nc2000 | MachineModel::Nc2600c, 1, 8) => "",
+        (MachineModel::Nc1020, 1, _) | (MachineModel::Nc2000 | MachineModel::Nc2600c, 1, 8) => "",
         (MachineModel::Pc1000, 1, 8) => "",
         (MachineModel::Nc2000 | MachineModel::Nc2600c, 1, 2..=5) => "",
         (MachineModel::Nc3000, 1, 8) => "",
@@ -1871,80 +2068,6 @@ impl Canvas {
         }
     }
 
-    /// Draw a glyph rotated 90 degrees so ring side labels match the device
-    /// silk-screen (character tops facing outward). `clockwise` picks the
-    /// rotation direction: true = tops face right, false = tops face left.
-    /// `(x, y)` is the top-left of the rotated glyph's bounding box.
-    fn draw_glyph_rotated(
-        &mut self,
-        glyph: &font::Glyph,
-        x: i32,
-        y: i32,
-        color: u32,
-        clockwise: bool,
-    ) {
-        let width = glyph.width as i32;
-        let height = glyph.height as i32;
-        for row in 0..glyph.height {
-            for column in 0..glyph.width {
-                let alpha = glyph.alpha[row * glyph.width + column] as u32;
-                if alpha == 0 {
-                    continue;
-                }
-                // Original (column, row) maps into a height x width box.
-                let (rotated_x, rotated_y) = if clockwise {
-                    (height - 1 - row as i32, column as i32)
-                } else {
-                    (row as i32, width - 1 - column as i32)
-                };
-                let pixel_x = x + rotated_x;
-                let pixel_y = y + rotated_y;
-                if pixel_x < 0
-                    || pixel_x >= SOURCE_WIDTH as i32
-                    || pixel_y < 0
-                    || pixel_y >= SOURCE_HEIGHT as i32
-                {
-                    continue;
-                }
-                let index = pixel_y as usize * SOURCE_WIDTH + pixel_x as usize;
-                let background = self.pixels[index];
-                self.pixels[index] = mix(color, background, alpha, 255 - alpha);
-            }
-        }
-    }
-
-    /// Draw text with each character rotated 90 degrees and stacked
-    /// vertically, centered on (center_x, center_y). Used for the D-pad
-    /// ring side labels.
-    pub(super) fn text_vertical(
-        &mut self,
-        text: &str,
-        center_x: usize,
-        center_y: usize,
-        size: u8,
-        color: u32,
-        clockwise: bool,
-    ) {
-        let glyphs: Vec<&font::Glyph> = text
-            .chars()
-            .filter_map(|ch| font::glyph(ch, size))
-            .collect();
-        if glyphs.is_empty() {
-            return;
-        }
-        // Each rotated character's vertical extent is its upright advance.
-        let total_height: i32 = glyphs.iter().map(|glyph| glyph.advance).sum();
-        let mut pen_y = center_y as i32 - total_height / 2;
-        for glyph in glyphs {
-            let rotated_width = glyph.height as i32;
-            let rotated_height = glyph.width as i32;
-            let x = center_x as i32 - rotated_width / 2;
-            let y = pen_y + (glyph.advance - rotated_height) / 2;
-            self.draw_glyph_rotated(glyph, x, y, color, clockwise);
-            pen_y += glyph.advance;
-        }
-    }
-
     /// Draw a glyph rotated around its ink center by `angle` radians
     /// (clockwise positive in screen coordinates).
     fn draw_glyph_at_angle(
@@ -2241,5 +2364,267 @@ fn cc_legend(canvas: &mut Canvas, def: &KeyDef, region: Rect, lavender: bool) {
             canvas.text_centered("=", x + 8, y + 12, 20, sub);
         }
         _ => {}
+    }
+}
+
+/// Scientific legends share a grid, but ink, shortcuts and shifted functions vary by generation.
+fn nc_key(canvas: &mut Canvas, rect: Rect, model: MachineModel, def: &KeyDef) {
+    let old = model == MachineModel::Nc1020;
+    let dark = model == MachineModel::Nc3000;
+    let (r, k) = (def.drow as usize - 2, def.dcol as usize);
+    let (x, y) = (rect.x + rect.width / 2, rect.y + rect.height / 2);
+    let ink = if dark { WHITE } else { 0x181719 };
+    let sub = if dark {
+        0xC0E7EB
+    } else if old {
+        0x0558BA
+    } else {
+        0x3326AA
+    };
+    let accent = if old { 0xC6202F } else { 0x292999 };
+    let arrow = if dark {
+        0xE3A7C6
+    } else if old {
+        0xC01A35
+    } else {
+        0xF47B28
+    };
+    let face = if (r, k) == (1, 9) {
+        if old {
+            0xF88832
+        } else if dark {
+            0xEEA9CB
+        } else {
+            0x70C2D4
+        }
+    } else if dark {
+        0x515358
+    } else {
+        0xD9D8D7
+    };
+    let radius = if dark { 12 } else { 6 };
+    canvas.rounded_rect(rect, radius, 0x18161A);
+    let inset = if dark { 5 } else { 3 };
+    let inside = Rect {
+        x: rect.x + inset,
+        y: rect.y + inset,
+        width: rect.width - inset * 2,
+        height: rect.height - 2 * inset - 1,
+    };
+    canvas.gradient_rounded_rect(
+        inside,
+        radius - 2,
+        mix(face, WHITE, 8, 1),
+        mix(face, 0, 12, 1),
+    );
+    let mut cap = match (r, k) {
+        (0, 0) => "sin⁻¹",
+        (0, 1) => "cos⁻¹",
+        (0, 2) => "tan⁻¹",
+        (0, 3) => "hyp",
+        (0, 8) => "#",
+        (1, 0) => "10ˣ",
+        (1, 1) => "eˣ",
+        (1, 2) => {
+            if old || dark {
+                "ʸ√x"
+            } else {
+                "√x"
+            }
+        }
+        (1, 3) => "x²",
+        (1, 7) => "?",
+        (1, 8) => "*",
+        (2, 0) => ")",
+        (2, 1) => "X!",
+        (2, 2) => "° ' \"",
+        (3, 1) => "SHIFT",
+        (3, 2) => {
+            if old {
+                "CAPS"
+            } else {
+                "反查 CAPS"
+            }
+        }
+        (3, 4) if dark => "双解",
+        (3, 4) if !old => "录音",
+        (3, 5) if dark => "英解 −",
+        (3, 5) => "−",
+        (3, 6) if dark => "汉解",
+        _ => "",
+    };
+    let cy = rect.y - 13;
+    let cx = if r == 3 { x } else { x + 18 };
+    if (r, k) == (0, 9) {
+        if old {
+            cap = "合";
+        } else {
+            cc800::draw_handset(canvas, cx, cy);
+        }
+    }
+    canvas.text_centered_bold(
+        cap,
+        cx,
+        cy,
+        if r == 3 && k == 2 && !old { 16 } else { 20 },
+        accent,
+    );
+    if (r, k) == (3, 6) {
+        let dx = if dark { x + 28 } else { x };
+        canvas.line(dx - 6, cy, dx - 1, cy + 6, 3, accent);
+        canvas.line(dx - 1, cy + 6, dx + 8, cy - 7, 3, accent);
+    }
+    if (4..7).contains(&k) && (r < 3 || k < 6) {
+        let digit = if r == 3 { 0 } else { k + 3 - 3 * r };
+        let digit_ink = if dark && r < 3 { sub } else { WHITE };
+        if !dark || (r, k) == (3, 5) {
+            let bg = if dark {
+                0x686A70
+            } else if old {
+                0x075FC7
+            } else {
+                0x4936CD
+            };
+            canvas.rounded_rect(
+                Rect {
+                    x,
+                    y: inside.y,
+                    width: inside.width / 2,
+                    height: inside.height,
+                },
+                3,
+                bg,
+            );
+        }
+        if (r, k) == (3, 5) {
+            canvas.circle(x - 17, y + 7, 4, 0x161616);
+            canvas.circle(x + 17, y - 2, 4, WHITE);
+        } else {
+            canvas.text_centered(&digit.to_string(), x + 17, y, 32, digit_ink);
+        }
+        if r == 3 && k == 4 {
+            let (a, b) = if dark { ("零", "点") } else { ("符", "号") };
+            canvas.text_centered(a, x - 16, y - 10, 16, ink);
+            canvas.text_centered(b, x - 16, y + 10, 16, ink);
+        }
+    }
+    if r == 0 || r == 1 && k < 9 || r == 2 && k < 7 {
+        let letter = [b"QWERTYUIOP", b"ASDFGHJKL ", b"ZXCVBNM   "][r][k] as char;
+        canvas.text_centered(
+            &letter.to_string(),
+            x - 16,
+            y - 1,
+            if dark { 28 } else { 32 },
+            ink,
+        );
+        let annotation = match (r, k) {
+            (0, 0) => "sin",
+            (0, 1) => "cos",
+            (0, 2) => "tan",
+            (0, 3) => "1/x",
+            (0, 7) => "%",
+            (0, 8) => "÷",
+            (0, 9) => "MC",
+            (1, 0) => "log",
+            (1, 1) => "ln",
+            (1, 2) => {
+                if old || dark {
+                    "xʸ"
+                } else {
+                    "x²"
+                }
+            }
+            (1, 3) => "√",
+            (1, 7) => {
+                if old || dark {
+                    "±"
+                } else {
+                    "x"
+                }
+            }
+            (1, 8) => "×",
+            (2, 0) => "(",
+            (2, 1) => "π",
+            (2, 2) => "EXP",
+            (2, 3) => "C",
+            _ => "",
+        };
+        let color = if (r, k) == (2, 3) {
+            if dark {
+                arrow
+            } else {
+                0xBF2028
+            }
+        } else if dark && k < 4 {
+            WHITE
+        } else {
+            sub
+        };
+        canvas.text_centered(
+            annotation,
+            x + 15,
+            y + 6,
+            if annotation.len() >= 3 { 16 } else { 20 },
+            color,
+        );
+    } else if (r, k) == (1, 9) {
+        canvas.text_centered("输入", x - 6, y - 7, 20, 0x151218);
+        canvas.text_centered_bold("MR", x + 11, y + 11, 16, 0x222252);
+    } else if k >= 7 {
+        let (direction, label) = match (r, k) {
+            (2, 7) => ((0, -1), "税"),
+            (2, 8) => ((0, -1), "−"),
+            (2, 9) => ((0, 1), "M−"),
+            (3, 7) => ((-1, 0), ""),
+            (3, 8) => ((0, 1), "+"),
+            _ => ((1, 0), "M+"),
+        };
+        if r == 2 && (k == 7 || k == 9 && !dark) {
+            for dy in [0, 13] {
+                canvas.triangle(x - 16, y + 6 - dy, 7, direction, arrow);
+            }
+        } else {
+            canvas.triangle(x - 13, y - 4, 10, direction, arrow);
+        }
+        canvas.text_centered(
+            label,
+            x + 14,
+            y + 4,
+            if label == "税" { 22 } else { 20 },
+            if label == "税" { ink } else { sub },
+        );
+    } else if r == 3 {
+        match k {
+            0 => canvas.text_centered(
+                if dark {
+                    "帮助"
+                } else if old {
+                    "求助"
+                } else {
+                    "变焦"
+                },
+                x,
+                y,
+                20,
+                if dark { ink } else { arrow },
+            ),
+            1 => canvas.text_centered(if dark { "中英度" } else { "中英数" }, x, y, 20, ink),
+            2 => canvas.text_centered("输入法", x, y, 20, ink),
+            3 => {
+                canvas.text_centered(if dark { "删除" } else { "跳出" }, x - 5, y - 8, 20, ink);
+                canvas.text_centered(
+                    "AC",
+                    x + 14,
+                    y + 11,
+                    16,
+                    if dark { arrow } else { 0xB11C33 },
+                );
+            }
+            6 => {
+                canvas.text_centered("空格", x, y - 8, 20, ink);
+                canvas.text_centered("=", x + 10, y + 11, 24, sub);
+            }
+            _ => {}
+        }
     }
 }

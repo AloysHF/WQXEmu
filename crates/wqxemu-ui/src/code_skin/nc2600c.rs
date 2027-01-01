@@ -35,26 +35,26 @@ const GOLD_BOTTOM: u32 = 0x9A7B5A;
 const GOLD_HIGHLIGHT: u32 = 0xF6E8CC;
 const RIM_PEARL: u32 = 0xDDDAD5;
 const SEAM: u32 = 0x7D7873;
-const PLATE_TOP: u32 = 0xB8B8BD;
+const PLATE_TOP: u32 = 0xAFB0B4;
 const PLATE_BOTTOM: u32 = 0xA6A6AC;
-const LCD_BG: u32 = 0xABB7A4;
-const LCD_BORDER: u32 = 0x3F4143;
-const LABEL_MARGIN: u32 = 0xB6B6BB;
+const LCD_BG: u32 = 0xACB9A6;
+const LCD_BORDER: u32 = 0x727373;
+const LABEL_MARGIN: u32 = 0xA6A7AB;
 const INK: u32 = 0x1E2024;
 const BLUE_INK: u32 = 0x3A2E72;
 const ORANGE: u32 = 0xB47224;
 const RED_INK: u32 = 0xA84828;
-const KEY_BORDER: u32 = 0x332B2C;
-const KEY_TOP: u32 = 0xE6E1DF;
-const KEY_BOTTOM: u32 = 0xB0A8A4;
+const KEY_BORDER: u32 = 0x382D30;
+const KEY_TOP: u32 = 0xE5DFE4;
+const KEY_BOTTOM: u32 = 0xC2BBC1;
 const PURPLE_TOP: u32 = 0x795CB6;
 const PURPLE_BOTTOM: u32 = 0x492E81;
 const YELLOW_TOP: u32 = 0xE5E6BE;
 const YELLOW_BOTTOM: u32 = 0x9FA471;
 const CYAN_TOP: u32 = 0xB5E5ED;
 const CYAN_BOTTOM: u32 = 0x60A9B8;
-const CREAM: u32 = 0xE4DFD7;
-const PANEL_TOP: u32 = 0xC9C8CD;
+const CREAM: u32 = 0xE2DCD5;
+const PANEL_TOP: u32 = 0xC6C6CA;
 const PANEL_BOTTOM: u32 = 0xB8B8BD;
 
 pub(super) fn key_region(def: &KeyDef) -> Option<Rect> {
@@ -233,7 +233,7 @@ fn draw_keyboard(canvas: &mut Canvas, layout: &[KeyDef]) {
         ("汉解", 686, 24),
         ("√", 728, 24),
     ] {
-        canvas.text_centered(label, x, 1338, size, BLUE_INK);
+        canvas.text_centered(label, x, 1338, size.min(20), BLUE_INK);
     }
 }
 
@@ -482,7 +482,12 @@ fn draw_display(canvas: &mut Canvas, screen: Rect) {
         0xD8D8DB,
     );
 
-    let _ = screen;
+    for y in 0..60 {
+        let weight = (60 - y) as u32;
+        for x in screen.x..LCD_MARGIN_X - 2 {
+            canvas.set_pixel(x, screen.y + y, mix(LCD_BG, 0x43463F, 380 - weight, weight));
+        }
+    }
     for (index, (y, label, split)) in [
         (123usize, "同反义", false),
         (193, "相关字", false),
@@ -959,14 +964,14 @@ fn draw_keycap(canvas: &mut Canvas, region: Rect, top: u32, bottom: u32) -> Rect
         11,
         mix(CREAM, KEY_BORDER, 3, 1),
     );
-    canvas.rounded_rect(region, 11, KEY_BORDER);
+    canvas.rounded_rect(region, 7, KEY_BORDER);
     let inset = Rect {
         x: region.x + 3,
         y: region.y + 3,
         width: region.width - 6,
         height: region.height - 7,
     };
-    canvas.gradient_rounded_rect(inset, 8, top, bottom);
+    canvas.gradient_rounded_rect(inset, 5, top, bottom);
     canvas.rounded_rect(
         Rect {
             x: inset.x + 6,
@@ -1031,7 +1036,7 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
         }
         (5, 6) => {
             draw_keycap(canvas, region, KEY_TOP, KEY_BOTTOM);
-            canvas.text_centered("空格", cx - 12, cy - 11, 22, INK);
+            canvas.text_centered("空格", cx - 5, cy - 10, 20, INK);
             canvas.text_centered("=", cx + 12, cy + 13, SZ_NUM, BLUE_INK);
         }
         _ => {
@@ -1041,8 +1046,8 @@ fn draw_key(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
                     def.label.split('/').next().unwrap_or(def.label),
                     region.x + region.width * 23 / 100,
                     cy,
-                    SZ_NUM,
-                    WHITE,
+                    28,
+                    INK,
                 );
                 canvas.text_centered(digit, segment.x + segment.width / 2, cy, 28, WHITE);
             } else {
@@ -1082,7 +1087,7 @@ fn draw_letter_key(canvas: &mut Canvas, def: &KeyDef, region: Rect, cx: usize, c
     draw_keycap(canvas, region, KEY_TOP, KEY_BOTTOM);
     let label = main_label(def);
     if let Some((sub, color)) = key_sublabel(def) {
-        canvas.text_centered(label, region.x + region.width * 23 / 100, cy, SZ_NUM, WHITE);
+        canvas.text_centered(label, region.x + region.width * 23 / 100, cy, 28, INK);
         canvas.text_centered(
             sub,
             region.x + region.width * 70 / 100,
@@ -1091,7 +1096,7 @@ fn draw_letter_key(canvas: &mut Canvas, def: &KeyDef, region: Rect, cx: usize, c
             color,
         );
     } else {
-        canvas.text_centered(label, cx, cy, SZ_NUM, WHITE);
+        canvas.text_centered(label, cx, cy, 28, INK);
     }
 }
 
@@ -1147,7 +1152,10 @@ fn draw_superscript(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
         (2, 2) => "tan⁻¹",
         (2, 3) => "hyp",
         (2, 8) => "#",
-        (2, 9) => "合",
+        (2, 9) => {
+            super::cc800::draw_handset(canvas, region.x + 55, region.y - 13);
+            return;
+        }
         (3, 0) => "10ˣ",
         (3, 1) => "eˣ",
         (3, 2) => "ʸ√x",

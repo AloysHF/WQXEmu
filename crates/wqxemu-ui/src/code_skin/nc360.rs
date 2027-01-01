@@ -5,19 +5,20 @@
 //! brand block, a twin-knuckle hinge, six green hotkeys over a bright tray,
 //! one row of round function buttons and a 10x4 brown keypad.
 
+use super::{mix, WHITE};
 use wqxemu_core::KeyDef;
 
 use super::{Canvas, Rect};
 
-const SILVER_TOP: u32 = 0xF0F1F4;
-const SILVER_BOTTOM: u32 = 0xD8D9DC;
-const DECK_TOP: u32 = 0xCCCACE;
-const DECK_BOTTOM: u32 = 0xAFB0B4;
+const SILVER_TOP: u32 = 0xEDEEF1;
+const SILVER_BOTTOM: u32 = 0xD3D4DA;
+const DECK_TOP: u32 = 0xC5C5C9;
+const DECK_BOTTOM: u32 = 0xACADB1;
 const INK: u32 = 0x2E2E2B;
 const BRAND_BLUE: u32 = 0x1B3C8C;
 const KEY_EDGE: u32 = 0x1F1615;
-const KEY_TOP: u32 = 0xA0928A;
-const KEY_BOTTOM: u32 = 0x574945;
+const KEY_TOP: u32 = 0x988880;
+const KEY_BOTTOM: u32 = 0x534243;
 const KEY_INK: u32 = 0xF1E9E0;
 const KEY_SUP: u32 = 0x241C1E;
 const KEY_SUB: u32 = 0xEFE29B;
@@ -27,14 +28,14 @@ const HOT_BOTTOM: u32 = 0x799852;
 const HOT_INK: u32 = 0xF3F7E4;
 
 /// Keypad column centres, row centres, row heights and keycap width.
-const COLUMNS: [usize; 10] = [96, 196, 296, 394, 494, 594, 693, 793, 892, 992];
-const ROWS: [usize; 4] = [1025, 1116, 1206, 1298];
+const COLUMNS: [usize; 10] = [96, 196, 295, 394, 494, 594, 693, 793, 892, 992];
+const ROWS: [usize; 4] = [1025, 1115, 1206, 1297];
 const ROW_HEIGHT: [usize; 4] = [63, 65, 65, 65];
-const KEY_WIDTH: usize = 73;
+const KEY_WIDTH: usize = 78;
 
 /// Hotkey row: six green keys.
 const HOTKEYS: [usize; 6] = [184, 328, 470, 613, 756, 900];
-const HOTKEY_Y: usize = 844;
+const HOTKEY_Y: usize = 846;
 const HOTKEY_WIDTH: usize = 94;
 const HOTKEY_HEIGHT: usize = 52;
 const HOTKEY_LABELS: [(&str, &str); 6] = [
@@ -48,7 +49,7 @@ const HOTKEY_LABELS: [(&str, &str); 6] = [
 
 /// Round function buttons under the hotkey row.
 const FKEYS: [usize; 4] = [427, 536, 644, 752];
-const FKEY_Y: usize = 937;
+const FKEY_Y: usize = 939;
 const FKEY_LABELS: [(&str, &str); 4] = [
     ("插入", "F1"),
     ("删除", "F2"),
@@ -117,15 +118,7 @@ fn inset(rect: Rect, amount: usize) -> Rect {
 /// around the LCD that falls off to a darker chin under the screen.
 fn plate_level(y: usize) -> u32 {
     let y = y as f64;
-    let v = if y < 140.0 {
-        164.0 + (y - 96.0) * 0.42
-    } else if y < 400.0 {
-        182.0 - (y - 140.0) * 0.024
-    } else if y < 420.0 {
-        176.0 - (y - 400.0) * 1.5
-    } else {
-        146.0 - (y - 420.0) * 0.10
-    };
+    let v = 174.0 - (y - 96.0) * 0.087;
     v.clamp(120.0, 250.0) as u32
 }
 
@@ -135,7 +128,7 @@ fn grey(level: u32) -> u32 {
 
 fn draw_lid(canvas: &mut Canvas, screen: Rect) {
     // Dark chamfered rim of the lid.
-    canvas.gradient_rounded_rect(Rect::centered(543, 375, 1080, 657), 58, 0x9A9692, 0x8C8985);
+    canvas.gradient_rounded_rect(Rect::centered(543, 375, 1080, 657), 58, 0xA19992, 0x625F61);
     // Brushed silver face.
     canvas.gradient_rounded_rect(
         Rect::centered(541, 382, 1042, 628),
@@ -144,7 +137,7 @@ fn draw_lid(canvas: &mut Canvas, screen: Rect) {
         SILVER_BOTTOM,
     );
     // Latch at the top edge of the lid.
-    canvas.rounded_rect(Rect::centered(545, 77, 62, 16), 6, 0x2E2C2A);
+    canvas.rounded_rect(Rect::centered(545, 68, 62, 31), 6, 0x2E2C2A);
     // Dark side band on the right edge of the lid.
     canvas.rounded_rect(
         Rect {
@@ -205,9 +198,9 @@ fn draw_lid(canvas: &mut Canvas, screen: Rect) {
             height: screen.height + 15,
         },
         8,
-        0x55614F,
+        0x727773,
     );
-    canvas.gradient_rounded_rect(screen, 4, 0xACBEAB, 0xA8BBAA);
+    super::nc_glass(canvas, screen, 0xB1C2B3, 0xABBEAB);
 
     // Weekday strip above the screen.
     for (text, x) in [
@@ -274,99 +267,79 @@ fn draw_lid(canvas: &mut Canvas, screen: Rect) {
         );
     }
 
-    // Braille-like dot matrix under the chin of the plate.
-    for x0 in [516usize, 562, 613, 664, 716, 766, 816, 866, 918, 971] {
-        for dx in [0usize, 19] {
-            for y in [592usize, 606, 621] {
-                canvas.circle(x0 + dx, y, 5, 0x7A7A7E);
-            }
+    // The raised dots form an irregular decorative pattern.
+    for (height, xs) in [
+        (
+            592,
+            &[
+                515, 534, 562, 580, 613, 682, 715, 766, 834, 866, 885, 918, 951, 970, 1003,
+            ][..],
+        ),
+        (606, &[515, 581, 613, 631, 663, 734, 815, 834, 885, 918]),
+        (
+            621,
+            &[515, 534, 613, 715, 766, 784, 815, 866, 918, 951, 970, 1003],
+        ),
+    ] {
+        for &x in xs {
+            canvas.circle(x, height, 5, 0x77777E);
         }
     }
 }
 
-fn draw_hinge(canvas: &mut Canvas) {
-    // Bright lip at the bottom of the lid, then the shadowed gap.
-    canvas.rounded_rect(
-        Rect {
-            x: 46,
-            y: 697,
-            width: 994,
-            height: 5,
-        },
-        2,
-        0xE2E2E4,
-    );
-    canvas.rounded_rect(
-        Rect {
-            x: 40,
-            y: 702,
-            width: 1006,
-            height: 6,
-        },
-        2,
-        0x535355,
-    );
-    // Upper bevel of the barrel.
-    canvas.gradient_rounded_rect(
-        Rect {
-            x: 44,
-            y: 708,
-            width: 998,
-            height: 10,
-        },
-        4,
-        0xE9E9EB,
-        0xC9C9CD,
-    );
-    // Barrel body: a dark gradient band.
-    for y in 718..742 {
-        let t = (y - 718) as f64 / 24.0;
-        let level = (206.0 - 128.0 * t) as u32;
-        canvas.rounded_rect(
-            Rect {
-                x: 40,
-                y,
-                width: 1006,
-                height: 1,
-            },
-            0,
-            grey(level),
-        );
-    }
-    // Lower lip under the barrel.
-    canvas.gradient_rounded_rect(
-        Rect {
-            x: 44,
-            y: 742,
-            width: 998,
-            height: 18,
-        },
-        4,
-        0xCDCDD1,
-        0xE3E3E5,
-    );
-    // Dark crease where the hinge meets the deck.
-    canvas.rounded_rect(
-        Rect {
-            x: 0,
-            y: 761,
-            width: 1086,
-            height: 10,
-        },
-        0,
-        0x3E3E40,
+fn hinge_base(canvas: &mut Canvas) {
+    canvas.rounded_rect(Rect::centered(543, 728, 1042, 56), 19, 0xD4D4D6);
+    super::barrel(
+        canvas,
+        Rect::centered(543, 713, 1018, 22),
+        6,
+        0x111113,
+        0xABACB0,
     );
 }
 
+fn draw_hinge(canvas: &mut Canvas) {
+    hinge_base(canvas);
+    super::barrel(
+        canvas,
+        Rect::centered(543, 720, 309, 41),
+        4,
+        0x424144,
+        0xFFFFFF,
+    );
+    for x in [73, 1013] {
+        super::barrel(
+            canvas,
+            Rect::centered(x, 720, 96, 48),
+            15,
+            0x383536,
+            0xA6A4A5,
+        );
+    }
+    for x in [168, 918] {
+        super::barrel(
+            canvas,
+            Rect::centered(x, 720, 104, 48),
+            18,
+            0x57545A,
+            0xF9F9F9,
+        );
+    }
+}
+
 fn draw_deck(canvas: &mut Canvas) {
+    canvas.rounded_rect(Rect::centered(543, 1061, 1074, 666), 63, 0x77777B);
+    canvas.rounded_rect(Rect::centered(543, 1061, 1066, 658), 58, 0xFAFAFA);
+    canvas.gradient_rounded_rect(Rect::centered(543, 1061, 1056, 650), 55, 0xCDCDD1, 0xDFE0E3);
     // Deck shell.
     canvas.gradient_rounded_rect(
-        Rect::centered(543, 1082, 1080, 622),
+        Rect::centered(543, 1073, 1046, 610),
         46,
         DECK_TOP,
         DECK_BOTTOM,
     );
 
+    canvas.gradient_rounded_rect(Rect::centered(543, 766, 1044, 14), 5, 0x333338, DECK_TOP);
     // Shadowed groove that backs the hotkey row.
     canvas.gradient_rounded_rect(
         Rect {
@@ -402,7 +375,7 @@ fn draw_deck(canvas: &mut Canvas) {
     for (index, (caption, _)) in FKEY_LABELS.iter().enumerate() {
         canvas.text_centered(caption, FKEYS[index], 895, 20, INK);
     }
-    canvas.text_centered("ON/OFF", 944, POWER.1, 16, 0x3E3E3A);
+    canvas.text_centered("ON/OFF", 981, POWER.1, 20, 0x3E3E3A);
 
     // Latch at the bottom edge.
     canvas.rounded_rect(Rect::centered(545, 1367, 70, 30), 6, 0x2A2A2C);
@@ -472,12 +445,34 @@ fn draw_keypad(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
     let cx = region.x + region.width / 2;
     let cy = region.y + region.height / 2;
     let green = def.drow == 1 && def.dcol == 9;
-    if green {
-        canvas.rounded_rect(region, 16, HOT_EDGE);
-        canvas.gradient_rounded_rect(inset(region, 3), 13, HOT_TOP, HOT_BOTTOM);
+    let (top, bottom) = if green {
+        (HOT_TOP, HOT_BOTTOM)
     } else {
-        canvas.rounded_rect(region, 16, KEY_EDGE);
-        canvas.gradient_rounded_rect(inset(region, 4), 13, KEY_TOP, KEY_BOTTOM);
+        (KEY_TOP, KEY_BOTTOM)
+    };
+    for row in 0..region.height {
+        let bend = row * row / (region.height * 10)
+            + 16usize
+                .saturating_sub(row.min(region.height - 1 - row))
+                .pow(2)
+                / 36;
+        let n = region.height as u32;
+        let color = mix(top, bottom, n - row as u32, row as u32);
+        for col in bend..region.width - bend {
+            let side = col.min(region.width - 1 - col) - bend;
+            let edge = side.min(row).min(region.height - 1 - row);
+            canvas.set_pixel(
+                region.x + col,
+                region.y + row,
+                if edge < 4 {
+                    KEY_EDGE
+                } else if edge == 4 {
+                    mix(WHITE, color, 1, 3)
+                } else {
+                    color
+                },
+            );
+        }
     }
     // Bright lip under the keycap.
     canvas.rounded_rect(
@@ -491,6 +486,15 @@ fn draw_keypad(canvas: &mut Canvas, def: &KeyDef, region: Rect) {
         0xEFEFEF,
     );
     let ink = if green { HOT_INK } else { KEY_INK };
+    if def.drow == 3 {
+        canvas.text_centered_bold(
+            ["", "SHIFT", "CAPS", "", "继续", "−", "", "", "", ""][def.dcol as usize],
+            cx,
+            cy - 46,
+            20,
+            KEY_SUP,
+        );
+    }
     draw_legend(canvas, def, region, cx, cy, ink);
 }
 
@@ -503,20 +507,26 @@ fn draw_legend(canvas: &mut Canvas, def: &KeyDef, region: Rect, cx: usize, cy: u
         (0, 4) => bubble(canvas, region, "T", "7"),
         (0, 5) => bubble(canvas, region, "Y", "8"),
         (0, 6) => bubble(canvas, region, "U", "9"),
-        (0, 7) => sup_legend(canvas, cx, cy, "I", Some("#"), Some("%")),
-        (0, 8) => sup_legend(canvas, cx, cy, "O", Some("0"), Some("÷")),
-        (0, 9) => canvas.text_centered("P", cx - 16, cy, 30, ink),
+        (0, 7) => sup_legend(canvas, cx, cy, "I", None, Some("%")),
+        (0, 8) => sup_legend(canvas, cx, cy, "O", Some("#"), Some("÷")),
+        (0, 9) => {
+            super::cc800::draw_handset(canvas, cx + 17, cy - 46);
+            sup_legend(canvas, cx, cy, "P", None, Some("MC"));
+        }
         (1, 0) => sup_legend(canvas, cx, cy, "A", Some("10ˣ"), Some("log")),
         (1, 1) => sup_legend(canvas, cx, cy, "S", Some("eˣ"), Some("ln")),
-        (1, 2) => sup_legend(canvas, cx, cy, "D", Some("y√x"), Some("x²")),
+        (1, 2) => sup_legend(canvas, cx, cy, "D", Some("ʸ√x"), Some("xʸ")),
         (1, 3) => sup_legend(canvas, cx, cy, "F", Some("x²"), Some("√")),
         (1, 4) => bubble(canvas, region, "G", "4"),
         (1, 5) => bubble(canvas, region, "H", "5"),
         (1, 6) => bubble(canvas, region, "J", "6"),
-        (1, 7) => sup_legend(canvas, cx, cy, "K", Some("±"), Some("*")),
-        (1, 8) => sup_legend(canvas, cx, cy, "L", Some("?"), Some("×")),
-        (1, 9) => canvas.text_centered("输入", cx, cy, 22, ink),
-        (2, 0) => sup_legend(canvas, cx, cy, "Z", Some("'"), Some("(")),
+        (1, 7) => sup_legend(canvas, cx, cy, "K", Some("?"), Some("±")),
+        (1, 8) => sup_legend(canvas, cx, cy, "L", Some("*"), Some("×")),
+        (1, 9) => {
+            canvas.text_centered("输入", cx - 5, cy - 10, 20, ink);
+            canvas.text_centered("MR", cx + 11, cy + 11, 20, KEY_SUB);
+        }
+        (2, 0) => sup_legend(canvas, cx, cy, "Z", Some(")"), Some("(")),
         (2, 1) => sup_legend(canvas, cx, cy, "X", Some("X!"), Some("π")),
         (2, 2) => sup_legend(canvas, cx, cy, "C", Some("orr"), Some("EXP")),
         (2, 3) => sup_legend(canvas, cx, cy, "V", Some("-"), Some("C")),
@@ -524,33 +534,48 @@ fn draw_legend(canvas: &mut Canvas, def: &KeyDef, region: Rect, cx: usize, cy: u
         (2, 5) => bubble(canvas, region, "N", "2"),
         (2, 6) => bubble(canvas, region, "M", "3"),
         (2, 7) => {
-            canvas.triangle(cx, cy - 14, 11, (0, -1), 0xB8C4C0);
-            canvas.text_centered("税", cx, cy + 10, 22, ink);
+            for dy in [0, 14] {
+                canvas.triangle(cx - 17, cy + 4 - dy, 8, (0, -1), 0xDFC5D1);
+            }
+            canvas.text_centered("税", cx + 12, cy, 24, ink);
         }
-        (2, 8) => {
-            canvas.triangle(cx, cy - 14, 11, (0, -1), 0xB8C4C0);
-            canvas.text_centered("−", cx, cy + 10, 22, ink);
+        (2, 8..=9) | (3, 7..=9) => {
+            let (dir, label) = match (def.drow, def.dcol) {
+                (2, 8) => ((0, -1), "−"),
+                (2, 9) => ((0, 1), "M−"),
+                (3, 7) => ((-1, 0), ""),
+                (3, 8) => ((0, 1), "+"),
+                _ => ((1, 0), "M+"),
+            };
+            canvas.triangle(cx - 14, cy - 5, 9, dir, 0xDFC5D1);
+            if (def.drow, def.dcol) == (2, 9) {
+                canvas.triangle(cx - 14, cy + 9, 8, dir, 0xDFC5D1);
+            }
+            canvas.text_centered(label, cx + 15, cy + 4, 20, KEY_SUB);
         }
-        (2, 9) => {
-            canvas.triangle(cx, cy - 14, 11, (0, 1), 0xB8C4C0);
-            canvas.text_centered("M-", cx, cy + 12, 20, ink);
+        (3, 0..=2) => canvas.text_centered_bold(
+            ["求助", "中英数", "输入法"][def.dcol as usize],
+            cx,
+            cy,
+            20,
+            ink,
+        ),
+        (3, 3) => {
+            canvas.text_centered("跳出", cx - 5, cy - 10, 20, ink);
+            canvas.text_centered("AC", cx + 12, cy + 10, 16, 0xDFBED1);
         }
-        (3, 0) => canvas.text_centered("求助", cx, cy, 22, ink),
-        (3, 1) => canvas.text_centered("中英数", cx, cy, 20, ink),
-        (3, 2) => canvas.text_centered("输入法", cx, cy, 20, ink),
-        (3, 3) => canvas.text_centered("跳出", cx, cy, 22, ink),
-        (3, 4) => canvas.text_centered("符号", cx, cy, 20, ink),
-        (3, 5) => canvas.text_centered("·", cx, cy, 28, ink),
-        (3, 6) => canvas.text_centered("空格", cx, cy, 22, ink),
-        (3, 7) => {
-            canvas.triangle(cx, cy, 12, (-1, 0), 0xB8C4C0);
+        (3, 4) => {
+            canvas.text_centered("符", cx - 15, cy - 10, 16, ink);
+            canvas.text_centered("号", cx - 15, cy + 10, 16, ink);
+            bubble(canvas, region, "", "0");
         }
-        (3, 8) => {
-            canvas.triangle(cx, cy, 12, (0, 1), 0xB8C4C0);
+        (3, 5) => {
+            canvas.circle(cx - 14, cy + 6, 3, ink);
+            bubble(canvas, region, "", "·");
         }
-        (3, 9) => {
-            canvas.triangle(cx, cy, 12, (1, 0), 0xB8C4C0);
-            canvas.text_centered("M+", cx, cy + 18, 18, ink);
+        (3, 6) => {
+            canvas.text_centered("空格", cx - 4, cy - 9, 20, ink);
+            canvas.text_centered("=", cx + 12, cy + 11, 20, KEY_SUB);
         }
         _ => canvas.text_centered(def.label, cx, cy, 20, ink),
     }
@@ -581,5 +606,5 @@ fn bubble(canvas: &mut Canvas, region: Rect, letter: &str, digit: &str) {
     }
     let bx = cx + 16;
     canvas.gradient_rounded_rect(Rect::centered(bx, cy + 1, 27, 40), 13, 0xE8E49A, 0xCBC670);
-    canvas.text_centered(digit, bx, cy + 1, 22, 0x2A2A22);
+    canvas.text_centered(digit, bx, cy + 1, 24, 0x2A2A22);
 }

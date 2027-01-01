@@ -307,9 +307,9 @@ fn spec_for(model: MachineModel) -> SkinSpec {
         },
         MachineModel::Nc1020 => SkinSpec {
             screen: Rect {
-                x: 95,
-                y: 113,
-                width: 695,
+                x: 97,
+                y: 112,
+                width: 726,
                 height: 340,
             },
             lcd_background: 0x0090_A872,
@@ -317,10 +317,10 @@ fn spec_for(model: MachineModel) -> SkinSpec {
         },
         MachineModel::Nc2000 => SkinSpec {
             screen: Rect {
-                x: 107,
+                x: 108,
                 y: 90,
-                width: 861,
-                height: 376,
+                width: 858,
+                height: 374,
             },
             lcd_background: 0x00A7_BA76,
             lcd_foreground: 0x0009_1604,
@@ -337,10 +337,10 @@ fn spec_for(model: MachineModel) -> SkinSpec {
         },
         MachineModel::Nc3000 => SkinSpec {
             screen: Rect {
-                x: 136,
-                y: 122,
+                x: 137,
+                y: 135,
                 width: 708,
-                height: 348,
+                height: 334,
             },
             lcd_background: 0x008D_AE78,
             lcd_foreground: 0x0013_2715,
@@ -719,16 +719,16 @@ fn keyboard_region(model: MachineModel, row: u8, col: u8) -> Option<Rect> {
             &[992, 1081, 1172, 1264],
         ),
         MachineModel::Nc1020 => (
-            &[105, 202, 300, 397, 494, 591, 688, 786, 883, 980],
-            &[1033, 1116, 1199, 1290],
+            &[102, 202, 301, 394, 492, 590, 688, 787, 885, 982],
+            &[1034, 1118, 1202, 1296],
         ),
         MachineModel::Nc2000 | MachineModel::Nc2600c => (
-            &[108, 207, 304, 401, 499, 596, 693, 789, 886, 981],
-            &[1029, 1112, 1195, 1277],
+            &[108, 207, 305, 402, 498, 594, 689, 784, 879, 975],
+            &[1030, 1111, 1191, 1277],
         ),
         MachineModel::Nc3000 => (
-            &[121, 219, 316, 413, 510, 607, 704, 800, 895, 980],
-            &[1040, 1121, 1204, 1286],
+            &[123, 215, 305, 394, 489, 586, 678, 772, 866, 959],
+            &[1041, 1119, 1198, 1284],
         ),
         MachineModel::Tc1000
         | MachineModel::Tc1000s
@@ -762,14 +762,23 @@ fn keyboard_region(model: MachineModel, row: u8, col: u8) -> Option<Rect> {
     let (key_w, key_h) = match model {
         MachineModel::Pc1000 => (81, if row == 5 { 60 } else { 56 }),
         MachineModel::Cc800 => (81, 65),
+        MachineModel::Nc1020 => (74, if row == 5 { 60 } else { 54 }),
+        MachineModel::Nc2000 => (72, if row == 5 { 56 } else { 53 }),
+        MachineModel::Nc3000 => (75, if row == 5 { 57 } else { 53 }),
         _ => (82, 61),
     };
-    Some(Rect::centered(
-        columns[col as usize],
-        rows[(row - 2) as usize],
-        key_w,
-        key_h,
-    ))
+    let i = (row - 2) as usize;
+    let x = match model {
+        MachineModel::Nc3000 => [
+            [123, 215, 305, 394, 489, 586, 678, 772, 866, 959],
+            [119, 213, 304, 395, 489, 585, 679, 773, 867, 962],
+            [116, 210, 303, 395, 489, 585, 679, 774, 869, 964],
+            [112, 206, 298, 392, 488, 585, 680, 776, 871, 967],
+        ][i][col as usize],
+        MachineModel::Nc1020 => columns[col as usize] + (col as usize * i / 2) - i * 2,
+        _ => columns[col as usize],
+    };
+    Some(Rect::centered(x, rows[(row - 2) as usize], key_w, key_h))
 }
 
 fn pc1000_special_region(def: &KeyDef) -> Option<Rect> {
@@ -802,32 +811,32 @@ fn cc800_special_region(def: &KeyDef) -> Option<Rect> {
 
 fn nc1020_special_region(def: &KeyDef) -> Option<Rect> {
     match (def.drow, def.dcol) {
-        (0, col @ 0..=6) => Some(Rect::centered(392 + col as usize * 98, 953, 82, 52)),
+        (0, col @ 0..=6) => Some(Rect::centered(392 + col as usize * 98, 953, 74, 40)),
         (1, col @ 2..=5) => Some(Rect::centered(
             973,
             [135, 216, 300, 383][col as usize - 2],
-            68,
-            42,
+            58,
+            26,
         )),
-        (1, 8) => Some(Rect::centered(966, 560, 80, 80)),
+        (1, 8) => Some(Rect::centered(966, 560, 62, 62)),
         _ => None,
     }
 }
 
 fn nc2000_special_region(def: &KeyDef) -> Option<Rect> {
     match (def.drow, def.dcol) {
-        (0, col @ 0..=6) => Some(Rect::centered(404 + col as usize * 96, 954, 78, 50)),
-        (1, col @ 2..=5) => Some(Rect::centered(570 + (col as usize - 2) * 97, 591, 70, 54)),
-        (1, 8) => Some(Rect::centered(179, 591, 72, 60)),
+        (0, col @ 0..=6) => Some(Rect::centered(405 + col as usize * 95, 955, 69, 39)),
+        (1, col @ 2..=5) => Some(Rect::centered(570 + (col as usize - 2) * 97, 591, 65, 44)),
+        (1, 8) => Some(Rect::centered(179, 591, 65, 44)),
         _ => None,
     }
 }
 
 fn nc3000_special_region(def: &KeyDef) -> Option<Rect> {
     match (def.drow, def.dcol) {
-        (0, col @ 0..=2) => Some(Rect::centered(518 + col as usize * 111, 897, 72, 46)),
-        (0, col @ 3..=5) => Some(Rect::centered(518 + (col as usize - 3) * 111, 968, 72, 46)),
-        (1, col @ 2..=5) => Some(Rect::centered(518 + (col as usize - 2) * 84, 828, 50, 50)),
+        (0, col @ 0..=2) => Some(Rect::centered(526 + col as usize * 109, 892, 73, 41)),
+        (0, col @ 3..=5) => Some(Rect::centered(526 + (col as usize - 3) * 109, 966, 74, 43)),
+        (1, col @ 2..=5) => Some(Rect::centered(518 + (col as usize - 2) * 84, 827, 45, 45)),
         (1, 8) => Some(Rect::centered(140, 828, 58, 58)),
         (1, 9) => Some(Rect::centered(132, 956, 56, 56)),
         // TC1000-series extra "复读" key sits on the right navigator.
@@ -911,31 +920,32 @@ mod tests {
 
     #[test]
     fn every_visible_layout_key_can_be_clicked() {
-        for model in MODELS {
-            let skin = DeviceSkin::code(model, 4).unwrap();
-            let layout = layout_for(model);
-            for def in layout {
-                let region = key_region(model, def).unwrap_or_else(|| {
-                    panic!(
-                        "{} has no skin region for display key ({}, {})",
+        for scale in [2, 4, 10] {
+            for model in MODELS {
+                let skin = DeviceSkin::code(model, scale).unwrap();
+                let layout = layout_for(model);
+                for def in layout {
+                    let region = key_region(model, def).unwrap_or_else(|| {
+                        panic!(
+                            "{} has no skin region for display key ({}, {})",
+                            model.name(),
+                            def.drow,
+                            def.dcol
+                        )
+                    });
+                    let x = (region.x + region.width / 2) * skin.width() / SOURCE_WIDTH;
+                    let y = (region.y + region.height / 2) * skin.height() / SOURCE_HEIGHT;
+                    assert_eq!(
+                        skin.hit_test(x, y),
+                        Some(SkinInput::Key(key_id_for(model, def.row, def.col))),
+                        "{} key {} at scale {scale}",
                         model.name(),
-                        def.drow,
-                        def.dcol
-                    )
-                });
-                let x = (region.x + region.width / 2) * skin.width() / SOURCE_WIDTH;
-                let y = (region.y + region.height / 2) * skin.height() / SOURCE_HEIGHT;
-                assert_eq!(
-                    skin.hit_test(x, y),
-                    Some(SkinInput::Key(key_id_for(model, def.row, def.col))),
-                    "{} key {}",
-                    model.name(),
-                    def.label
-                );
+                        def.label
+                    );
+                }
             }
         }
     }
-
     #[test]
     fn gp160_skin_preserves_half_intensity_rows() {
         let lcd = vec![0xFF80_8080; LCD_WIDTH * LCD_HEIGHT];
