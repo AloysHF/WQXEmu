@@ -711,8 +711,8 @@ fn keyboard_region(model: MachineModel, row: u8, col: u8) -> Option<Rect> {
     }
     let (columns, rows): (&[usize; 10], &[usize; 4]) = match model {
         MachineModel::Pc1000 => (
-            &[108, 205, 302, 399, 496, 593, 690, 787, 883, 980],
-            &[1032, 1115, 1197, 1280],
+            &[110, 208, 306, 402, 497, 592, 687, 783, 879, 977],
+            &[1031, 1112, 1193, 1279],
         ),
         MachineModel::Cc800 => (
             &[116, 216, 315, 413, 510, 608, 705, 801, 894, 980],
@@ -759,20 +759,27 @@ fn keyboard_region(model: MachineModel, row: u8, col: u8) -> Option<Rect> {
         | MachineModel::Pc1300
         | MachineModel::Pc2300 => unreachable!("TC models use their own key regions"),
     };
+    let (key_w, key_h) = if model == MachineModel::Pc1000 {
+        (81, if row == 5 { 60 } else { 56 })
+    } else {
+        (82, 61)
+    };
     Some(Rect::centered(
         columns[col as usize],
         rows[(row - 2) as usize],
-        82,
-        61,
+        key_w,
+        key_h,
     ))
 }
 
 fn pc1000_special_region(def: &KeyDef) -> Option<Rect> {
     match (def.drow, def.dcol) {
-        (0, col @ 0..=5) => Some(Rect::centered(402 + col as usize * 96, 838, 82, 52)),
-        (0, 6) => Some(Rect::centered(575, 933, 82, 50)),
-        (1, col @ 2..=5) => Some(Rect::centered(675 + (col as usize - 2) * 97, 933, 82, 50)),
-        (1, 8) => Some(Rect::centered(430, 739, 70, 58)),
+        (0, col @ 0..=5) => Some(Rect::centered(402 + col as usize * 96, 835, 74, 46)),
+        (0, 6) => Some(Rect::centered(571, 934, 70, 39)),
+        (1, col @ 2..=5) => Some(Rect::centered(678 + (col as usize - 2) * 96, 931, 72, 39)),
+        // (1, 8) is the oval power button, drawn directly in pc1000::draw;
+        // keep its hit-test region so the interactive key still works.
+        (1, 8) => Some(Rect::centered(430, 740, 64, 38)),
         _ => None,
     }
 }

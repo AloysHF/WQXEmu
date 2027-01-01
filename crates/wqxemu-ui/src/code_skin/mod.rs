@@ -240,6 +240,10 @@ fn draw_keys(canvas: &mut Canvas, model: MachineModel, layout: &[KeyDef]) {
         if model == MachineModel::Nc3000 && def.label == "NET" {
             continue;
         }
+        // PC1000 draws the oval power button directly in its skin module.
+        if model == MachineModel::Pc1000 && (def.drow, def.dcol) == (1, 8) {
+            continue;
+        }
         if let Some(region) = key_region(model, def) {
             draw_key(canvas, model, region, def);
         }
@@ -248,7 +252,11 @@ fn draw_keys(canvas: &mut Canvas, model: MachineModel, layout: &[KeyDef]) {
 
 fn draw_key(canvas: &mut Canvas, model: MachineModel, region: Rect, def: &KeyDef) {
     let style = key_style(model, def);
-    let (inset, radius) = draw_styled_button(canvas, region, style);
+    let (inset, radius) = if model == MachineModel::Pc1000 {
+        draw_pc1000_button(canvas, region, style)
+    } else {
+        draw_styled_button(canvas, region, style)
+    };
 
     if let Some(number) = numeric_legend(def) {
         draw_numeric_key(canvas, model, region, (inset, radius), def, number, style);
@@ -265,6 +273,22 @@ fn draw_key(canvas: &mut Canvas, model: MachineModel, region: Rect, def: &KeyDef
 /// half and the digit on a colored segment covering the right ~40% of
 /// the face. The segment's left edge is flat so the split stays vertical
 /// and its right edge follows the key's rounded corner.
+fn draw_key_text(
+    canvas: &mut Canvas,
+    model: MachineModel,
+    text: &str,
+    center_x: usize,
+    center_y: usize,
+    size: u8,
+    color: u32,
+) {
+    if model == MachineModel::Pc1000 {
+        canvas.text_centered_bold(text, center_x, center_y, size, color);
+    } else {
+        canvas.text_centered(text, center_x, center_y, size, color);
+    }
+}
+
 fn draw_numeric_key(
     canvas: &mut Canvas,
     model: MachineModel,
@@ -275,11 +299,17 @@ fn draw_numeric_key(
     style: ButtonStyle,
 ) {
     let seg_color = segment_color(model);
-    let seg_width = inset.width * 40 / 100;
+    // PC1000's cyan number tabs are narrower and sit ~8px inside the right
+    // edge of the keycap, matching the reference photo.
+    let (seg_width, right_margin) = if model == MachineModel::Pc1000 {
+        (inset.width * 40 / 100, 6)
+    } else {
+        (inset.width * 40 / 100, 0)
+    };
     let segment = Rect {
-        x: inset.x + inset.width - seg_width,
+        x: inset.x + inset.width - seg_width - right_margin,
         y: inset.y + 1,
-        width: seg_width - 1,
+        width: seg_width - if right_margin == 0 { 1 } else { 0 },
         height: inset.height - 2,
     };
     let top = mix(seg_color, WHITE, 5, 1);
@@ -298,7 +328,9 @@ fn draw_numeric_key(
     );
     if def.drow != 5 {
         let letter = def.label.split('/').next().unwrap_or(def.label);
-        canvas.text_centered(
+        draw_key_text(
+            canvas,
+            model,
             letter,
             region.x + region.width * 25 / 100,
             region.y + region.height / 2,
@@ -312,7 +344,9 @@ fn draw_numeric_key(
         } else {
             "符号"
         };
-        canvas.text_centered(
+        draw_key_text(
+            canvas,
+            model,
             symbol,
             region.x + 24,
             region.y + region.height / 2,
@@ -322,7 +356,9 @@ fn draw_numeric_key(
     }
     if def.drow == 5 && def.dcol == 5 {
         // Dot key shows "·" on the left and "•" on the segment.
-        canvas.text_centered(
+        draw_key_text(
+            canvas,
+            model,
             "·",
             region.x + region.width * 25 / 100,
             region.y + region.height / 2,
@@ -330,7 +366,9 @@ fn draw_numeric_key(
             style.text,
         );
     }
-    canvas.text_centered(
+    draw_key_text(
+        canvas,
+        model,
         number,
         segment.x + segment.width / 2 + 1,
         region.y + region.height / 2,
@@ -368,28 +406,46 @@ fn draw_arrow_key(
     let double = matches!(def.label, "PGUP" | "PGDN");
     let center_x = region.x + region.width / 2 - if mark.is_empty() { 0 } else { 6 };
     let center_y = region.y + region.height / 2;
+    let tri_size = if model == MachineModel::Pc1000 {
+        if double {
+            6
+        } else {
+            8
+        }
+    } else if double {
+        10
+    } else {
+        12
+    };
+    let sep = if model == MachineModel::Pc1000 {
+        tri_size + 1
+    } else {
+        10
+    };
     if double {
         let (dx, dy) = direction;
         canvas.triangle(
-            (center_x as i32 - dx as i32 * 10).max(0) as usize,
-            (center_y as i32 - dy as i32 * 10).max(0) as usize,
-            10,
+            (center_x as i32 - dx as i32 * sep as i32).max(0) as usize,
+            (center_y as i32 - dy as i32 * sep as i32).max(0) as usize,
+            tri_size,
             direction,
             color,
         );
         canvas.triangle(
-            (center_x as i32 + dx as i32 * 10).max(0) as usize,
-            (center_y as i32 + dy as i32 * 10).max(0) as usize,
-            10,
+            (center_x as i32 + dx as i32 * sep as i32).max(0) as usize,
+            (center_y as i32 + dy as i32 * sep as i32).max(0) as usize,
+            tri_size,
             direction,
             color,
         );
     } else {
-        canvas.triangle(center_x, center_y, 12, direction, color);
+        canvas.triangle(center_x, center_y, tri_size, direction, color);
     }
     if !mark.is_empty() {
         let size = if mark == "税" { SZ_TAG } else { SZ_SMALL };
-        canvas.text_centered(
+        draw_key_text(
+            canvas,
+            model,
             mark,
             region.x + region.width / 2 + 16,
             region.y + region.height / 2 + 8,
@@ -427,29 +483,35 @@ fn draw_labeled_key(
         // Latin two-function key: primary letter on the left, vertically
         // centered; secondary label at the lower-right.
         (true, false) => {
-            canvas.text_centered(
+            draw_key_text(
+                canvas,
+                model,
                 label,
                 region.x + region.width * 30 / 100,
                 region.y + region.height / 2,
                 size,
                 style.text,
             );
-            draw_sublabel(canvas, sublabel, region, SZ_INFO);
+            draw_sublabel(canvas, model, sublabel, region, SZ_INFO);
         }
         // CJK two-function key: centered main label with a lower-right
         // subscript, matching the device silk-screen.
         (true, true) => {
-            canvas.text_centered(
+            draw_key_text(
+                canvas,
+                model,
                 label,
                 region.x + region.width / 2,
                 region.y + region.height * 40 / 100,
                 size,
                 style.text,
             );
-            draw_sublabel(canvas, sublabel, region, SZ_KEY);
+            draw_sublabel(canvas, model, sublabel, region, SZ_KEY);
         }
         _ => {
-            canvas.text_centered(
+            draw_key_text(
+                canvas,
+                model,
                 label,
                 region.x + region.width / 2,
                 region.y + region.height / 2,
@@ -464,7 +526,9 @@ fn draw_labeled_key(
         } else {
             "MR"
         };
-        canvas.text_centered(
+        draw_key_text(
+            canvas,
+            model,
             tail,
             region.x + region.width * 70 / 100,
             region.y + region.height * 70 / 100,
@@ -476,12 +540,15 @@ fn draw_labeled_key(
 
 fn draw_sublabel(
     canvas: &mut Canvas,
+    model: MachineModel,
     sublabel: Option<(&'static str, u32)>,
     region: Rect,
     size: u8,
 ) {
     if let Some((sub, color)) = sublabel {
-        canvas.text_centered(
+        draw_key_text(
+            canvas,
+            model,
             sub,
             region.x + region.width * 70 / 100,
             region.y + region.height * 72 / 100,
@@ -496,12 +563,14 @@ fn draw_sublabel(
 /// superscripts above the keyboard rows.
 fn draw_key_captions(canvas: &mut Canvas, model: MachineModel, region: Rect, def: &KeyDef) {
     if let Some((category, color)) = category_label(model, def) {
-        let (size, offset) = if model == MachineModel::Nc3000 {
-            (SZ_INFO, 12)
-        } else {
-            (SZ_INFO, 16)
+        let (size, offset) = match model {
+            MachineModel::Nc3000 => (SZ_INFO, 12),
+            MachineModel::Pc1000 => (22, 24),
+            _ => (SZ_INFO, 16),
         };
-        canvas.text_centered(
+        draw_key_text(
+            canvas,
+            model,
             category,
             region.x + region.width / 2,
             region.y - offset,
@@ -543,7 +612,9 @@ fn draw_key_captions(canvas: &mut Canvas, model: MachineModel, region: Rect, def
                 );
             }
             MachineModel::Pc1000 => {
-                canvas.text_centered(
+                draw_key_text(
+                    canvas,
+                    model,
                     &format!("F{}", def.dcol - 1),
                     region.x + region.width / 2,
                     region.y - 16,
@@ -599,8 +670,32 @@ fn draw_key_captions(canvas: &mut Canvas, model: MachineModel, region: Rect, def
             }
         }
     }
+    if model == MachineModel::Pc1000 && def.drow == 2 && def.dcol == 9 {
+        // Small blue house icon above the P key on the reference photo.
+        let x = region.x + region.width / 2;
+        let y = region.y - 8;
+        canvas.line(x, y - 10, x - 9, y - 2, 3, 0x1A3298);
+        canvas.line(x - 9, y - 2, x + 9, y - 2, 3, 0x1A3298);
+        canvas.line(x + 9, y - 2, x, y - 10, 3, 0x1A3298);
+        canvas.line(x - 6, y - 2, x - 6, y + 7, 3, 0x1A3298);
+        canvas.line(x + 6, y - 2, x + 6, y + 7, 3, 0x1A3298);
+        canvas.line(x - 6, y + 7, x + 6, y + 7, 3, 0x1A3298);
+        return;
+    }
+    if model == MachineModel::Pc1000 && def.drow == 4 && def.dcol == 2 {
+        // Degree / minute / second symbols (° ′ ″) above the C key, drawn as
+        // a small ring and slanted prime strokes to match the reference.
+        let color = 0x1A3298;
+        canvas.ring(314, 1154, 4, 2, color);
+        canvas.line(328, 1150, 325, 1157, 3, color);
+        canvas.line(336, 1150, 333, 1157, 3, color);
+        canvas.line(341, 1150, 338, 1157, 3, color);
+        return;
+    }
     if let Some((superscript, color)) = key_superscript(model, def) {
-        canvas.text_centered(
+        draw_key_text(
+            canvas,
+            model,
             superscript,
             region.x + region.width / 2,
             region.y - 8,
@@ -608,6 +703,47 @@ fn draw_key_captions(canvas: &mut Canvas, model: MachineModel, region: Rect, def
             color,
         );
     }
+}
+
+/// PC1000 keycaps have a softer top-to-bottom gradient than the shared
+/// button renderer: a dark rounded outline, a subtle grey cast shadow and a
+/// gently lit face that matches the photograph.
+fn draw_pc1000_button(canvas: &mut Canvas, region: Rect, style: ButtonStyle) -> (Rect, usize) {
+    let radius = match style.shape {
+        ButtonShape::Rect(radius) => radius,
+        ButtonShape::Capsule | ButtonShape::Circle => region.height / 2,
+    };
+    let shadow = Rect {
+        x: region.x + 2,
+        y: region.y + 3,
+        ..region
+    };
+    canvas.rounded_rect(shadow, radius, mix(style.border, 0xAAAAAA, 1, 1));
+    canvas.rounded_rect(region, radius, style.border);
+    let inset = Rect {
+        x: region.x + 4,
+        y: region.y + 4,
+        width: region.width - 8,
+        height: region.height - 9,
+    };
+    let inner_radius = radius.saturating_sub(2).max(2);
+    canvas.gradient_rounded_rect(
+        inset,
+        inner_radius,
+        mix(style.face, WHITE, 12, 1),
+        mix(style.face, BLACK, 9, 1),
+    );
+    canvas.rounded_rect(
+        Rect {
+            x: inset.x + 4,
+            y: inset.y + 2,
+            width: inset.width - 8,
+            height: 2,
+        },
+        1,
+        mix(style.face, WHITE, 4, 1),
+    );
+    (inset, inner_radius)
 }
 
 pub(super) fn draw_styled_button(
@@ -759,10 +895,10 @@ fn key_style(model: MachineModel, def: &KeyDef) -> ButtonStyle {
             shape: ButtonShape::Rect(3),
         },
         MachineModel::Pc1000 => ButtonStyle {
-            face: 0x4A4F58,
-            border: 0x14171B,
+            face: 0x4A505B,
+            border: 0x101215,
             text: 0xF2F4F6,
-            shape: ButtonShape::Rect(13),
+            shape: ButtonShape::Rect(15),
         },
         MachineModel::Cc800 => ButtonStyle {
             face: 0x262A30,
@@ -836,17 +972,23 @@ fn key_style(model: MachineModel, def: &KeyDef) -> ButtonStyle {
             text: 0xC0202C,
             shape: ButtonShape::Rect(8),
         },
+        (MachineModel::Pc1000, 0, 0..=5) => ButtonStyle {
+            face: 0x7A6D86,
+            border: 0x1A161E,
+            text: 0xF5F2F8,
+            shape: ButtonShape::Rect(13),
+        },
         (MachineModel::Pc1000, 0, 6) => ButtonStyle {
-            face: 0xF6AE28,
+            face: 0xFCC040,
             border: 0x8E6208,
             text: 0xFFFFFF,
-            shape: ButtonShape::Capsule,
+            shape: ButtonShape::Rect(13),
         },
         (MachineModel::Pc1000, 1, 2..=5) => ButtonStyle {
-            face: 0x4A4F58,
-            border: 0x14171B,
+            face: 0x4A505B,
+            border: 0x101215,
             text: 0xF2F4F6,
-            shape: ButtonShape::Capsule,
+            shape: ButtonShape::Rect(13),
         },
         (MachineModel::Pc1000, 1, 8) => ButtonStyle {
             face: 0xF6E0D6,
@@ -858,11 +1000,11 @@ fn key_style(model: MachineModel, def: &KeyDef) -> ButtonStyle {
             face: 0xFDB930,
             border: 0x8E6208,
             text: 0xFFFFFF,
-            shape: ButtonShape::Capsule,
+            shape: ButtonShape::Rect(13),
         },
         (MachineModel::Pc1000, 5, 0) => ButtonStyle {
-            face: 0x4A4F58,
-            border: 0x14171B,
+            face: 0x4A505B,
+            border: 0x101215,
             text: 0xE884B4,
             shape: ButtonShape::Rect(13),
         },
@@ -1067,6 +1209,7 @@ fn display_label(model: MachineModel, def: &KeyDef) -> &'static str {
         (MachineModel::Pc1000, 1, 3) => "删除",
         (MachineModel::Pc1000, 1, 4) => "查找",
         (MachineModel::Pc1000, 1, 5) => "修改",
+        (MachineModel::Pc1000, 3, 9) => "",
         (_, 1, 2..=5) => match def.dcol {
             2 => "F1",
             3 => "F2",
@@ -1200,6 +1343,9 @@ fn f_key_caption(model: MachineModel, def: &KeyDef) -> Option<&'static str> {
 
 fn key_superscript(model: MachineModel, def: &KeyDef) -> Option<(&'static str, u32)> {
     let color = superscript_color(model);
+    if model == MachineModel::Pc1000 && def.drow == 3 && def.dcol == 9 {
+        return Some(("输入", 0x1A3298));
+    }
     if def.drow == 5 {
         return match (model, def.dcol) {
             (MachineModel::Nc2000 | MachineModel::Nc2600c, 2) => Some(("反查CAPS", color)),
@@ -1357,6 +1503,12 @@ impl Canvas {
         }
     }
 
+    pub(super) fn set_pixel(&mut self, x: usize, y: usize, color: u32) {
+        if x < SOURCE_WIDTH && y < SOURCE_HEIGHT {
+            self.pixels[y * SOURCE_WIDTH + x] = color;
+        }
+    }
+
     pub(super) fn rounded_rect(&mut self, rect: Rect, radius: usize, color: u32) {
         self.paint_rounded_rect(rect, radius, |_| color);
     }
@@ -1373,6 +1525,27 @@ impl Canvas {
             let weight = row.min(span);
             mix(top, bottom, (span - weight) as u32, weight as u32)
         });
+    }
+
+    /// Fill each row from `top` to `bottom` with the span returned by `span`
+    /// and the color returned by `color`. Lets a skin describe an analytic
+    /// curved silhouette (arched lid, rounded bottom, curved notch) without
+    /// hard-coding per-pixel bitmaps.
+    pub(super) fn fill_profile(
+        &mut self,
+        top: usize,
+        bottom: usize,
+        span: impl Fn(usize) -> Option<(usize, usize)>,
+        color: impl Fn(usize) -> u32,
+    ) {
+        for y in top..bottom.min(SOURCE_HEIGHT) {
+            if let Some((left, right)) = span(y) {
+                let color = color(y);
+                for x in left..right.min(SOURCE_WIDTH) {
+                    self.pixels[y * SOURCE_WIDTH + x] = color;
+                }
+            }
+        }
     }
 
     pub(super) fn horizontal_gradient_rounded_rect(
@@ -1444,6 +1617,36 @@ impl Canvas {
         }
     }
 
+    pub(super) fn ellipse(
+        &mut self,
+        center_x: usize,
+        center_y: usize,
+        radius_x: usize,
+        radius_y: usize,
+        color: u32,
+    ) {
+        if radius_x == 0 || radius_y == 0 {
+            return;
+        }
+        let rect = Rect {
+            x: center_x.saturating_sub(radius_x),
+            y: center_y.saturating_sub(radius_y),
+            width: radius_x * 2 + 1,
+            height: radius_y * 2 + 1,
+        };
+        let rx2 = (radius_x * radius_x) as isize;
+        let ry2 = (radius_y * radius_y) as isize;
+        for y in rect.y..(rect.y + rect.height).min(SOURCE_HEIGHT) {
+            for x in rect.x..(rect.x + rect.width).min(SOURCE_WIDTH) {
+                let dx = x as isize - center_x as isize;
+                let dy = y as isize - center_y as isize;
+                if dx * dx * ry2 + dy * dy * rx2 <= rx2 * ry2 {
+                    self.pixels[y * SOURCE_WIDTH + x] = color;
+                }
+            }
+        }
+    }
+
     pub(super) fn ring(
         &mut self,
         center_x: usize,
@@ -1463,70 +1666,6 @@ impl Canvas {
                     self.pixels[y * SOURCE_WIDTH + x] = color;
                 }
             }
-        }
-    }
-
-    /// Speaker grille: dark recessed interior with raised metallic bars.
-    /// Each bar gets a bright top highlight and a shaded bottom edge so the
-    /// grille reads as stamped metal like the reference device.
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn circle_grille(
-        &mut self,
-        center: (usize, usize),
-        radius: usize,
-        bar_height: usize,
-        gap: usize,
-        bar: u32,
-        highlight: u32,
-        shade: u32,
-    ) {
-        self.circle(center.0, center.1, radius, shade);
-        let mut y = center.1.saturating_sub(radius) + gap;
-        while y + bar_height < center.1 + radius {
-            let dy = (center.1 as isize - (y + bar_height / 2) as isize).unsigned_abs();
-            let half_width = if dy >= radius {
-                0
-            } else {
-                ((radius * radius - dy * dy) as f64).sqrt() as usize
-            };
-            if half_width > gap {
-                let x = center.0 - half_width + gap;
-                let width = (half_width - gap) * 2;
-                // Bar face with a crisp bright top edge and a soft
-                // underside shade. The ends stay nearly square: the
-                // circle clips them.
-                self.rounded_rect(
-                    Rect {
-                        x,
-                        y,
-                        width,
-                        height: bar_height,
-                    },
-                    3,
-                    bar,
-                );
-                self.rounded_rect(
-                    Rect {
-                        x,
-                        y,
-                        width,
-                        height: 2,
-                    },
-                    1,
-                    highlight,
-                );
-                self.rounded_rect(
-                    Rect {
-                        x,
-                        y: y + bar_height.saturating_sub(1),
-                        width,
-                        height: 1,
-                    },
-                    0,
-                    mix(bar, shade, 1, 1),
-                );
-            }
-            y += bar_height + gap;
         }
     }
 
@@ -1641,6 +1780,22 @@ impl Canvas {
             size,
             color,
         );
+    }
+
+    /// Draw a slightly heavier weight for large key legends, keeping small
+    /// annotations single-pass so they stay crisp and legible.
+    pub(super) fn text_centered_bold(
+        &mut self,
+        text: &str,
+        center_x: usize,
+        center_y: usize,
+        size: u8,
+        color: u32,
+    ) {
+        self.text_centered(text, center_x, center_y, size, color);
+        if size >= 24 {
+            self.text_centered(text, center_x + 1, center_y, size, color);
+        }
     }
 
     pub(super) fn draw_text(&mut self, text: &str, x: i32, baseline_y: i32, size: u8, color: u32) {
