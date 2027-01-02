@@ -28,7 +28,7 @@ mod gamepad;
 #[command(name = "wqxemu", version, about)]
 struct Args {
     /// Install an application and boot the device.
-    #[arg(value_name = "APP", conflicts_with_all = ["list_apps", "dump_skin"])]
+    #[arg(value_name = "APP", conflicts_with_all = ["list_apps", "dump_skin", "shell_only"])]
     application: Option<PathBuf>,
 
     /// Device filename to use for the imported application.
@@ -40,7 +40,7 @@ struct Args {
     replace: Option<String>,
 
     /// List installed application filenames in the current device session.
-    #[arg(long, conflicts_with_all = ["dump_skin", "screenshot"])]
+    #[arg(long, conflicts_with_all = ["dump_skin", "screenshot", "shell_only"])]
     list_apps: bool,
 
     /// Directory that contains the wqxemu/<model>/ firmware folders
@@ -59,21 +59,31 @@ struct Args {
     #[arg(long, default_value = "nc1020")]
     model: String,
 
-    /// Scale factor for the device skin (4 = 600 pixels high)
+    /// Integer scale factor for the window, screenshots and --lcd-only output
     #[arg(
         short = 's',
         long,
         default_value_t = DEFAULT_DEVICE_SCALE,
-        help = "Device skin scale factor (4 = 600 pixels high)"
+        help = "Integer scale factor for the window, screenshots and --lcd-only output (4 = 600 pixels high)"
     )]
     scale: u32,
 
-    /// Display the LCD at the selected scale
-    #[arg(long)]
+    /// Show only the screen at the selected scale: the LCD panel, or the
+    /// "该机型尚未支持" notice drawn as the screen for preview models
+    #[arg(long, conflicts_with = "shell_only")]
     lcd_only: bool,
 
-    /// Export the device skin bitmap to a PNG file and exit
-    #[arg(long = "dump-skin", value_name = "PATH")]
+    /// Show only the device shell with a blank screen; skips firmware and emulation
+    #[arg(long)]
+    shell_only: bool,
+
+    /// Export the blank device skin bitmap to a PNG file and exit (equivalent
+    /// to --shell-only --screenshot; no firmware required)
+    #[arg(
+        long = "dump-skin",
+        value_name = "PATH",
+        conflicts_with_all = ["lcd_only", "shell_only", "screenshot"]
+    )]
     dump_skin: Option<String>,
 
     /// Take a screenshot after N frames and exit (saves as PNG)
@@ -83,10 +93,32 @@ struct Args {
     /// Number of frames to run before taking the screenshot (default: 30)
     #[arg(long = "screenshot-frames", default_value = "30")]
     screenshot_frames: u32,
+}
 
-    /// Show the "该机型尚未支持" notice on preview models
-    #[arg(long, value_name = "on|off", default_value = "on", value_parser = ["on", "off"])]
-    preview_notice: String,
+/// What the frontend draws and saves. The three states are mutually exclusive:
+/// the default whole-device view, `--lcd-only`, and `--shell-only`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DisplayMode {
+    /// Whole device: live LCD on firmware models, the preview notice on
+    /// preview models.
+    Default,
+    /// Screen only at `--scale`: the LCD panel, or the preview notice drawn
+    /// as the screen for preview models.
+    LcdOnly,
+    /// Whole device with a blank glass; no firmware or emulation runs.
+    ShellOnly,
+}
+
+impl DisplayMode {
+    fn from_args(args: &Args) -> Self {
+        if args.shell_only || args.dump_skin.is_some() {
+            Self::ShellOnly
+        } else if args.lcd_only {
+            Self::LcdOnly
+        } else {
+            Self::Default
+        }
+    }
 }
 
 fn minifb_host_key(key: Key) -> Option<HostKey> {
@@ -259,24 +291,35 @@ fn main() -> Result<()> {
 
     let args = Args::parse();
 
-    // Resolve the firmware set for the selected model
+    // Resolve the selected model.
     let model = MachineModel::from_name(&args.model).ok_or_else(|| {
         anyhow::anyhow!(
             "unknown model '{}': expected nc1020, pc1000, cc800, nc2000, nc2600c, nc3000, tc1000, tc1000s, tc808, tc800, tc806, cc100, cc180, cc300, cc360, nc360, pc1000a, pc110, pc120, pc200, pc220, pc260, pc270, pc500, pc530, pc560, pc700, gp150, gp160, pc505, pc506, pc1010, pc1300 or pc2300",
             args.model
         )
     })?;
+    log::info!("Selected model: {}", model.name());
+    let mode = DisplayMode::from_args(&args);
+
+    // Shell-only mode never touches firmware or emulation, for any model.
+    // Emulation-only options (--state-file, --screenshot-frames) are ignored.
+    if mode == DisplayMode::ShellOnly {
+        anyhow::ensure!(
+            args.application.is_none() && !args.list_apps,
+            "--shell-only shows the device shell and cannot install or list applications"
+        );
+        anyhow::ensure!(args.scale > 0, "Device scale must be greater than zero");
+        let skin = DeviceSkin::code(model, args.scale)?;
+        if let Some(path) = args.dump_skin.as_deref().or(args.screenshot.as_deref()) {
+            skin.save_png(path)?;
+            log::info!("Blank shell saved to {}", path);
+            return Ok(());
+        }
+        return run_shell_only_window(model, skin);
+    }
+
     let files = RomFiles::for_model(&args.system_dir, model)
         .with_context(|| format!("Failed to load {} firmware", model.name()))?;
-    log::info!("Selected model: {}", model.name());
-
-    // If skin dump mode, export the skin bitmap and exit without emulating.
-    if let Some(ref path) = args.dump_skin {
-        let skin = DeviceSkin::code(model, args.scale)?;
-        skin.save_png(path)?;
-        log::info!("Device skin saved to {}", path);
-        return Ok(());
-    }
 
     validate_state_file_path(args.state_file.as_deref(), &files)?;
 
@@ -317,8 +360,8 @@ fn main() -> Result<()> {
 
     log::info!("Emulator initialized, PC=0x{:04X}", emu.pc());
 
-    // If screenshot mode, run N frames and save screenshot to the
-    // user-provided path, then exit.
+    // If screenshot mode, run N frames and save what the window shows for the
+    // selected display mode, then exit.
     if let Some(ref screenshot_path) = args.screenshot {
         log::info!(
             "Running {} frames before taking screenshot...",
@@ -327,26 +370,16 @@ fn main() -> Result<()> {
         for _ in 0..args.screenshot_frames {
             emu.run_frame();
         }
-        let pixels = emu.framebuffer();
-        let pixels = if model.is_preview() && args.preview_notice == "off" {
-            vec![0xFFFF_FFFF; LCD_WIDTH * LCD_HEIGHT]
-        } else {
-            pixels
-        };
-        save_screenshot(&pixels, screenshot_path)?;
+        let lcd = emu.framebuffer();
+        save_mode_screenshot(screenshot_path, model, mode, args.scale, &lcd)?;
         log::info!("Screenshot saved to {}", screenshot_path);
         save_persistent_state_if_requested(&emu, args.state_file.as_deref())?;
         return Ok(());
     }
 
-    let mut skin = (!args.lcd_only)
+    let mut skin = (mode == DisplayMode::Default)
         .then(|| DeviceSkin::code(model, args.scale))
         .transpose()?;
-    if let Some(skin) = &mut skin {
-        skin.set_notice_enabled(args.preview_notice == "on");
-    }
-    let preview_lcd_blank = (model.is_preview() && args.preview_notice == "off")
-        .then(|| vec![0xFFFF_FFFF; LCD_WIDTH * LCD_HEIGHT]);
     let (window_width, window_height) = if let Some(skin) = &skin {
         (skin.width(), skin.height())
     } else {
@@ -379,7 +412,7 @@ fn main() -> Result<()> {
     let mut input_state = FrontendInputState::default();
     let mut mouse_input: Option<SkinInput> = None;
     let mut gamepads = gamepad::open();
-    let mut show_device = !args.lcd_only;
+    let mut show_device = mode == DisplayMode::Default;
     let mut l3_down = false;
     let mut wait_for_mouse_release = false;
 
@@ -398,9 +431,7 @@ fn main() -> Result<()> {
         if active && next_l3_down && !l3_down {
             show_device = !show_device;
             if show_device && skin.is_none() {
-                let mut created = DeviceSkin::code(model, args.scale)?;
-                created.set_notice_enabled(args.preview_notice == "on");
-                skin = Some(created);
+                skin = Some(DeviceSkin::code(model, args.scale)?);
             }
             wait_for_mouse_release = mouse_down;
         }
@@ -435,16 +466,20 @@ fn main() -> Result<()> {
         // Run one frame
         emu.run_frame();
 
-        // Get framebuffer and render. For preview models with the notice
-        // disabled, show the unpowered LCD glass instead of the notice frame.
-        let pixels = emu.framebuffer();
-        let lcd_pixels = preview_lcd_blank.as_deref().unwrap_or(&pixels);
+        // Get framebuffer and render. Preview models emit the notice frame,
+        // which fills the screen slot both in the whole-device view and in
+        // `--lcd-only`.
+        let lcd = emu.framebuffer();
 
         let (frame, width, height) = if let Some(skin) = visible_skin {
-            skin.render_into(lcd_pixels, input_state.pressed(), &mut buffer);
+            if model.is_preview() {
+                skin.render_preview(input_state.pressed(), &mut buffer);
+            } else {
+                skin.render_to_surface(&lcd, input_state.pressed(), &mut buffer);
+            }
             (buffer.as_slice(), skin.width(), skin.height())
         } else {
-            (lcd_pixels, LCD_WIDTH, LCD_HEIGHT)
+            (lcd.as_slice(), LCD_WIDTH, LCD_HEIGHT)
         };
 
         window
@@ -457,30 +492,151 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-/// Save framebuffer as PNG screenshot
-fn save_screenshot(pixels: &[u32], path: &str) -> Result<()> {
-    use image::{ImageBuffer, Rgba};
+/// Save what the window shows for the selected display mode as a PNG.
+/// The whole-device modes save the skin at `--scale`; `--lcd-only` saves the
+/// screen (LCD panel or preview notice) at `panel × scale`.
+fn save_mode_screenshot(
+    path: &str,
+    model: MachineModel,
+    mode: DisplayMode,
+    scale: u32,
+    lcd: &[u32],
+) -> Result<()> {
+    match mode {
+        DisplayMode::LcdOnly => save_scaled_png(path, lcd, LCD_WIDTH, LCD_HEIGHT, scale),
+        DisplayMode::Default => {
+            let skin = DeviceSkin::code(model, scale)?;
+            let mut pixels = Vec::new();
+            if model.is_preview() {
+                skin.render_preview(&[false; 64], &mut pixels);
+            } else {
+                skin.render_into(lcd, &[false; 64], &mut pixels);
+            }
+            save_pixels(path, skin.width(), skin.height(), &pixels)
+        }
+        DisplayMode::ShellOnly => {
+            unreachable!("shell-only screenshots are handled before emulation")
+        }
+    }
+}
 
-    let width = LCD_WIDTH as u32;
-    let height = LCD_HEIGHT as u32;
+/// Nearest-neighbour integer upscale of a panel-resolution RGB image.
+fn save_scaled_png(
+    path: &str,
+    pixels: &[u32],
+    width: usize,
+    height: usize,
+    scale: u32,
+) -> Result<()> {
+    anyhow::ensure!(scale > 0, "scale must be greater than zero");
+    let scale = scale as usize;
+    let (out_width, out_height) = (
+        width
+            .checked_mul(scale)
+            .context("screenshot width overflow")?,
+        height
+            .checked_mul(scale)
+            .context("screenshot height overflow")?,
+    );
+    let mut scaled = Vec::with_capacity(out_width * out_height);
+    for src_y in 0..height {
+        for _ in 0..scale {
+            for src_x in 0..width {
+                let pixel = pixels[src_y * width + src_x];
+                for _ in 0..scale {
+                    scaled.push(pixel);
+                }
+            }
+        }
+    }
+    save_pixels(path, out_width, out_height, &scaled)
+}
 
-    let img = ImageBuffer::from_fn(width, height, |x, y| {
-        let idx = (y * width + x) as usize;
-        let pixel = pixels[idx];
-        let r = ((pixel >> 16) & 0xFF) as u8;
-        let g = ((pixel >> 8) & 0xFF) as u8;
-        let b = (pixel & 0xFF) as u8;
-        let a = ((pixel >> 24) & 0xFF) as u8;
-        Rgba([r, g, b, a])
+/// Save an XRGB8888 buffer as an RGB PNG.
+fn save_pixels(path: &str, width: usize, height: usize, pixels: &[u32]) -> Result<()> {
+    use image::{ImageBuffer, Rgb};
+
+    let img = ImageBuffer::from_fn(width as u32, height as u32, |x, y| {
+        let pixel = pixels[y as usize * width + x as usize];
+        Rgb([
+            ((pixel >> 16) & 0xFF) as u8,
+            ((pixel >> 8) & 0xFF) as u8,
+            (pixel & 0xFF) as u8,
+        ])
     });
 
     img.save(path)?;
     Ok(())
 }
 
+/// Interactive blank-shell window: no firmware, emulation or L3 view toggle,
+/// but pressed keys still highlight on the virtual keypad.
+fn run_shell_only_window(model: MachineModel, skin: DeviceSkin) -> Result<()> {
+    let mut window = Window::new(
+        &format!("WQXEmu - {} (shell only)", model.name().to_uppercase()),
+        skin.width(),
+        skin.height(),
+        WindowOptions {
+            resize: true,
+            scale_mode: minifb::ScaleMode::AspectRatioStretch,
+            ..WindowOptions::default()
+        },
+    )
+    .expect("Failed to create window");
+    window.set_target_fps(30);
+
+    let mut buffer = Vec::new();
+    let mut input_state = FrontendInputState::default();
+    let mut mouse_input: Option<SkinInput> = None;
+    let mut gamepads = gamepad::open();
+
+    while window.is_open() {
+        input_state.set_keyboard_keys(window.get_keys().into_iter().filter_map(minifb_host_key));
+        let controller = gamepads.as_mut().and_then(gamepad::poll);
+        let active = window.is_active();
+        let pressed =
+            |button| controller.is_some_and(|pad| pad.is_pressed(gamepad::button(button)));
+        input_state.set_retropad(|button| active && pressed(button));
+
+        let mouse_down = window.get_mouse_down(minifb::MouseButton::Left);
+        let next_input = if active && mouse_down {
+            window
+                .get_unscaled_mouse_pos(minifb::MouseMode::Discard)
+                .and_then(|mouse| {
+                    let (x, y) = window_to_skin_pos(
+                        mouse,
+                        window.get_size(),
+                        (skin.width(), skin.height()),
+                    )?;
+                    skin.hit_test(x, y)
+                })
+        } else {
+            None
+        };
+        if mouse_input != next_input {
+            mouse_input = next_input;
+        }
+        if let Some(SkinInput::Key(key_id)) = mouse_input {
+            input_state.set_pointer_key(Some(key_id));
+        } else {
+            input_state.set_pointer_key(None);
+        }
+        input_state.sync(model, |_, _| {});
+
+        skin.render_shell_to_surface(input_state.pressed(), &mut buffer);
+        window
+            .update_with_buffer(&buffer, skin.width(), skin.height())
+            .expect("Failed to update window");
+    }
+
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{map_key, validate_state_file_path, window_to_skin_pos, Args};
+    use super::{
+        map_key, save_scaled_png, validate_state_file_path, window_to_skin_pos, Args, DisplayMode,
+    };
     use clap::Parser;
     use minifb::Key;
     use std::path::{Path, PathBuf};
@@ -541,9 +697,71 @@ mod tests {
     fn dump_skin_takes_an_output_path() {
         let args = Args::try_parse_from(["wqxemu", "--dump-skin", "skin.png"]).unwrap();
         assert_eq!(args.dump_skin.as_deref(), Some("skin.png"));
+        assert_eq!(DisplayMode::from_args(&args), DisplayMode::ShellOnly);
 
         let default_args = Args::try_parse_from(["wqxemu"]).unwrap();
         assert!(default_args.dump_skin.is_none());
+        assert_eq!(DisplayMode::from_args(&default_args), DisplayMode::Default);
+    }
+
+    #[test]
+    fn preview_notice_option_is_gone() {
+        assert!(Args::try_parse_from(["wqxemu", "--preview-notice", "off"]).is_err());
+        assert!(Args::try_parse_from(["wqxemu", "--preview-notice", "on"]).is_err());
+    }
+
+    #[test]
+    fn display_modes_are_mutually_exclusive() {
+        assert!(Args::try_parse_from(["wqxemu", "--lcd-only", "--shell-only"]).is_err());
+        assert!(Args::try_parse_from(["wqxemu", "--dump-skin", "s.png", "--shell-only"]).is_err());
+        assert!(Args::try_parse_from(["wqxemu", "--dump-skin", "s.png", "--lcd-only"]).is_err());
+        assert!(
+            Args::try_parse_from(["wqxemu", "--dump-skin", "s.png", "--screenshot", "a.png"])
+                .is_err()
+        );
+
+        let lcd = Args::try_parse_from(["wqxemu", "--lcd-only"]).unwrap();
+        assert_eq!(DisplayMode::from_args(&lcd), DisplayMode::LcdOnly);
+
+        let shell = Args::try_parse_from(["wqxemu", "--shell-only"]).unwrap();
+        assert_eq!(DisplayMode::from_args(&shell), DisplayMode::ShellOnly);
+
+        let shell_shot =
+            Args::try_parse_from(["wqxemu", "--shell-only", "--screenshot", "s.png"]).unwrap();
+        assert_eq!(DisplayMode::from_args(&shell_shot), DisplayMode::ShellOnly);
+    }
+
+    #[test]
+    fn shell_only_rejects_application_and_list_apps() {
+        assert!(Args::try_parse_from(["wqxemu", "APP.BIN", "--shell-only"]).is_err());
+        assert!(Args::try_parse_from(["wqxemu", "--list-apps", "--shell-only"]).is_err());
+    }
+
+    #[test]
+    fn lcd_only_screenshot_uses_nearest_neighbour_integer_upscale() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("lcd.png");
+        let lcd = vec![0xFF000000u32; wqxemu_core::LCD_WIDTH * wqxemu_core::LCD_HEIGHT];
+        save_scaled_png(
+            path.to_str().unwrap(),
+            &lcd,
+            wqxemu_core::LCD_WIDTH,
+            wqxemu_core::LCD_HEIGHT,
+            2,
+        )
+        .unwrap();
+        let img = image::open(&path).unwrap();
+        assert_eq!(
+            (img.width(), img.height()),
+            (
+                (wqxemu_core::LCD_WIDTH * 2) as u32,
+                (wqxemu_core::LCD_HEIGHT * 2) as u32
+            )
+        );
+        assert_eq!(
+            img.to_rgb8().into_raw(),
+            vec![0u8; (img.width() * img.height() * 3) as usize]
+        );
     }
 
     /// The code skin is the only device renderer, so the former skin-source
