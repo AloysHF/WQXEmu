@@ -150,18 +150,27 @@ wqx-emu [OPTIONS] [APP]
 
 ### Display Options
 
-- `-s, --scale <N>` — Window scale factor (default: 4)
-- `--lcd-only` — Start with the LCD at the selected scale
-- `--dump-skin <PATH>` — Export the device skin bitmap to a PNG file and exit
-  - Honors `--model` and `--scale`; useful for previewing or documenting the skin
-- `-S, --screenshot <PATH>` — Run some frames, save a PNG screenshot and exit
+- `-s, --scale <N>` — Integer scale factor for the window, screenshots and `--lcd-only` output (default: 4)
+- `--lcd-only` — Show only the screen at `--scale`: the LCD panel, or the “该机型尚未支持” notice drawn as the screen for preview models. Mutually exclusive with `--shell-only`.
+- `--shell-only` — Show only the device shell with a blank screen; skips firmware and emulation for every model. Mutually exclusive with `--lcd-only`.
+- `--dump-skin <PATH>` — Export the blank device skin bitmap to a PNG file and exit (equivalent to `--shell-only --screenshot`; no firmware required)
+- `-S, --screenshot <PATH>` — Run `--screenshot-frames` frames, save a PNG screenshot and exit
 - `--screenshot-frames <N>` — Frames to run before the screenshot (default: 30)
-- `--preview-notice <on|off>` — Show or hide the “该机型尚未支持” notice overlay on preview models (default: `on`). When `off`, the unpowered LCD glass is shown instead; firmware models are unaffected.
 
-For example, export the NC1020 device bitmap at the default scale:
+By default the window shows the whole device: the live LCD on firmware models,
+or the “该机型尚未支持” notice on preview models. `--lcd-only` shows only the
+screen, and `--shell-only` shows a blank-glass shell for any model without
+loading firmware. Press **L3** on a gamepad to toggle between the whole device
+and the screen alone (disabled in `--shell-only`). `--screenshot` saves what
+the window shows at `--scale`: the whole device by default or with
+`--shell-only`, or just the screen with `--lcd-only`. Emulation-only options
+(`--state-file`, `--screenshot-frames`) are ignored in `--shell-only`.
+
+For example, export the NC1020 blank shell at the default scale:
 
 ```bash
-wqx-emu --model nc1020 --system-dir system --dump-skin nc1020.png
+wqx-emu --model nc1020 --dump-skin nc1020.png
+wqx-emu --model pc505 --shell-only --screenshot pc505.png
 ```
 
 The standalone app and the native libretro core use the same code skin, so a
