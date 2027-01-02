@@ -76,6 +76,7 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
     │   └── tc800.page12    # optional
     ├── gp150/obj
     ├── gp160/obj
+    ├── pc505/obj
     ├── pc506/obj
     ├── pc1010/
     │   ├── obj.bin
@@ -107,12 +108,12 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
 | TC800 | `tc800.nor`, `tc800.nand` | `tc800.page12` |
 | GP150 | `obj` | — |
 | GP160 | `obj` | — |
-| PC506 | `obj` | — |
+| PC505, PC506 | `obj` | — |
 | PC1010 | `obj.bin`, `nd.bin`, `nd.fls` | — |
 | PC1300 | `obj.bin` + `nd.bin` | — |
 | PC2300 | `obj.bin` + `nd.bin` | — |
 | TC806 | none (shell preview only) | — |
-| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505 | none (shell preview only) | — |
+| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700 | none (shell preview only) | — |
 
 The folder names and file names are compared byte-for-byte. `WQXEmu/`,
 `NC1020/` or `OBJ_LU.BIN` are not recognized; only `wqxemu/`, `nc1020/`
@@ -229,6 +230,11 @@ reference photo requirements and skin drawing conventions.
 - `-V, --version` — Print version information
 
 ## Keyboard Controls
+
+PC505 uses F5 for the English dictionary, F7 for the calculator and F12
+for standby/wake. Type a word and press Enter to open its definition.
+Speech, auxiliary lid buttons and application import are not supported.
+
 
 The standalone frontend shares the default code-drawn device and physical
 keyboard mapping with RetroArch. Click the pictured keys to use the virtual
@@ -347,9 +353,10 @@ wqx-emu --model nc2000 --system-dir system --state-file nc2000.wqxs
    exact names from the table above.
 3. **"unknown model '...'"** — Use one of `nc1020`, `pc1000`, `cc800`, `cc880`,
    `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `pc530`,
-   or one of the 17 device-shell previews (`tc806`, `cc100`, `cc180`, `cc300`,
+   `gp150`, `gp160`, `pc505`, `pc506`, `pc1010`, `pc1300`, `pc2300`,
+   or one of the 16 device-shell previews (`tc806`, `cc100`, `cc180`, `cc300`,
    `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`,
-   `pc270`, `pc500`, `pc560`, `pc700`, `pc505`).
+   `pc270`, `pc500`, `pc560`, `pc700`).
 4. **"State file mismatch"** — Use a state file created with the same model
    and firmware.
 

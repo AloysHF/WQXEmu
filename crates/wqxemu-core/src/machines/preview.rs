@@ -205,7 +205,7 @@ impl Machine for PreviewMachine {
 mod tests {
     use super::*;
 
-    fn preview_models() -> [MachineModel; 17] {
+    fn preview_models() -> [MachineModel; 16] {
         [
             MachineModel::Tc806,
             MachineModel::Cc100,
@@ -223,7 +223,6 @@ mod tests {
             MachineModel::Pc500,
             MachineModel::Pc560,
             MachineModel::Pc700,
-            MachineModel::Pc505,
         ]
     }
 

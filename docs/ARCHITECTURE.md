@@ -455,11 +455,11 @@ Real-Time Clock registers.
 `Machine` is the trait a model must implement:
 
 - `model()` / `MachineModel` — stable model identifier (`nc1020`, `pc1000`,
-  `cc800`, `nc2000`, `nc2600c`, `pc1010`, `nc3000`, `tc1000`, `tc1000s`, `tc808`,
-  `tc800`, `pc530`, plus the device-shell previews `tc806`, `cc100`, `cc180`, `cc300`,
+  `cc800`, `cc880`, `nc2000`, `nc2600c`, `pc1010`, `nc3000`, `tc1000`, `tc1000s`, `tc808`,
+  `tc800`, `pc530`, `pc505`, `pc506`, `pc1300`, `pc2300`, `gp150`, `gp160`, plus the device-shell previews `tc806`, `cc100`, `cc180`, `cc300`,
   `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`,
-  `pc270`, `pc500`, `pc560`, `pc700`, `pc505`). `MachineModel::is_preview()`
-  marks the seventeen preview-only models, which boot without firmware.
+  `pc270`, `pc500`, `pc560`, `pc700`). `MachineModel::is_preview()`
+  marks the sixteen preview-only models, which boot without firmware.
 - `load_rom(&RomFiles)` — load ROM / NOR / NAND dumps
 - `reset()` / `step(&mut Cpu)` — reset and execute one instruction
 - `end_of_frame(&mut Cpu)` — per-frame LCD copy and wake-up handling
@@ -493,7 +493,7 @@ pub struct RomFiles {
 | `nc2000.rs` (NC2000 / NC2600C) | NOR + NAND (`*.nor` / `*.nand`) | NC2000 boots to clock screen; NC2600C boots to menu; standby/wake works |
 | `cc800.rs` (GP150) | 16 MiB ROM (`obj`) | Boots to the icon menu. Navigation and dictionary menus tested. No touch input or application import. |
 | `cc800.rs` (GP160) | 16 MiB ROM (`obj`) | Press Esc at the opening sentence to reach the menu. The 160×160 LCD is downsampled to 160×80. Navigation and dictionary menus tested. No touch input or application import. |
-| `cc800.rs` (PC506) | 4 MiB ROM (`obj`) | Calendar, English dictionary lookup, calculator and standby/wake tested. No application import or listing. |
+| `cc800.rs` (PC505 / PC506) | 4 MiB ROM (`obj`) | Calendar, English dictionary lookup, calculator and standby/wake tested. No application import or listing. |
 | `nc2000.rs` (PC1010) | 512KB NOR (`obj.bin`) + two NAND parts (`nd.bin`, `nd.fls`) | Boots to menu; keypad, hotkeys and dictionary/name-card screens work; application import is not supported |
 | `nc2000.rs` (PC1300) | 1 MiB NOR (`obj.bin`) and NAND (`nd.bin`) | Press N to keep data and open the calendar. English dictionary input and standby/wake tested. No application import or listing. |
 | `nc2000.rs` (PC2300) | 1 MiB NOR (`obj.bin`) and NAND (`nd.bin`) | Press N to keep data and open the menu. English dictionary input and standby/wake tested. No application import or listing. |
@@ -501,7 +501,7 @@ pub struct RomFiles {
 | `nc3000.rs` (TC1000 / TC1000S / TC808) | 1MB NOR + 32MB/64MB NAND (`*.nor` / `*.nand`) | TC1000 boots to menu after first-boot storage preparation and standby/wake; TC1000S and TC808 also accept desktop obj.bin + nd.bin and scan the first-boot keyboard before timer setup |
 | `tc800.rs` | 2.38MB NOR + ~33MB NAND + optional 128KB Page12 (`*.nor` / `*.nand` / `*.page12`) | Boots to menu, 16-level grayscale LCD and 8×8 keyboard work |
 | `cc800.rs` (PC530) | 5 MiB `obj` or `sys_obj.dat` | Calendar, English dictionary and standby/wake |
-| `preview.rs` (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505) | None (boots without firmware) | Device-shell preview only: the shell and keypad are drawn, the LCD shows a not-supported notice; native emulation is not available yet |
+| `preview.rs` (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700) | None (boots without firmware) | Device-shell preview only: the shell and keypad are drawn, the LCD shows a not-supported notice; native emulation is not available yet |
 
 ### NC1020
 
@@ -691,14 +691,8 @@ approximation based on desktop firmware. Application installation is unavailable
 
 ### Device-shell preview models
 
-The available 4 MiB PC505 image has no verified boot mapping. The two bank
-layouts used by the existing 6502 backends yield reset addresses `0x3A45`
-and `0x3A3A`, both in RAM. A test with the PC506 layout produced no LCD
-output after 200 frames. PC505 stays in preview until a raw image with a
-known reset entry or a documented boot mapping is available.
-
 - TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200,
-  PC220, PC260, PC270, PC500, PC560, PC700, PC505 have no native emulation
+  PC220, PC260, PC270, PC500, PC560, PC700 have no native emulation
   yet. They share `machines/preview.rs`, whose `PreviewMachine` implements the
   `Machine` trait as a placeholder so the model can be selected and started
   without firmware: it accepts an empty `RomFiles` set, ignores key presses
@@ -780,6 +774,14 @@ The first four banks contain the system code. Banks 4–127 expose writable flas
 ### GP160
 
 The GP160 uses the GP150 flash layout. The display reads 160×160 pixels at `0x1060`. Pairs of scanlines are averaged for the shared 160×80 surface. Port 0 selects rows for navigation and wake keys. Handwriting, direct touch shortcuts and application management are unavailable.
+
+### PC505
+
+The desktop `obj` is a 4 MiB image. Its [documented byte format](https://github.com/legendtired/cn-bitmap/blob/main/docs/wqx-pc505.md)
+is converted before swapping the 16 KiB halves of each bank. The reset
+vector then points to $FFF4. The 112×48 LCD starts at $0560. Seven rows
+drive eight keyboard columns, including column zero. The active-low power
+input on port 3 is separate from the matrix.
 
 ### PC506
 
@@ -877,6 +879,7 @@ its system directory:
     ├── tc800/{tc800.nor, tc800.nand[, tc800.page12]}
     ├── gp150/obj
     ├── gp160/obj
+    ├── pc505/obj
     ├── pc506/obj
     ├── pc1010/{obj.bin, nd.bin, nd.fls}
     ├── pc1300/{obj.bin, nd.bin}
@@ -884,7 +887,7 @@ its system directory:
     └── tc806/ (no firmware required; the same applies to the other
         device-shell previews: cc100, cc180, cc300, cc360, nc360, pc1000a,
         pc110, pc120, pc200, pc220, pc260, pc270, pc500, pc560,
-        pc700, pc505)
+        pc700)
 ```
 
 The NC1020 and CC800 system ROMs keep their historical dump names
@@ -896,7 +899,7 @@ byte-for-byte, so `WQXEmu/`, `NC1020/` or `OBJ_LU.BIN` are rejected even on a
 case-insensitive filesystem. Every missing required file is reported.
 
 - Standalone frontend: `--system-dir <DIR>` (default `system`) and
-  `--model nc1020|pc1000|cc800|nc2000|nc2600c|nc3000|tc1000|tc1000s|tc808|tc800|tc806|cc100|cc180|cc300|cc360|nc360|pc1000a|pc110|pc120|pc200|pc220|pc260|pc270|pc500|pc530|pc560|pc700|gp150|gp160|pc505|pc506|pc1010|pc1300|pc2300`
+  `--model nc1020|pc1000|cc800|cc880|nc2000|nc2600c|nc3000|tc1000|tc1000s|tc808|tc800|tc806|cc100|cc180|cc300|cc360|nc360|pc1000a|pc110|pc120|pc200|pc220|pc260|pc270|pc500|pc530|pc560|pc700|gp150|gp160|pc505|pc506|pc1010|pc1300|pc2300`
   (default `nc1020`).
 - Libretro frontend: reads the `wqxemu_model` core option, resolves that
   model's files under the frontend system directory, and starts without

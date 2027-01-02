@@ -76,7 +76,7 @@ pub enum MachineModel {
     Gp150,
     /// GP160 with a 16 MiB image and a 160x160 display.
     Gp160,
-    /// PC505 (placeholder: device shell and notice screen only)
+    /// PC505 desktop firmware with a 112x48 LCD.
     Pc505,
     /// PC506 (CC800 backend, partial firmware support)
     Pc506,
@@ -197,7 +197,6 @@ impl MachineModel {
                 | MachineModel::Pc500
                 | MachineModel::Pc560
                 | MachineModel::Pc700
-                | MachineModel::Pc505
         )
     }
 
@@ -234,6 +233,7 @@ impl MachineModel {
             MachineModel::Pc530
             | MachineModel::Gp150
             | MachineModel::Gp160
+            | MachineModel::Pc505
             | MachineModel::Pc506 => Some("obj"),
             MachineModel::Nc2000
             | MachineModel::Nc2600c
@@ -258,7 +258,6 @@ impl MachineModel {
             | MachineModel::Pc500
             | MachineModel::Pc560
             | MachineModel::Pc700
-            | MachineModel::Pc505
             | MachineModel::Pc1010
             | MachineModel::Pc1300
             | MachineModel::Pc2300 => None,
@@ -275,6 +274,7 @@ impl MachineModel {
             MachineModel::Pc530
             | MachineModel::Gp150
             | MachineModel::Gp160
+            | MachineModel::Pc505
             | MachineModel::Pc506 => {
                 unreachable!("This model has no NOR image")
             }
@@ -301,7 +301,6 @@ impl MachineModel {
             | MachineModel::Pc500
             | MachineModel::Pc560
             | MachineModel::Pc700
-            | MachineModel::Pc505
             | MachineModel::Pc1010
             | MachineModel::Pc1300
             | MachineModel::Pc2300 => format!("{}.nor", self.name()),
@@ -432,9 +431,10 @@ impl RomFiles {
                 }
                 files.nor = slot(&model.nor_file_name(), true);
             }
-            MachineModel::Gp150 | MachineModel::Gp160 | MachineModel::Pc506 => {
-                files.rom = slot("obj", true)
-            }
+            MachineModel::Gp150
+            | MachineModel::Gp160
+            | MachineModel::Pc505
+            | MachineModel::Pc506 => files.rom = slot("obj", true),
             MachineModel::Pc530 => {
                 files.rom = slot("obj", false).or_else(|| slot("sys_obj.dat", false));
                 if files.rom.is_none() {
@@ -487,8 +487,7 @@ impl RomFiles {
             | MachineModel::Pc270
             | MachineModel::Pc500
             | MachineModel::Pc560
-            | MachineModel::Pc700
-            | MachineModel::Pc505 => {
+            | MachineModel::Pc700 => {
                 unreachable!("preview models return before firmware lookup")
             }
         }
@@ -539,6 +538,7 @@ impl RomFiles {
             }
             MachineModel::Gp150
             | MachineModel::Gp160
+            | MachineModel::Pc505
             | MachineModel::Pc506
             | MachineModel::Pc530 => {
                 require(&self.rom, "system ROM")?;
@@ -592,8 +592,7 @@ impl RomFiles {
             | MachineModel::Pc270
             | MachineModel::Pc500
             | MachineModel::Pc560
-            | MachineModel::Pc700
-            | MachineModel::Pc505 => {
+            | MachineModel::Pc700 => {
                 reject(&self.rom, "system ROM")?;
                 reject(&self.nor, "NOR Flash")?;
                 reject(&self.nand, "NAND Flash")?;

@@ -1,4 +1,4 @@
-//! PC505 code-drawn device skin (device-shell preview only).
+//! PC505 code-drawn device skin.
 //!
 //! A navy clamshell: the inside of the lid carries a dark printed panel with
 //! the LCD, the weekday strip and the 1-7 ruler, three round F keys on the
@@ -37,6 +37,24 @@ const KEY_WIDTH: usize = 80;
 const KEY_HEIGHT: usize = 54;
 
 pub(super) fn key_region(def: &KeyDef) -> Option<Rect> {
+    if def.drow == 4 {
+        return match def.dcol {
+            0..=5 => Some(Rect::centered(
+                [113, 224, 334, 444, 555, 665][def.dcol as usize],
+                869,
+                81,
+                40,
+            )),
+            6..=9 => Some(Rect::centered(
+                [429, 510, 590, 671][(def.dcol - 6) as usize],
+                957,
+                48,
+                48,
+            )),
+            10 => Some(Rect::centered(777, 909, 62, 32)),
+            _ => None,
+        };
+    }
     let column = *COLUMNS.get(def.dcol as usize)?;
     let row = *ROWS.get(def.drow as usize)?;
     Some(Rect::centered(column, row, KEY_WIDTH, KEY_HEIGHT))
@@ -47,7 +65,7 @@ pub(super) fn draw(canvas: &mut Canvas, screen: Rect, layout: &[KeyDef]) {
     draw_lid(canvas, screen);
     draw_base(canvas);
     super::pc_keypad::captions(canvas, wqxemu_core::MachineModel::Pc505, COLUMNS, ROWS, SUP);
-    for def in layout {
+    for def in layout.iter().filter(|def| def.drow < 4) {
         if let Some(region) = key_region(def) {
             draw_key(canvas, def, region);
         }

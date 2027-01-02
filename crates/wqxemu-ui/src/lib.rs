@@ -1036,6 +1036,16 @@ mod tests {
                     (289, 1299, "IME"),
                 ][..],
             ),
+            (
+                MachineModel::Pc505,
+                &[
+                    (113, 869, "DICT"),
+                    (334, 869, "CALC"),
+                    (777, 909, "ON"),
+                    (510, 957, "F2"),
+                    (998, 1224, "ENT"),
+                ][..],
+            ),
             (MachineModel::Pc1000a, &[(1002, 1150, "输入/MR")][..]),
         ] {
             let skin = DeviceSkin::code(model, 4).unwrap();
@@ -1198,7 +1208,7 @@ mod tests {
 
     #[test]
     fn shell_preview_and_live_render_are_distinct_and_screen_bounded() {
-        let preview = DeviceSkin::code(MachineModel::Pc505, 4).unwrap();
+        let preview = DeviceSkin::code(MachineModel::Pc500, 4).unwrap();
         assert!(preview.notice.is_some());
 
         let mut shell = Vec::new();
@@ -1234,7 +1244,7 @@ mod tests {
         }
         assert!(changed > 0, "the notice must draw text");
         assert_eq!(
-            PreviewMachine::new(MachineModel::Pc505)
+            PreviewMachine::new(MachineModel::Pc500)
                 .unwrap()
                 .lcd()
                 .framebuffer_xrgb8888()

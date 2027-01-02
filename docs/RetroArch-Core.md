@@ -83,12 +83,12 @@ different case are not used. Only the selected model's files are required.
 | TC800 | `tc800.nor`, `tc800.nand` | `tc800.page12` |
 | GP150 | `obj` | — |
 | GP160 | `obj` | — |
-| PC506 | `obj` | — |
+| PC505, PC506 | `obj` | — |
 | PC1010 | `obj.bin`, `nd.bin`, `nd.fls` | — |
 | PC1300 | `obj.bin` + `nd.bin` | — |
 | PC2300 | `obj.bin` + `nd.bin` | — |
 | TC806 | none (shell preview only) | — |
-| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505 | none (shell preview only) | — |
+| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700 | none (shell preview only) | — |
 
 ### Firmware File Placement
 
@@ -138,6 +138,7 @@ system/
     │   └── tc800.page12    # Optional
     ├── gp150/obj
     ├── gp160/obj
+    ├── pc505/obj
     ├── pc506/obj
     ├── pc1010/
     │   ├── obj.bin

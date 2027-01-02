@@ -36,7 +36,7 @@ use crate::timer::CPU_FREQ;
 const BANK_SIZE: usize = 0x8000;
 /// CC800 ROM size (16MB obj.bin).
 const ROM_SIZE: usize = 0x1000000;
-const PC506_ROM_SIZE: usize = 4 * 1024 * 1024;
+const PC50X_ROM_SIZE: usize = 4 * 1024 * 1024;
 const PC530_ROM_SIZE: usize = 5 * 1024 * 1024;
 // Private register shadows in the serialized IO array.
 const PC530_VECTOR: usize = 0x42;
@@ -250,8 +250,8 @@ impl Cc800Machine {
                 } else {
                     0
                 };
-                if model == MachineModel::Pc506 {
-                    PC506_ROM_SIZE
+                if matches!(model, MachineModel::Pc505 | MachineModel::Pc506) {
+                    PC50X_ROM_SIZE
                 } else {
                     ROM_SIZE
                 }
@@ -311,7 +311,7 @@ impl Cc800Machine {
     /// Load ROM and NOR files.
     fn load_rom_impl(&mut self, files: &RomFiles) -> Result<()> {
         if let Some(rom_path) = &files.rom {
-            let data = std::fs::read(rom_path)
+            let mut data = std::fs::read(rom_path)
                 .with_context(|| format!("Failed to read ROM: {}", rom_path.display()))?;
             if self.has_low_flash() && data.len() != ROM_SIZE {
                 anyhow::bail!("Expected a 16 MiB ROM for {}", self.variant.name());
@@ -321,8 +321,21 @@ impl Cc800Machine {
             } else {
                 self.rom.len()
             };
-            if self.variant == MachineModel::Pc506 && data.len() != size {
-                anyhow::bail!("Expected a 4 MiB PC506 ROM, got {} bytes", data.len());
+            if matches!(self.variant, MachineModel::Pc505 | MachineModel::Pc506)
+                && data.len() != size
+            {
+                anyhow::bail!(
+                    "Expected a 4 MiB {} ROM, got {} bytes",
+                    self.variant.name(),
+                    data.len()
+                );
+            }
+            if self.variant == MachineModel::Pc505 {
+                // The desktop obj uses a cyclic byte representation before the bank swap.
+                // Format reference: https://github.com/legendtired/cn-bitmap/blob/main/docs/wqx-pc505.md
+                for (byte, base) in data.iter_mut().zip(b"pvdq88kljjjj::::".iter().cycle()) {
+                    *byte = base.wrapping_sub(*byte).wrapping_sub(1);
+                }
             }
             if self.variant == MachineModel::Pc530 && data.len() != size {
                 anyhow::bail!("Expected a 5 MiB PC530 ROM, got {} bytes", data.len());
@@ -553,6 +566,10 @@ impl Cc800Machine {
                 }
                 rows
             }
+            // PC505 routes power separately, leaving all eight columns for keys.
+            0x0b if self.variant == MachineModel::Pc505 => {
+                (self.io[reg] & 0xfe) | u8::from(self.keypad_matrix[7][0] != 1)
+            }
             0x0b if self.variant == MachineModel::Pc506 => {
                 // Column zero uses the inverted row mask on the LCD control input.
                 // With all rows low, bit zero instead signals a wake request.
@@ -562,11 +579,12 @@ impl Cc800Machine {
                     .any(|(row, keys)| self.io[9] & (0x80 >> row) == 0 && keys[0] == 1);
                 (self.io[reg] & 0xfe) | u8::from(if self.io[9] == 0 { held } else { !held })
             }
-            0x08 if self.variant == MachineModel::Pc506 => {
+            0x08 if matches!(self.variant, MachineModel::Pc505 | MachineModel::Pc506) => {
+                let first_column = usize::from(self.variant == MachineModel::Pc506);
                 let mut columns = 0;
                 for (row, keys) in self.keypad_matrix[..7].iter().enumerate() {
                     if self.io[9] & (0x80 >> row) != 0 {
-                        for (col, key) in keys.iter().enumerate().skip(1) {
+                        for (col, key) in keys.iter().enumerate().skip(first_column) {
                             columns |= u8::from(*key == 1) << col;
                         }
                     }
@@ -1122,7 +1140,9 @@ impl Machine for Cc800Machine {
         self.keypad_matrix[row][col] = if pressed { 1 } else { 0 };
         // A press on the power/hotkey rows wakes the device from the
         // LCD-off standby (watchdog reset).
-        let wake = if self.variant != MachineModel::Cc800 {
+        let wake = if self.variant == MachineModel::Pc505 {
+            key_id == 0x38
+        } else if self.variant != MachineModel::Cc800 {
             col == 0
         } else {
             row < 2
@@ -1161,8 +1181,8 @@ impl Machine for Cc800Machine {
             } else if self.has_low_flash() {
                 self.lcd.copy_from(&self.ram, 0x9c0);
             } else if self.variant != MachineModel::Cc800 {
-                // PC506 uses a fixed 672-byte display buffer ending at 0x0800.
-                let addr = if self.variant == MachineModel::Pc506 {
+                // PC505 and PC506 use a fixed 672-byte display buffer ending at 0x0800.
+                let addr = if matches!(self.variant, MachineModel::Pc505 | MachineModel::Pc506) {
                     0x560
                 } else {
                     addr
@@ -1472,6 +1492,24 @@ mod tests {
     }
 
     #[test]
+    fn pc505_scans_column_zero_separately_from_power() {
+        let mut m = Cc800Machine::with_variant(&RomFiles::default(), MachineModel::Pc505).unwrap();
+        m.io_write(9, 0x80);
+        m.set_key(0, true);
+        assert_eq!(m.io_read(8), 1);
+        assert_eq!(m.io_read(0xb) & 1, 1);
+        m.set_key(0x38, true);
+        assert_eq!(m.io_read(0xb) & 1, 0);
+        m.io_write(9, 0x40);
+        assert_eq!(m.io_read(8), 0);
+    }
+
+    #[test]
+    fn pc505_firmware_reaches_dictionary_after_power_cycle() {
+        check_dictionary(MachineModel::Pc505, 0x2a);
+    }
+
+    #[test]
     fn pc506_scans_active_low_hotkeys_and_selected_letters() {
         let mut m = Cc800Machine::with_variant(&RomFiles::default(), MachineModel::Pc506).unwrap();
         m.set_key(0, true);
@@ -1530,6 +1568,9 @@ mod tests {
         assert_eq!(emu.peek(0), dictionary_bank, "English dictionary bank");
         for c in ['C', 'A', 'T'] {
             press(&mut emu, HostKey::Letter(c), 20);
+        }
+        if model == MachineModel::Pc505 {
+            assert_eq!(emu.peek(0xe0), b'T');
         }
         let suggestions = emu.framebuffer_raw().to_vec();
         press(&mut emu, HostKey::Down, 20);
