@@ -864,6 +864,7 @@ its system directory:
 <system>/
 └── wqxemu/
     ├── nc1020/{obj_lu.bin, nc1020.fls}
+    ├── cc880/{obj_lu.bin, cc880.fls}
     ├── cc800/{obj.bin, cc800.fls}
     ├── pc1000/{pc1000.rom, pc1000.nor}
     ├── nc2000/{nc2000.nor, nc2000.nand, nc2000.nand0}

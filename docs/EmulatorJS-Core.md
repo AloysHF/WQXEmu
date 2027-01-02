@@ -101,7 +101,7 @@ nc1020.zip
       nc1020.fls
 ```
 
-The folder name selects the model (`nc1020`, `pc1000`, `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `pc530`, `tc806`, `cc100`, `cc180`, `cc300`, `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`, `pc270`, `pc500`, `pc560`, `pc700`, `gp150`, `gp160`, `pc505`, `pc506`, `pc1010`, `pc1300`, `pc2300`).
+The folder name selects the model (`nc1020`, `pc1000`, `cc800`, `cc880`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `pc530`, `tc806`, `cc100`, `cc180`, `cc300`, `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`, `pc270`, `pc500`, `pc560`, `pc700`, `gp150`, `gp160`, `pc505`, `pc506`, `pc1010`, `pc1300`, `pc2300`).
 The seventeen device-shell previews (`tc806`, `cc100`, `cc180`, `cc300`,
 `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`,
 `pc270`, `pc500`, `pc560`, `pc700`, `pc505`) need no firmware files (their
@@ -117,6 +117,7 @@ File names are case-sensitive and must match the table below exactly.
 | NC1020 | `obj_lu.bin`, `nc1020.fls` |
 | PC1000 | `pc1000.rom`, `pc1000.nor` |
 | CC800  | `obj.bin`, `cc800.fls` |
+| CC880  | `obj_lu.bin`, `cc880.fls` |
 | NC2000 | `nc2000.nor`, `nc2000.nand`, `nc2000.nand0` |
 | NC2600C | `nc2600c.nor`, `nc2600c.nand` (`nc2600c.nand0` optional) |
 | NC3000 | `nc3000.nor`, `nc3000.nand` (`nc3000.nand0` optional) |

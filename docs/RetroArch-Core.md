@@ -72,6 +72,7 @@ different case are not used. Only the selected model's files are required.
 | NC1020 | `obj_lu.bin`, `nc1020.fls` | — |
 | PC1000 | `pc1000.rom`, `pc1000.nor` | — |
 | CC800 | `obj.bin`, `cc800.fls` | — |
+| CC880 | `obj_lu.bin`, `cc880.fls` | — |
 | NC2000 | `nc2000.nor`, `nc2000.nand`, `nc2000.nand0` | — |
 | NC2600C | `nc2600c.nor`, `nc2600c.nand` | `nc2600c.nand0` |
 | NC3000 | `nc3000.nor`, `nc3000.nand` | `nc3000.nand0` |
@@ -100,6 +101,9 @@ system/
     ├── pc1000/
     │   ├── pc1000.rom
     │   └── pc1000.nor
+    ├── cc880/
+    │   ├── obj_lu.bin
+    │   └── cc880.fls
     ├── cc800/
     │   ├── obj.bin
     │   └── cc800.fls
@@ -217,7 +221,7 @@ The standalone app uses the same default bindings by button position.
 
 ## Core Options
 
-**Machine Model** selects NC1020, PC1000, CC800, NC2000, NC2600C, NC3000, TC1000, TC1000S, TC808, or TC800. NC1020 is the
+**Machine Model** selects NC1020, PC1000, CC800, CC880, NC2000, NC2600C, NC3000, TC1000, TC1000S, TC808, or TC800. NC1020 is the
 default, and a running machine must be restarted after this option changes.
 
 **Device Shell (Full Keyboard)** switches between the complete device shell

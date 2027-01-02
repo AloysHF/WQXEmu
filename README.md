@@ -16,13 +16,13 @@
   <a href="https://qm.qq.com/q/LAO7DKAWUC"><img src="https://img.shields.io/badge/QQ%E7%BE%A4-Join%20Us-12B7F5?logo=tencent-qq&logoColor=white" alt="QQ Group"></a>
 </p>
 
-A Wenquxing (文曲星) electronic dictionary emulator written in Rust, using Low-Level Emulation (LLE) to run real firmware. Supports NC1020, PC1000, CC800, NC2000, NC2600C, NC3000, TC1000, TC1000S, TC808, TC800, PC530, GP150, GP160, PC506, PC1010, PC1300 and PC2300 models, plus device-shell previews for TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505.
+A Wenquxing (文曲星) electronic dictionary emulator written in Rust, using Low-Level Emulation (LLE) to run real firmware. Supports NC1020, PC1000, CC800, CC880, NC2000, NC2600C, NC3000, TC1000, TC1000S, TC808, TC800, PC530, GP150, GP160, PC506, PC1010, PC1300 and PC2300 models, plus device-shell previews for TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505.
 
 ## Features
 
 - **6502/W65C02 CPU emulation** — cycle-accurate instruction execution with BCD support, plus a dedicated 16-bit CPU core for TC800
 - **Bank-switched memory** — full memory map with NOR/NAND flash, RAM, and IO registers
-- **Multi-model architecture** — shared `Machine` trait with NC1020 / PC1000 / CC800 / GP150 / GP160 / PC506 / NC2000 / NC2600C / PC1010 / PC1300 / PC2300 / NC3000 / TC1000 / TC1000S / TC808 / TC800 / PC530 backends (PC1000 and CC800 boot to the main menu; NC1020/PC1000/CC800/NC2000/NC2600C/NC3000/TC1000/TC1000S/TC808/PC530/PC1010/PC1300/PC2300/PC506/GP150/GP160 support standby/wake; PC1010 uses the NC2000 backend and boots to the main menu with its keypad and built-in hotkeys). Seventeen further models (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505) only boot a placeholder device shell whose LCD reports that the model is not supported yet
+- **Multi-model architecture** — shared `Machine` trait with NC1020 / PC1000 / CC800 / CC880 / GP150 / GP160 / PC506 / NC2000 / NC2600C / PC1010 / PC1300 / PC2300 / NC3000 / TC1000 / TC1000S / TC808 / TC800 / PC530 backends (PC1000 and CC800 boot to the main menu; NC1020/PC1000/CC800/NC2000/NC2600C/NC3000/TC1000/TC1000S/TC808/PC530/PC1010/PC1300/PC2300/PC506/GP150/GP160 support standby/wake; PC1010 uses the NC2000 backend and boots to the main menu with its keypad and built-in hotkeys). Seventeen further models (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505) only boot a placeholder device shell whose LCD reports that the model is not supported yet
 - **LCD display** — 160×80 pixel display with model-correct framebuffer placement, 4 grayscale levels and ghosting on the classic models, and 16 grayscale levels on TC800
 - **Keyboard and controller input** — complete QWERTY keyboard matrix emulation and shared RetroPad bindings in the standalone app and RetroArch
 - **Device skins and virtual keypad** — the standalone app and RetroArch share the code-drawn device with a live LCD, interactive keys, and pressed-key highlights. See [virtual keypad controls](docs/Standalone-Emulator.md#keyboard-controls) for PC506 click targets.
@@ -66,6 +66,7 @@ tmp/system/
 | NC1020 | `obj_lu.bin` + `nc1020.fls` |
 | PC1000 | `pc1000.rom` + `pc1000.nor` |
 | CC800 | `obj.bin` + `cc800.fls` |
+| CC880 | `obj_lu.bin` + `cc880.fls` |
 | NC2000 | `nc2000.nor` + `nc2000.nand` + `nc2000.nand0` |
 | NC2600C | `nc2600c.nor` + `nc2600c.nand` (+ optional `nc2600c.nand0`) |
 | NC3000 | `nc3000.nor` + `nc3000.nand` (+ optional `nc3000.nand0`) |
@@ -217,7 +218,7 @@ crates/
 │       └── machines/          # Per-model implementations
 │           ├── nc1020.rs      # NC1020 model
 │           ├── pc1000.rs      # PC1000 model
-│           ├── cc800.rs       # CC800 / PC530 / PC506 / GP150 / GP160
+│           ├── cc800.rs       # CC800 / CC880 / PC530 / PC506 / GP150 / GP160
 │           ├── nc2000.rs      # NC2000 / NC2600C / PC1010 / PC1300 / PC2300 models
 │           ├── nc3000.rs      # NC3000 / TC1000 / TC1000S / TC808 models
 │           ├── tc800.rs       # TC800 model (16-bit CPU)
@@ -240,6 +241,7 @@ For detailed architecture information, see [ARCHITECTURE.md](docs/ARCHITECTURE.m
 |-------|--------|------------|-------|
 | NC1020 | ✅ Working | <img src="res/NC1020.png" width="120"> | Boots to menu, keyboard/NOR and standby/wake work |
 | PC1000 | ✅ Working | <img src="res/PC1000.png" width="120"> | Boots to menu, keyboard/NOR and standby/wake work |
+| CC880 | ⚠️ Partial | <img src="res/CC880.png" width="120"> | Desktop ROM and 1 MiB flash tested through calendar, English dictionary lookup and standby/wake. Application import unavailable. |
 | CC800 | ✅ Working | <img src="res/CC800.png" width="120"> | Boots to menu, keyboard/NOR and standby/wake work |
 | NC2000 | ✅ Working | <img src="res/NC2000.png" width="120"> | Boots to the clock, navigates the application list and supports standby/wake |
 | NC2600C | ✅ Working | <img src="res/NC2600C.png" width="120"> | Boots to menu, application list navigation and standby/wake work |

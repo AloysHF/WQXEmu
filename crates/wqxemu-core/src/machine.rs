@@ -24,8 +24,6 @@ pub enum MachineModel {
     Pc1000,
     /// CC800 (older SPDC1016 SoC, half-swapped ROM/NOR dumps)
     Cc800,
-    /// CC880 (placeholder: device shell and notice screen only)
-    Cc880,
     /// NC2000 (ROM is replaced by NAND Flash)
     Nc2000,
     /// NC2600C (NC2000-family hardware with its own flash marker and NAND layout)
@@ -88,6 +86,8 @@ pub enum MachineModel {
     Pc1300,
     /// PC2300 (NC2000 backend, partial firmware support)
     Pc2300,
+    /// CC880 desktop ROM and 1 MiB flash.
+    Cc880,
 }
 
 impl MachineModel {
@@ -183,7 +183,6 @@ impl MachineModel {
             self,
             MachineModel::Tc806
                 | MachineModel::Cc100
-                | MachineModel::Cc880
                 | MachineModel::Cc180
                 | MachineModel::Cc300
                 | MachineModel::Cc360
@@ -229,7 +228,7 @@ impl MachineModel {
     /// keep their historical dump names.
     fn rom_file_name(self) -> Option<&'static str> {
         match self {
-            MachineModel::Nc1020 => Some("obj_lu.bin"),
+            MachineModel::Nc1020 | MachineModel::Cc880 => Some("obj_lu.bin"),
             MachineModel::Pc1000 => Some("pc1000.rom"),
             MachineModel::Cc800 => Some("obj.bin"),
             MachineModel::Pc530
@@ -245,7 +244,6 @@ impl MachineModel {
             | MachineModel::Tc800
             | MachineModel::Tc806
             | MachineModel::Cc100
-            | MachineModel::Cc880
             | MachineModel::Cc180
             | MachineModel::Cc300
             | MachineModel::Cc360
@@ -273,7 +271,7 @@ impl MachineModel {
         match self {
             MachineModel::Nc1020 => "nc1020.fls".to_owned(),
             MachineModel::Pc1000 => "pc1000.nor".to_owned(),
-            MachineModel::Cc800 => "cc800.fls".to_owned(),
+            MachineModel::Cc800 | MachineModel::Cc880 => format!("{}.fls", self.name()),
             MachineModel::Pc530
             | MachineModel::Gp150
             | MachineModel::Gp160
@@ -289,7 +287,6 @@ impl MachineModel {
             | MachineModel::Tc800
             | MachineModel::Tc806
             | MachineModel::Cc100
-            | MachineModel::Cc880
             | MachineModel::Cc180
             | MachineModel::Cc300
             | MachineModel::Cc360
@@ -426,7 +423,10 @@ impl RomFiles {
                 files.nor = slot("obj.bin", true);
                 files.nand = slot("nd.bin", true);
             }
-            MachineModel::Nc1020 | MachineModel::Pc1000 | MachineModel::Cc800 => {
+            MachineModel::Nc1020
+            | MachineModel::Pc1000
+            | MachineModel::Cc800
+            | MachineModel::Cc880 => {
                 if let Some(rom_name) = model.rom_file_name() {
                     files.rom = slot(rom_name, true);
                 }
@@ -474,7 +474,6 @@ impl RomFiles {
             }
             MachineModel::Tc806
             | MachineModel::Cc100
-            | MachineModel::Cc880
             | MachineModel::Cc180
             | MachineModel::Cc300
             | MachineModel::Cc360
@@ -528,7 +527,10 @@ impl RomFiles {
         };
 
         match model {
-            MachineModel::Nc1020 | MachineModel::Pc1000 | MachineModel::Cc800 => {
+            MachineModel::Nc1020
+            | MachineModel::Pc1000
+            | MachineModel::Cc800
+            | MachineModel::Cc880 => {
                 require(&self.rom, "system ROM")?;
                 require(&self.nor, "NOR Flash")?;
                 reject(&self.nand, "NAND Flash")?;
@@ -577,7 +579,6 @@ impl RomFiles {
             }
             MachineModel::Tc806
             | MachineModel::Cc100
-            | MachineModel::Cc880
             | MachineModel::Cc180
             | MachineModel::Cc300
             | MachineModel::Cc360

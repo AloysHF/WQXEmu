@@ -39,6 +39,9 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
     ├── pc1000/
     │   ├── pc1000.rom
     │   └── pc1000.nor
+    ├── cc880/
+    │   ├── obj_lu.bin
+    │   └── cc880.fls
     ├── cc800/
     │   ├── obj.bin
     │   └── cc800.fls
@@ -93,6 +96,7 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
 | NC1020 | `obj_lu.bin`, `nc1020.fls` | — |
 | PC1000 | `pc1000.rom`, `pc1000.nor` | — |
 | CC800 | `obj.bin`, `cc800.fls` | — |
+| CC880 | `obj_lu.bin`, `cc880.fls` | — |
 | NC2000 | `nc2000.nor`, `nc2000.nand`, `nc2000.nand0` | — |
 | NC2600C | `nc2600c.nor`, `nc2600c.nand` | `nc2600c.nand0` |
 | NC3000 | `nc3000.nor`, `nc3000.nand` | `nc3000.nand0` |
@@ -108,7 +112,7 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
 | PC1300 | `obj.bin` + `nd.bin` | — |
 | PC2300 | `obj.bin` + `nd.bin` | — |
 | TC806 | none (shell preview only) | — |
-| CC100, CC180, CC300, CC360, CC880, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505 | none (shell preview only) | — |
+| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505 | none (shell preview only) | — |
 
 The folder names and file names are compared byte-for-byte. `WQXEmu/`,
 `NC1020/` or `OBJ_LU.BIN` are not recognized; only `wqxemu/`, `nc1020/`
@@ -136,7 +140,7 @@ wqx-emu [OPTIONS] [APP]
 ### Model and Firmware
 
 - `--model <MODEL>` — Model to emulate (default: `nc1020`)
-  - One of `nc1020`, `pc1000`, `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `pc530`, `tc806`, `cc100`, `cc180`, `cc300`, `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`, `pc270`, `pc500`, `pc560`, `pc700`, `gp150`, `gp160`, `pc505`, `pc506`, `pc1010`, `pc1300`, `pc2300`
+  - One of `nc1020`, `pc1000`, `cc800`, `cc880`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `pc530`, `tc806`, `cc100`, `cc180`, `cc300`, `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`, `pc270`, `pc500`, `pc560`, `pc700`, `gp150`, `gp160`, `pc505`, `pc506`, `pc1010`, `pc1300`, `pc2300`
   - Selects `<system-dir>/wqxemu/<MODEL>/`
 - `--system-dir <DIR>` — Root that contains the `wqxemu/` folder (default: `system`)
 
@@ -296,6 +300,9 @@ wqx-emu --model pc1000 --system-dir system
 # CC800 with ROM and NOR
 wqx-emu --model cc800 --system-dir system
 
+# CC880 desktop pair, with the dedicated CC880 shell
+wqx-emu --model cc880 --system-dir system
+
 # NC2000 with NOR, NAND, and NAND0
 wqx-emu --model nc2000 --system-dir system
 
@@ -338,7 +345,7 @@ wqx-emu --model nc2000 --system-dir system --state-file nc2000.wqxs
 2. **"<model> firmware is incomplete in ..."** — The message lists every
    missing file. File names are case-sensitive; place the dumps with the
    exact names from the table above.
-3. **"unknown model '...'"** — Use one of `nc1020`, `pc1000`, `cc800`,
+3. **"unknown model '...'"** — Use one of `nc1020`, `pc1000`, `cc800`, `cc880`,
    `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `pc530`,
    or one of the 17 device-shell previews (`tc806`, `cc100`, `cc180`, `cc300`,
    `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`,
