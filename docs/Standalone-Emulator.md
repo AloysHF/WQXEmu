@@ -108,7 +108,7 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
 | PC1300 | `obj.bin` + `nd.bin` | — |
 | PC2300 | `obj.bin` + `nd.bin` | — |
 | TC806 | none (shell preview only) | — |
-| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505 | none (shell preview only) | — |
+| CC100, CC180, CC300, CC360, CC880, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505 | none (shell preview only) | — |
 
 The folder names and file names are compared byte-for-byte. `WQXEmu/`,
 `NC1020/` or `OBJ_LU.BIN` are not recognized; only `wqxemu/`, `nc1020/`

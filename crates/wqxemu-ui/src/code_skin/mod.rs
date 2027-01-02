@@ -38,6 +38,7 @@ fn barrel(canvas: &mut Canvas, rect: Rect, radius: usize, edge: u32, light: u32)
 mod cc300;
 mod cc360;
 mod cc800;
+mod cc880;
 mod gp;
 mod gp150;
 mod gp160;
@@ -106,6 +107,10 @@ pub(super) fn render(
     let mut canvas = Canvas::new();
     draw_device(&mut canvas, model, screen, layout);
     canvas.resize(width, height)
+}
+
+pub(super) fn cc880_key_region(def: &KeyDef) -> Option<Rect> {
+    cc880::key_region(def)
 }
 
 pub(super) fn nc2600c_key_region(def: &KeyDef) -> Option<Rect> {
@@ -257,6 +262,12 @@ pub(super) fn device_rect(model: MachineModel) -> Rect {
             y: 30,
             width: 1044,
             height: 1353,
+        },
+        MachineModel::Cc880 => Rect {
+            x: 0,
+            y: 40,
+            width: 1086,
+            height: 1367,
         },
         MachineModel::Gp150 => Rect {
             x: 62,
@@ -448,6 +459,7 @@ fn draw_device(canvas: &mut Canvas, model: MachineModel, screen: Rect, layout: &
         MachineModel::Tc806 => tc806::draw(canvas, screen, layout),
         MachineModel::Pc1000 => pc1000::draw(canvas, screen, layout),
         MachineModel::Cc800 => cc800::draw(canvas, screen, layout),
+        MachineModel::Cc880 => cc880::draw(canvas, screen, layout),
         MachineModel::Cc100 => cc100::draw(canvas, screen, layout),
         MachineModel::Cc180 => cc180::draw(canvas, screen, layout),
         MachineModel::Cc300 => cc300::draw(canvas, screen, layout),
@@ -494,6 +506,12 @@ fn draw_key(canvas: &mut Canvas, model: MachineModel, region: Rect, def: &KeyDef
         // CC800 draws its keyboard (keycaps, legends and captions) in its own
         // module from measured geometry.
         cc800::draw_key(canvas, region, def);
+        return;
+    }
+    if model == MachineModel::Cc880 {
+        // CC880 draws its keyboard (keycaps, legends and captions) in its own
+        // module from measured geometry.
+        cc880::draw_key(canvas, region, def);
         return;
     }
     if matches!(
@@ -879,6 +897,7 @@ fn draw_key_captions(canvas: &mut Canvas, model: MachineModel, region: Rect, def
                 );
             }
             MachineModel::Cc800
+            | MachineModel::Cc880
             | MachineModel::Nc3000
             | MachineModel::Tc1000
             | MachineModel::Tc1000s
@@ -1331,6 +1350,7 @@ fn key_style(model: MachineModel, def: &KeyDef) -> ButtonStyle {
             shape: ButtonShape::Rect(15),
         },
         MachineModel::Cc800
+        | MachineModel::Cc880
         | MachineModel::Nc3000
         | MachineModel::Tc1000
         | MachineModel::Tc1000s
@@ -1497,6 +1517,7 @@ fn segment_color(model: MachineModel) -> u32 {
         MachineModel::Pc1000 => 0x6FD1CF,
         MachineModel::Nc2000 | MachineModel::Nc2600c => 0x4048C8,
         MachineModel::Cc800
+        | MachineModel::Cc880
         | MachineModel::Nc3000
         | MachineModel::Tc1000
         | MachineModel::Tc1000s
@@ -1672,6 +1693,7 @@ fn category_label(model: MachineModel, def: &KeyDef) -> Option<(&'static str, u3
         }
         MachineModel::Pc1000 => &["汉英", "记事", "换算", "测验", "游戏", "其他"],
         MachineModel::Cc800
+        | MachineModel::Cc880
         | MachineModel::Nc3000
         | MachineModel::Tc1000
         | MachineModel::Tc1000s
@@ -1822,6 +1844,7 @@ fn sublabel_color(model: MachineModel) -> u32 {
         MachineModel::Nc1020 | MachineModel::Nc2000 | MachineModel::Nc2600c => 0x2456B0,
         MachineModel::Pc1000 => 0x8ED4D2,
         MachineModel::Cc800
+        | MachineModel::Cc880
         | MachineModel::Nc3000
         | MachineModel::Tc1000
         | MachineModel::Tc1000s

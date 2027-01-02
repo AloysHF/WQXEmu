@@ -24,6 +24,8 @@ pub enum MachineModel {
     Pc1000,
     /// CC800 (older SPDC1016 SoC, half-swapped ROM/NOR dumps)
     Cc800,
+    /// CC880 (placeholder: device shell and notice screen only)
+    Cc880,
     /// NC2000 (ROM is replaced by NAND Flash)
     Nc2000,
     /// NC2600C (NC2000-family hardware with its own flash marker and NAND layout)
@@ -95,6 +97,7 @@ impl MachineModel {
             MachineModel::Nc1020 => "nc1020",
             MachineModel::Pc1000 => "pc1000",
             MachineModel::Cc800 => "cc800",
+            MachineModel::Cc880 => "cc880",
             MachineModel::Nc2000 => "nc2000",
             MachineModel::Nc2600c => "nc2600c",
             MachineModel::Nc3000 => "nc3000",
@@ -136,6 +139,7 @@ impl MachineModel {
             "nc1020" => Some(MachineModel::Nc1020),
             "pc1000" => Some(MachineModel::Pc1000),
             "cc800" => Some(MachineModel::Cc800),
+            "cc880" => Some(MachineModel::Cc880),
             "nc2000" => Some(MachineModel::Nc2000),
             "nc2600c" => Some(MachineModel::Nc2600c),
             "nc3000" => Some(MachineModel::Nc3000),
@@ -179,6 +183,7 @@ impl MachineModel {
             self,
             MachineModel::Tc806
                 | MachineModel::Cc100
+                | MachineModel::Cc880
                 | MachineModel::Cc180
                 | MachineModel::Cc300
                 | MachineModel::Cc360
@@ -240,6 +245,7 @@ impl MachineModel {
             | MachineModel::Tc800
             | MachineModel::Tc806
             | MachineModel::Cc100
+            | MachineModel::Cc880
             | MachineModel::Cc180
             | MachineModel::Cc300
             | MachineModel::Cc360
@@ -283,6 +289,7 @@ impl MachineModel {
             | MachineModel::Tc800
             | MachineModel::Tc806
             | MachineModel::Cc100
+            | MachineModel::Cc880
             | MachineModel::Cc180
             | MachineModel::Cc300
             | MachineModel::Cc360
@@ -466,6 +473,7 @@ impl RomFiles {
             }
             MachineModel::Tc806
             | MachineModel::Cc100
+            | MachineModel::Cc880
             | MachineModel::Cc180
             | MachineModel::Cc300
             | MachineModel::Cc360
@@ -568,6 +576,7 @@ impl RomFiles {
             }
             MachineModel::Tc806
             | MachineModel::Cc100
+            | MachineModel::Cc880
             | MachineModel::Cc180
             | MachineModel::Cc300
             | MachineModel::Cc360

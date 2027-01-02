@@ -21,13 +21,14 @@ pub const DEFAULT_DEVICE_SIZE: (usize, usize) = (
 pub const STANDARD_CANVAS_HEIGHT: u32 = 1200;
 
 /// Every model drawn by the code skin, in `res/` reference order.
-pub const MODELS: [MachineModel; 34] = [
+pub const MODELS: [MachineModel; 35] = [
     MachineModel::Nc1020,
     MachineModel::Nc2000,
     MachineModel::Nc2600c,
     MachineModel::Nc3000,
     MachineModel::Pc1000,
     MachineModel::Cc800,
+    MachineModel::Cc880,
     MachineModel::Tc1000,
     MachineModel::Tc1000s,
     MachineModel::Tc808,
@@ -427,6 +428,16 @@ fn spec_for(model: MachineModel) -> SkinSpec {
             lcd_background: 0x006A_985F,
             lcd_foreground: 0x000B_3B4C,
         },
+        MachineModel::Cc880 => SkinSpec {
+            screen: Rect {
+                x: 131,
+                y: 224,
+                width: 822,
+                height: 306,
+            },
+            lcd_background: 0x0081_907F,
+            lcd_foreground: 0x0011_150F,
+        },
         MachineModel::Nc1020 => SkinSpec {
             screen: Rect {
                 x: 97,
@@ -784,6 +795,7 @@ fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
         MachineModel::Pc1300 => return code_skin::pc1300_key_region(def),
         MachineModel::Pc2300 => return code_skin::pc2300_key_region(def),
         MachineModel::Nc2600c => return code_skin::nc2600c_key_region(def),
+        MachineModel::Cc880 => return code_skin::cc880_key_region(def),
         _ => {}
     }
     if def.drow >= 2 {
@@ -796,6 +808,7 @@ fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
         MachineModel::Nc2000 => nc2000_special_region(def),
         MachineModel::Nc3000 => nc3000_special_region(def),
         MachineModel::Nc2600c => unreachable!("NC2600C uses its own key regions"),
+        MachineModel::Cc880 => unreachable!("CC880 uses its own key regions"),
         MachineModel::Tc1000
         | MachineModel::Tc1000s
         | MachineModel::Tc808
@@ -839,6 +852,10 @@ fn keyboard_region(model: MachineModel, row: u8, col: u8) -> Option<Rect> {
         MachineModel::Cc800 => (
             &[119, 217, 311, 404, 497, 591, 686, 779, 872, 966],
             &[992, 1081, 1172, 1264],
+        ),
+        MachineModel::Cc880 => (
+            &[86, 188, 289, 391, 492, 594, 695, 797, 898, 1000],
+            &[1020, 1126, 1233, 1339],
         ),
         MachineModel::Nc1020 => (
             &[102, 202, 301, 394, 492, 590, 688, 787, 885, 982],

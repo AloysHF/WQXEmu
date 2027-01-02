@@ -1837,6 +1837,93 @@ const LAYOUT_NC1020: &[KeyDef] = &[
     nc1020_key(5, 9, 0x1F, "RT", "RT"),
 ];
 
+/// Build a CC880 key definition: `drow`/`dcol` address the physical keys of
+/// the clamshell (bezel F-keys, function rows and the 10-column keypad),
+/// `index` fills the 8x8 matrix sequentially.
+const fn cc880_key(
+    drow: u8,
+    dcol: u8,
+    index: u8,
+    label: &'static str,
+    hint: &'static str,
+) -> KeyDef {
+    KeyDef {
+        drow,
+        dcol,
+        row: index / 8,
+        col: index % 8,
+        label,
+        hint,
+    }
+}
+
+/// CC880 keypad: four shell rows above the 10-column keypad.
+const LAYOUT_CC880: &[KeyDef] = &[
+    // Bezel keys beside the LCD.
+    cc880_key(0, 0, 0, "F1", "F1"),
+    cc880_key(0, 1, 1, "F2", "F2"),
+    cc880_key(0, 2, 2, "F3", "F3"),
+    cc880_key(0, 3, 3, "F4", "F4"),
+    // Yellow function rows.
+    cc880_key(1, 0, 4, "英汉", "F5"),
+    cc880_key(1, 1, 5, "测验", "F6"),
+    cc880_key(1, 2, 6, "时间", "F7"),
+    cc880_key(1, 3, 7, "ON/OFF", "F12"),
+    cc880_key(2, 0, 8, "名片", "F8"),
+    cc880_key(2, 1, 9, "行程", "F9"),
+    cc880_key(2, 2, 10, "计算", "F10"),
+    cc880_key(2, 3, 11, "网络", "F11"),
+    // Grey editing row.
+    cc880_key(3, 0, 12, "插入", "INS"),
+    cc880_key(3, 1, 13, "删除", "DEL"),
+    cc880_key(3, 2, 14, "查找", "F11"),
+    cc880_key(3, 3, 15, "修改", "F12"),
+    // Keypad row 1.
+    cc880_key(4, 0, 16, "Q", "Q"),
+    cc880_key(4, 1, 17, "W", "W"),
+    cc880_key(4, 2, 18, "E", "E"),
+    cc880_key(4, 3, 19, "R", "R"),
+    cc880_key(4, 4, 20, "T/7", "T"),
+    cc880_key(4, 5, 21, "Y/8", "Y"),
+    cc880_key(4, 6, 22, "U/9", "U"),
+    cc880_key(4, 7, 23, "I", "I"),
+    cc880_key(4, 8, 24, "O", "O"),
+    cc880_key(4, 9, 25, "P", "P"),
+    // Keypad row 2.
+    cc880_key(5, 0, 26, "A", "A"),
+    cc880_key(5, 1, 27, "S", "S"),
+    cc880_key(5, 2, 28, "D", "D"),
+    cc880_key(5, 3, 29, "F", "F"),
+    cc880_key(5, 4, 30, "G/4", "G"),
+    cc880_key(5, 5, 31, "H/5", "H"),
+    cc880_key(5, 6, 32, "J/6", "J"),
+    cc880_key(5, 7, 33, "K", "K"),
+    cc880_key(5, 8, 34, "L", "L"),
+    cc880_key(5, 9, 35, "输入", "ENT"),
+    // Keypad row 3.
+    cc880_key(6, 0, 36, "Z", "Z"),
+    cc880_key(6, 1, 37, "X", "X"),
+    cc880_key(6, 2, 38, "C", "C"),
+    cc880_key(6, 3, 39, "V", "V"),
+    cc880_key(6, 4, 40, "B/1", "B"),
+    cc880_key(6, 5, 41, "N/2", "N"),
+    cc880_key(6, 6, 42, "M/3", "M"),
+    cc880_key(6, 7, 43, "税", "UP"),
+    cc880_key(6, 8, 44, "-", "DN"),
+    cc880_key(6, 9, 45, "M-", "LT"),
+    // Keypad row 4.
+    cc880_key(7, 0, 46, "求助", "HELP"),
+    cc880_key(7, 1, 47, "中英数", "SHIFT"),
+    cc880_key(7, 2, 48, "输入法", "CAPS"),
+    cc880_key(7, 3, 49, "跳出", "ESC"),
+    cc880_key(7, 4, 50, "符号", "0"),
+    cc880_key(7, 5, 51, ".", "."),
+    cc880_key(7, 6, 52, "空格", "SP"),
+    cc880_key(7, 7, 53, "LT", "LT"),
+    cc880_key(7, 8, 54, "DN", "DN"),
+    cc880_key(7, 9, 55, "RT", "RT"),
+];
+
 /// Build a CC100 key definition: `drow`/`dcol` are the physical 9x4 key
 /// grid of the shell, `index` fills the 8x8 matrix sequentially.
 const fn cc100_key(
@@ -2997,6 +3084,7 @@ pub fn layout_for(model: MachineModel) -> &'static [KeyDef] {
         MachineModel::Tc800 => LAYOUT_TC800,
         MachineModel::Tc806 => LAYOUT_TC806,
         MachineModel::Cc100 => LAYOUT_CC100,
+        MachineModel::Cc880 => LAYOUT_CC880,
         MachineModel::Cc180 => LAYOUT_CC180,
         MachineModel::Cc300 => LAYOUT_CC300,
         MachineModel::Cc360 => LAYOUT_CC360,
