@@ -24,8 +24,6 @@ pub enum MachineModel {
     Pc1000,
     /// CC800 (older SPDC1016 SoC, half-swapped ROM/NOR dumps)
     Cc800,
-    /// CC880 (placeholder: device shell and notice screen only)
-    Cc880,
     /// NC2000 (ROM is replaced by NAND Flash)
     Nc2000,
     /// NC2600C (NC2000-family hardware with its own flash marker and NAND layout)
@@ -78,7 +76,7 @@ pub enum MachineModel {
     Gp150,
     /// GP160 with a 16 MiB image and a 160x160 display.
     Gp160,
-    /// PC505 (placeholder: device shell and notice screen only)
+    /// PC505 desktop firmware with a 112x48 LCD.
     Pc505,
     /// PC506 (CC800 backend, partial firmware support)
     Pc506,
@@ -88,6 +86,8 @@ pub enum MachineModel {
     Pc1300,
     /// PC2300 (NC2000 backend, partial firmware support)
     Pc2300,
+    /// CC880 desktop ROM and 1 MiB flash.
+    Cc880,
 }
 
 impl MachineModel {
@@ -183,7 +183,6 @@ impl MachineModel {
             self,
             MachineModel::Tc806
                 | MachineModel::Cc100
-                | MachineModel::Cc880
                 | MachineModel::Cc180
                 | MachineModel::Cc300
                 | MachineModel::Cc360
@@ -198,7 +197,6 @@ impl MachineModel {
                 | MachineModel::Pc500
                 | MachineModel::Pc560
                 | MachineModel::Pc700
-                | MachineModel::Pc505
         )
     }
 
@@ -229,12 +227,13 @@ impl MachineModel {
     /// keep their historical dump names.
     fn rom_file_name(self) -> Option<&'static str> {
         match self {
-            MachineModel::Nc1020 => Some("obj_lu.bin"),
+            MachineModel::Nc1020 | MachineModel::Cc880 => Some("obj_lu.bin"),
             MachineModel::Pc1000 => Some("pc1000.rom"),
             MachineModel::Cc800 => Some("obj.bin"),
             MachineModel::Pc530
             | MachineModel::Gp150
             | MachineModel::Gp160
+            | MachineModel::Pc505
             | MachineModel::Pc506 => Some("obj"),
             MachineModel::Nc2000
             | MachineModel::Nc2600c
@@ -245,7 +244,6 @@ impl MachineModel {
             | MachineModel::Tc800
             | MachineModel::Tc806
             | MachineModel::Cc100
-            | MachineModel::Cc880
             | MachineModel::Cc180
             | MachineModel::Cc300
             | MachineModel::Cc360
@@ -260,7 +258,6 @@ impl MachineModel {
             | MachineModel::Pc500
             | MachineModel::Pc560
             | MachineModel::Pc700
-            | MachineModel::Pc505
             | MachineModel::Pc1010
             | MachineModel::Pc1300
             | MachineModel::Pc2300 => None,
@@ -273,10 +270,11 @@ impl MachineModel {
         match self {
             MachineModel::Nc1020 => "nc1020.fls".to_owned(),
             MachineModel::Pc1000 => "pc1000.nor".to_owned(),
-            MachineModel::Cc800 => "cc800.fls".to_owned(),
+            MachineModel::Cc800 | MachineModel::Cc880 => format!("{}.fls", self.name()),
             MachineModel::Pc530
             | MachineModel::Gp150
             | MachineModel::Gp160
+            | MachineModel::Pc505
             | MachineModel::Pc506 => {
                 unreachable!("This model has no NOR image")
             }
@@ -289,7 +287,6 @@ impl MachineModel {
             | MachineModel::Tc800
             | MachineModel::Tc806
             | MachineModel::Cc100
-            | MachineModel::Cc880
             | MachineModel::Cc180
             | MachineModel::Cc300
             | MachineModel::Cc360
@@ -304,7 +301,6 @@ impl MachineModel {
             | MachineModel::Pc500
             | MachineModel::Pc560
             | MachineModel::Pc700
-            | MachineModel::Pc505
             | MachineModel::Pc1010
             | MachineModel::Pc1300
             | MachineModel::Pc2300 => format!("{}.nor", self.name()),
@@ -417,23 +413,28 @@ impl RomFiles {
 
         let mut files = Self::default();
         match model {
-            MachineModel::Tc1000s
-                if exact_child(&dir, "tc1000s.nor").is_none()
-                    && exact_child(&dir, "tc1000s.nand").is_none() =>
+            MachineModel::Tc1000s | MachineModel::Tc808
+                if exact_child(&dir, &model.nor_file_name()).is_none()
+                    && exact_child(&dir, &format!("{name}.nand")).is_none()
+                    && exact_child(&dir, &format!("{name}.nand0")).is_none() =>
             {
                 // Keep the desktop image pair separate from hardware dumps.
                 files.nor = slot("obj.bin", true);
                 files.nand = slot("nd.bin", true);
             }
-            MachineModel::Nc1020 | MachineModel::Pc1000 | MachineModel::Cc800 => {
+            MachineModel::Nc1020
+            | MachineModel::Pc1000
+            | MachineModel::Cc800
+            | MachineModel::Cc880 => {
                 if let Some(rom_name) = model.rom_file_name() {
                     files.rom = slot(rom_name, true);
                 }
                 files.nor = slot(&model.nor_file_name(), true);
             }
-            MachineModel::Gp150 | MachineModel::Gp160 | MachineModel::Pc506 => {
-                files.rom = slot("obj", true)
-            }
+            MachineModel::Gp150
+            | MachineModel::Gp160
+            | MachineModel::Pc505
+            | MachineModel::Pc506 => files.rom = slot("obj", true),
             MachineModel::Pc530 => {
                 files.rom = slot("obj", false).or_else(|| slot("sys_obj.dat", false));
                 if files.rom.is_none() {
@@ -473,7 +474,6 @@ impl RomFiles {
             }
             MachineModel::Tc806
             | MachineModel::Cc100
-            | MachineModel::Cc880
             | MachineModel::Cc180
             | MachineModel::Cc300
             | MachineModel::Cc360
@@ -487,8 +487,7 @@ impl RomFiles {
             | MachineModel::Pc270
             | MachineModel::Pc500
             | MachineModel::Pc560
-            | MachineModel::Pc700
-            | MachineModel::Pc505 => {
+            | MachineModel::Pc700 => {
                 unreachable!("preview models return before firmware lookup")
             }
         }
@@ -527,7 +526,10 @@ impl RomFiles {
         };
 
         match model {
-            MachineModel::Nc1020 | MachineModel::Pc1000 | MachineModel::Cc800 => {
+            MachineModel::Nc1020
+            | MachineModel::Pc1000
+            | MachineModel::Cc800
+            | MachineModel::Cc880 => {
                 require(&self.rom, "system ROM")?;
                 require(&self.nor, "NOR Flash")?;
                 reject(&self.nand, "NAND Flash")?;
@@ -536,6 +538,7 @@ impl RomFiles {
             }
             MachineModel::Gp150
             | MachineModel::Gp160
+            | MachineModel::Pc505
             | MachineModel::Pc506
             | MachineModel::Pc530 => {
                 require(&self.rom, "system ROM")?;
@@ -576,7 +579,6 @@ impl RomFiles {
             }
             MachineModel::Tc806
             | MachineModel::Cc100
-            | MachineModel::Cc880
             | MachineModel::Cc180
             | MachineModel::Cc300
             | MachineModel::Cc360
@@ -590,8 +592,7 @@ impl RomFiles {
             | MachineModel::Pc270
             | MachineModel::Pc500
             | MachineModel::Pc560
-            | MachineModel::Pc700
-            | MachineModel::Pc505 => {
+            | MachineModel::Pc700 => {
                 reject(&self.rom, "system ROM")?;
                 reject(&self.nor, "NOR Flash")?;
                 reject(&self.nand, "NAND Flash")?;
@@ -794,21 +795,26 @@ mod tests {
     }
 
     #[test]
-    fn tc1000s_selects_a_complete_pair_without_mixing_images() {
-        let root = tempfile::tempdir().unwrap();
-        let dir = root.path().join("wqxemu/tc1000s");
-        std::fs::create_dir_all(&dir).unwrap();
-        let resolve = || RomFiles::for_model(root.path(), MachineModel::Tc1000s);
-        std::fs::write(dir.join("obj.bin"), []).unwrap();
-        assert!(resolve().is_err());
-        std::fs::write(dir.join("nd.bin"), []).unwrap();
-        let pair = resolve().unwrap();
-        assert_eq!(pair.nor, Some(dir.join("obj.bin")));
-        assert_eq!(pair.nand, Some(dir.join("nd.bin")));
-        std::fs::write(dir.join("tc1000s.nor"), []).unwrap();
-        assert!(resolve().is_err());
-        std::fs::write(dir.join("tc1000s.nand"), []).unwrap();
-        assert_eq!(resolve().unwrap().nand, Some(dir.join("tc1000s.nand")));
+    fn desktop_tc_models_select_a_complete_pair_without_mixing_images() {
+        for model in [MachineModel::Tc1000s, MachineModel::Tc808] {
+            let root = tempfile::tempdir().unwrap();
+            let dir = root.path().join("wqxemu").join(model.name());
+            std::fs::create_dir_all(&dir).unwrap();
+            let resolve = || RomFiles::for_model(root.path(), model);
+            std::fs::write(dir.join("obj.bin"), []).unwrap();
+            assert!(resolve().is_err());
+            std::fs::write(dir.join("nd.bin"), []).unwrap();
+            let pair = resolve().unwrap();
+            assert_eq!(pair.nor, Some(dir.join("obj.bin")));
+            assert_eq!(pair.nand, Some(dir.join("nd.bin")));
+            std::fs::write(dir.join(model.nor_file_name()), []).unwrap();
+            assert!(resolve().is_err());
+            std::fs::write(dir.join(format!("{}.nand", model.name())), []).unwrap();
+            assert_eq!(
+                resolve().unwrap().nand,
+                Some(dir.join(format!("{}.nand", model.name())))
+            );
+        }
     }
 
     #[test]

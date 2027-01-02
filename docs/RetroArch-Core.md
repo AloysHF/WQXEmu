@@ -72,22 +72,23 @@ different case are not used. Only the selected model's files are required.
 | NC1020 | `obj_lu.bin`, `nc1020.fls` | — |
 | PC1000 | `pc1000.rom`, `pc1000.nor` | — |
 | CC800 | `obj.bin`, `cc800.fls` | — |
+| CC880 | `obj_lu.bin`, `cc880.fls` | — |
 | NC2000 | `nc2000.nor`, `nc2000.nand`, `nc2000.nand0` | — |
 | NC2600C | `nc2600c.nor`, `nc2600c.nand` | `nc2600c.nand0` |
 | NC3000 | `nc3000.nor`, `nc3000.nand` | `nc3000.nand0` |
 | TC1000 | `tc1000.nor`, `tc1000.nand` | `tc1000.nand0` |
 | TC1000S | `obj.bin` + `nd.bin` or `tc1000s.nor`, `tc1000s.nand` | `tc1000s.nand0` |
-| TC808 | `tc808.nor`, `tc808.nand` | `tc808.nand0` |
+| TC808 | `tc808.nor`, `tc808.nand` or desktop `obj.bin`, `nd.bin` | `tc808.nand0` |
 | PC530 | `obj` or `sys_obj.dat` (5 MiB) | — |
 | TC800 | `tc800.nor`, `tc800.nand` | `tc800.page12` |
 | GP150 | `obj` | — |
 | GP160 | `obj` | — |
-| PC506 | `obj` | — |
+| PC505, PC506 | `obj` | — |
 | PC1010 | `obj.bin`, `nd.bin`, `nd.fls` | — |
 | PC1300 | `obj.bin` + `nd.bin` | — |
 | PC2300 | `obj.bin` + `nd.bin` | — |
 | TC806 | none (shell preview only) | — |
-| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505 | none (shell preview only) | — |
+| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700 | none (shell preview only) | — |
 
 ### Firmware File Placement
 
@@ -100,6 +101,9 @@ system/
     ├── pc1000/
     │   ├── pc1000.rom
     │   └── pc1000.nor
+    ├── cc880/
+    │   ├── obj_lu.bin
+    │   └── cc880.fls
     ├── cc800/
     │   ├── obj.bin
     │   └── cc800.fls
@@ -134,6 +138,7 @@ system/
     │   └── tc800.page12    # Optional
     ├── gp150/obj
     ├── gp160/obj
+    ├── pc505/obj
     ├── pc506/obj
     ├── pc1010/
     │   ├── obj.bin
@@ -217,7 +222,7 @@ The standalone app uses the same default bindings by button position.
 
 ## Core Options
 
-**Machine Model** selects NC1020, PC1000, CC800, NC2000, NC2600C, NC3000, TC1000, TC1000S, TC808, or TC800. NC1020 is the
+**Machine Model** selects NC1020, PC1000, CC800, CC880, NC2000, NC2600C, NC3000, TC1000, TC1000S, TC808, or TC800. NC1020 is the
 default, and a running machine must be restarted after this option changes.
 
 **Device Shell (Full Keyboard)** switches between the complete device shell

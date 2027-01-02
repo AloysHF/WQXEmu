@@ -60,7 +60,7 @@
             </h1>
             <p class="hero-desc" data-i18n="heroDesc">
                 以 Rust 编写的文曲星电子词典模拟器，采用低级仿真(LLE)技术运行真实固件。<br>
-                支持 NC1020、PC1000、CC800、NC2000、NC2600C、NC3000、TC1000、TC1000S、TC808、TC800、PC530、GP150、GP160、PC506、PC1010、PC1300、PC2300 十七款机型；另提供 TC806、CC100、CC180、CC300、CC360、NC360、PC1000A、PC110、PC120、PC200、PC220、PC260、PC270、PC500、PC560、PC700、PC505 共 17 款机型的外观预览（仅机壳与键盘，LCD 显示该机型尚未支持）。
+                支持 NC1020、PC1000、CC800、CC880、NC2000、NC2600C、NC3000、TC1000、TC1000S、TC808、TC800、PC530、GP150、GP160、PC505、PC506、PC1010、PC1300、PC2300 十九款机型；另提供 TC806、CC100、CC180、CC300、CC360、NC360、PC1000A、PC110、PC120、PC200、PC220、PC260、PC270、PC500、PC560、PC700 共 16 款机型的外观预览（仅机壳与键盘，LCD 显示该机型尚未支持）。
             </p>
             <div class="hero-actions">
                 <a href="play.html" class="btn btn-primary">
@@ -179,7 +179,7 @@
         <section class="section models" id="models">
             <div class="container">
                 <h2 class="section-title" data-i18n="modelsTitle">支持机型</h2>
-                <p class="section-subtitle" data-i18n="modelsSubtitle">17 款机型可加载固件，另附 17 款机型的外观预览（暂无固件模拟）</p>
+                <p class="section-subtitle" data-i18n="modelsSubtitle">19 款机型可加载固件，另附 16 款机型的外观预览（暂无固件模拟）</p>
                 <div class="models-grid">
                     <div class="model-card" data-model="nc1020">
                         <div class="model-img-wrap">
@@ -208,7 +208,17 @@
                         <div class="model-info">
                             <h3 class="model-name">CC800</h3>
                             <span class="model-status working" data-i18n="statusWorking">正常运行</span>
-                            <p class="model-desc" data-i18n="cc800Desc">启动到主菜单，键盘和 NOR 正常工作</p>
+                            <p class="model-desc" data-i18n="cc800Desc">CC800 可进入主菜单。</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="cc880">
+                        <div class="model-img-wrap">
+                            <img src="res/CC880.png" alt="CC880" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">CC880</h3>
+                            <span class="model-status partial" data-i18n="statusPartial">部分支持</span>
+                            <p class="model-desc" data-i18n="cc880Desc">独立外壳，已验证日历、英汉查词和待机唤醒。暂不支持应用导入。</p>
                         </div>
                     </div>
                     <div class="model-card" data-model="nc2000">
@@ -268,7 +278,7 @@
                         <div class="model-info">
                             <h3 class="model-name">TC808</h3>
                             <span class="model-status partial" data-i18n="statusPartial">部分支持</span>
-                            <p class="model-desc" data-i18n="tc808Desc">与 TC1000 共用后端，独立闪存 ID 与 NAND 标记，尚无真机验证</p>
+                            <p class="model-desc" data-i18n="tc808Desc">桌面固件已验证首次启动、英汉词典和待机唤醒</p>
                         </div>
                     </div>
                     <div class="model-card" data-model="tc800">
@@ -477,8 +487,8 @@
                         </div>
                         <div class="model-info">
                             <h3 class="model-name">PC505</h3>
-                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
-                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                            <span class="model-status partial" data-i18n="statusPartial">部分支持</span>
+                            <p class="model-desc" data-i18n="pc505Desc">已验证日历、英汉查词、计算器和待机唤醒。暂不支持发音和应用导入。</p>
                         </div>
                     </div>
                     <div class="model-card" data-model="pc506">
@@ -706,18 +716,19 @@
                             <tbody>
                                 <tr><td>NC1020</td><td><code>obj_lu.bin</code> + <code>nc1020.fls</code></td><td>—</td></tr>
                                 <tr><td>PC1000</td><td><code>pc1000.rom</code> + <code>pc1000.nor</code></td><td>—</td></tr>
+                                <tr><td>CC880</td><td><code>obj_lu.bin</code> + <code>cc880.fls</code></td><td>—</td></tr>
                                 <tr><td>CC800</td><td><code>obj.bin</code> + <code>cc800.fls</code></td><td>—</td></tr>
                                 <tr><td>NC2000</td><td><code>nc2000.nor</code> + <code>nc2000.nand</code> + <code>nc2000.nand0</code></td><td>—</td></tr>
                                 <tr><td>NC2600C</td><td><code>nc2600c.nor</code> + <code>nc2600c.nand</code></td><td><code>nc2600c.nand0</code></td></tr>
                                 <tr><td>NC3000</td><td><code>nc3000.nor</code> + <code>nc3000.nand</code></td><td><code>nc3000.nand0</code></td></tr>
                                 <tr><td>TC1000</td><td><code>tc1000.nor</code> + <code>tc1000.nand</code></td><td><code>tc1000.nand0</code></td></tr>
                                 <tr><td>TC1000S</td><td><code>tc1000s.nor</code> + <code>tc1000s.nand</code> / <code>obj.bin</code> + <code>nd.bin</code></td><td><code>tc1000s.nand0</code></td></tr>
-                                <tr><td>TC808</td><td><code>tc808.nor</code> + <code>tc808.nand</code></td><td><code>tc808.nand0</code></td></tr>
+                                <tr><td>TC808</td><td><code>tc808.nor</code> + <code>tc808.nand</code><br>/<br><code>obj.bin</code> + <code>nd.bin</code></td><td><code>tc808.nand0</code></td></tr>
                                 <tr><td>PC530</td><td><code>obj</code> / <code>sys_obj.dat</code></td><td>—</td></tr>
                                 <tr><td>TC800</td><td><code>tc800.nor</code> + <code>tc800.nand</code></td><td><code>tc800.page12</code></td></tr>
                                 <tr><td>GP150</td><td><code>obj</code></td><td>—</td></tr>
                                 <tr><td>GP160</td><td><code>obj</code></td><td>—</td></tr>
-                                <tr><td>PC506</td><td><code>obj</code></td><td>—</td></tr>
+                                <tr><td>PC505 / PC506</td><td><code>obj</code></td><td>—</td></tr>
                                 <tr><td>PC1010</td><td><code>obj.bin</code> + <code>nd.bin</code> + <code>nd.fls</code></td><td>—</td></tr>
                                 <tr><td>PC1300</td><td><code>obj.bin</code> + <code>nd.bin</code></td><td>—</td></tr>
                                 <tr><td>PC2300</td><td><code>obj.bin</code> + <code>nd.bin</code></td><td>—</td></tr>

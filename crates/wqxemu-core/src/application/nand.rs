@@ -161,7 +161,60 @@ fn layout<'a>(
     Ok(Some(Layout { journal, directory }))
 }
 
+// The TC808 desktop NAND has a factory index in its first main block.
+// The last page holds the root, and the preceding pages store one-based
+// allocation slots. This index is independent of the writable NOR journal.
+fn tc808_factory_apps(nand: &[u8]) -> Result<Vec<String>> {
+    let root = RAW_BLOCK_SIZE - PAGE_SIZE;
+    validate_page(&nand[root..RAW_BLOCK_SIZE])?;
+    let mut dirs = page_entries(nand, root).filter(|entry| entry.name == APP_DIR);
+    let slot = dirs
+        .next()
+        .context("No TC808 factory application directory")?
+        .slot;
+    if dirs.next().is_some() {
+        bail!("Duplicate TC808 application directory");
+    }
+    let index = (usize::from(slot) - 1) * RECORD_SIZE;
+    let page_offset = index / DATA_SIZE * PAGE_SIZE;
+    if page_offset >= root {
+        bail!("Invalid TC808 factory allocation slot");
+    }
+    let page = &nand[page_offset..page_offset + PAGE_SIZE];
+    validate_page(page)?;
+    let allocation = &page[index % DATA_SIZE..][..RECORD_SIZE];
+    if word(allocation, 0) != slot
+        || allocation[2..6] != [0xff, 0xe0, 0xc0, 0x7b]
+        || word(allocation, 14) != 1
+        || word(allocation, 16) != 0
+    {
+        bail!("Invalid TC808 factory directory record");
+    }
+    let directory = block_offset(nand, word(allocation, 18))?;
+    if directory == 0 || !nand[directory..].starts_with(b"\0\0..\0") {
+        bail!("Invalid TC808 factory directory block");
+    }
+    Ok(directory_entries(nand, directory)?
+        .into_iter()
+        .filter(|e| e.name.ends_with(b".bin"))
+        .map(|e| display_name(e.name))
+        .collect())
+}
+
+fn has_tc808_factory_index(model: Model, nor: &[u8], nand: &[u8]) -> bool {
+    model == Model::Tc808
+        && nor.len() == 0x100000
+        && nor[0xe0000..].iter().all(|&b| b == 0xff)
+        && nand.len() >= RAW_BLOCK_SIZE
+        && nand.starts_with(&[1, 0, 0xba, 0x80, 0xc0, 0x7b])
+        && nand[RAW_BLOCK_SIZE - PAGE_SIZE..].starts_with(b"\0\0..\0")
+        && nand[RAW_BLOCK_SIZE - 3..RAW_BLOCK_SIZE] == [0x31, 0xc2, 0xff]
+}
+
 pub fn list(model: Model, nor: &[u8], nand: &[u8]) -> Result<Vec<String>> {
+    if has_tc808_factory_index(model, nor, nand) {
+        return tc808_factory_apps(nand);
+    }
     let native = layout(model, nor, nand, APP_DIR)?
         .context("No application directory in the NAND root page")?;
     let mut names: Vec<_> = directory_entries(nand, native.directory)?
@@ -230,6 +283,9 @@ pub fn replace(
     payload: &[u8],
     target: Option<&str>,
 ) -> Result<()> {
+    if has_tc808_factory_index(model, nor, nand) {
+        bail!("TC808 factory application index is read-only");
+    }
     let mut name = display_name(name);
     let is_lava = Format::from_name(&name) == Format::Lav;
     let (folder, extension) = if is_lava {
@@ -342,6 +398,36 @@ pub fn replace(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tc808_factory_index_is_checked_and_read_only() {
+        let nor = vec![0xff; 0x100000];
+        let mut nand = vec![0xff; RAW_BLOCK_SIZE * 2];
+        nand[..6].copy_from_slice(&[1, 0, 0xba, 0x80, 0xc0, 0x7b]);
+        let root = RAW_BLOCK_SIZE - PAGE_SIZE;
+        nand[root..root + 5].copy_from_slice(b"\0\0..\0");
+        nand[root + 16..root + 27].copy_from_slice(b"\x11\0\xd3\xa6\xd3\xc3\xb3\xcc\xd0\xf2\0");
+        nand[RAW_BLOCK_SIZE - 3..RAW_BLOCK_SIZE].copy_from_slice(&[0x31, 0xc2, 0xff]);
+        write_spare(&mut nand[root..RAW_BLOCK_SIZE]);
+        let rec = &mut nand[PAGE_SIZE..2 * PAGE_SIZE];
+        rec[..6].copy_from_slice(&[17, 0, 0xff, 0xe0, 0xc0, 0x7b]);
+        rec[14..20].copy_from_slice(&[1, 0, 0, 0, 3, 0]);
+        write_spare(rec);
+        let dir = &mut nand[RAW_BLOCK_SIZE..][..PAGE_SIZE];
+        dir[..5].copy_from_slice(b"\0\0..\0");
+        dir[16..27].copy_from_slice(b"\x12\0TEST.bin\0");
+        write_spare(dir);
+        assert_eq!(list(Model::Tc808, &nor, &nand).unwrap(), ["TEST.bin"]);
+        assert!(list(Model::Tc1000, &nor, &nand).is_err());
+        let before = nand.clone();
+        assert!(replace(Model::Tc808, &nor, &mut nand, &[0; 16], &[], None)
+            .unwrap_err()
+            .to_string()
+            .contains("read-only"));
+        assert_eq!(before, nand);
+        nand[PAGE_SIZE + 18] ^= 1;
+        assert!(list(Model::Tc808, &nor, &nand).is_err());
+    }
 
     #[test]
     fn regenerates_row_and_column_ecc_and_the_page_xor() {

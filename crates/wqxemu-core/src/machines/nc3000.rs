@@ -126,6 +126,43 @@ fn default_nc3000_variant() -> MachineModel {
     MachineModel::Nc3000
 }
 
+// TC808 clocks a command and a status word over port 6 during shutdown.
+#[derive(Default)]
+struct SerialStatus {
+    bits: u8,
+    command: u16,
+    status: u16,
+    reply: u16,
+}
+
+impl SerialStatus {
+    fn write(&mut self, old: u8, new: u8, output: bool) {
+        if output && old & 6 == 6 && new & 6 == 2 {
+            self.bits = 0;
+            self.command = 0;
+        }
+        if old & 2 == 0 || new & 2 != 0 {
+            return;
+        }
+        if !output {
+            self.reply <<= 1;
+            return;
+        }
+        // One mode bit precedes the 16-bit command, MSB first.
+        if self.bits <= 16 {
+            self.command = (self.command << 1) | u16::from(new & 4 != 0);
+            self.bits += 1;
+            if self.bits == 17 {
+                match self.command {
+                    0x6016 => self.status = 0xfa,
+                    0x6011 => self.status = 0,
+                    _ => {}
+                }
+            }
+        }
+    }
+}
+
 /// NC3000 machine.
 #[derive(Serialize, Deserialize)]
 pub struct Nc3000Machine {
@@ -134,6 +171,8 @@ pub struct Nc3000Machine {
     /// sessions written before the family shared this backend.
     #[serde(skip, default = "default_nc3000_variant")]
     variant: MachineModel,
+    #[serde(skip)]
+    serial: SerialStatus,
     #[serde(with = "BigArray")]
     io: [u8; 0x40],
     #[serde(with = "BigArray")]
@@ -272,6 +311,7 @@ impl Nc3000Machine {
             tb_cycles: 0,
             rtc_uart_state: 0,
             do_warm_reset: false,
+            serial: SerialStatus::default(),
             power_off_requested: false,
             audio: Audio::new(),
             cycles: 0,
@@ -803,7 +843,7 @@ impl Nc3000Machine {
                 // Port 6 extension: the NC3000 reads the upper keypad
                 // columns through this register.
                 self.update_keypad_registers();
-                (self.r08_port0_id & 0x0C) >> 2
+                ((self.r08_port0_id & 0x0C) >> 2) | ((self.serial.reply >> 13) as u8 & 4)
             }
             io_reg::PORT4 => self.io[addr as usize],
             io_reg::DSP_STAT => self.dsp_stat(),
@@ -1040,12 +1080,21 @@ impl Nc3000Machine {
             io_reg::RTC_3A | io_reg::RTC_3B | io_reg::RTC_3C | io_reg::RTC_3D => {
                 self.write_rtc_3x(addr, value);
             }
+            0x1e if self.variant == MachineModel::Tc808 => {
+                self.serial
+                    .write(self.io[0x1e], value, self.ext_reg[0x20] & 4 != 0);
+                self.io[0x1e] = value;
+            }
             io_reg::RTC_IDX => {
                 self.io[addr as usize] = value;
             }
             io_reg::RTC_DATA => {
                 let idx = self.io[io_reg::RTC_IDX] as usize;
                 self.io[addr as usize] = value;
+                if self.variant == MachineModel::Tc808 && idx == 0x20 && value & 4 == 0 {
+                    // The first falling edge shifts the MSB onto the data pin.
+                    self.serial.reply = self.serial.status >> 1;
+                }
                 if idx == ext_reg::RTC_CTRL {
                     self.ext_reg[idx] = value;
                 } else if idx == ext_reg::INT_CLEAR {
@@ -1294,8 +1343,8 @@ impl Nc3000Machine {
     }
 
     fn time_base_enable(&self) -> bool {
-        // TC1000S scans the first-boot prompt before configuring timer 0.
-        let active = if self.model() == MachineModel::Tc1000s {
+        // TC1000S and TC808 scan the first-boot prompt before configuring timer 0.
+        let active = if matches!(self.model(), MachineModel::Tc1000s | MachineModel::Tc808) {
             !self.is_clk_off()
         } else {
             self.io[io_reg::GENERAL_CTRL] & 0x0F != 0
@@ -1391,6 +1440,7 @@ impl Nc3000Machine {
     }
 
     fn reset_machine(&mut self) {
+        self.serial = SerialStatus::default();
         self.io.fill(0);
         self.ext_reg.fill(0);
         self.ram.fill(0);
@@ -1485,6 +1535,7 @@ impl Machine for Nc3000Machine {
         let col = (key_id & 7) as usize;
         // Keep the logical power key at (0,0). Network uses its own switch.
         let (matrix_row, matrix_col) = match (row, col) {
+            _ if self.variant == MachineModel::Tc808 => (row, col),
             (0, 0) => (4, 0),
             (4, 0) => (0, 0),
             _ => (row, col),
@@ -1503,7 +1554,7 @@ impl Machine for Nc3000Machine {
     }
 
     fn is_sleeping(&self) -> bool {
-        false
+        self.variant == MachineModel::Tc808 && self.is_clk_off()
     }
 
     fn cycles_per_frame(&self) -> u64 {
@@ -1634,17 +1685,90 @@ mod tests {
     use super::*;
 
     #[test]
-    fn tc1000s_scans_before_timer_setup_but_respects_mask_and_standby() {
+    fn desktop_tc_models_scan_before_timer_setup_but_respect_mask_and_standby() {
+        for model in [MachineModel::Tc1000s, MachineModel::Tc808] {
+            let mut m = Nc3000Machine::new_for_model(model, &RomFiles::default()).unwrap();
+            m.io[io_reg::CLOCK_CTRL] = 0x1c;
+            m.inner_interrupt_control = 0xf0;
+            assert!(m.time_base_enable());
+            m.inner_interrupt_control |= 8;
+            assert!(!m.time_base_enable());
+            m.inner_interrupt_control = 0;
+            m.io[io_reg::CLOCK_CTRL] = 0xe0;
+            assert!(!m.time_base_enable());
+        }
+    }
+
+    #[test]
+    fn tc808_serial_status_tracks_command_and_clock_edges() {
         let mut m =
-            Nc3000Machine::new_for_model(MachineModel::Tc1000s, &RomFiles::default()).unwrap();
-        m.io[io_reg::CLOCK_CTRL] = 0x1c;
-        m.inner_interrupt_control = 0xf0;
-        assert!(m.time_base_enable());
-        m.inner_interrupt_control |= 8;
-        assert!(!m.time_base_enable());
-        m.inner_interrupt_control = 0;
-        m.io[io_reg::CLOCK_CTRL] = 0xe0;
-        assert!(!m.time_base_enable());
+            Nc3000Machine::new_for_model(MachineModel::Tc808, &RomFiles::default()).unwrap();
+        m.io_write(0x3e, 0x20);
+        for (command, expected) in [(0x6016, 0xfa), (0x6011, 0)] {
+            m.io_write(0x3f, 6);
+            for value in [6, 2, 0, 2] {
+                m.io_write(0x1e, value);
+            }
+            for bit in (0..16).rev() {
+                let data = (((command >> bit) & 1) << 2) as u8;
+                m.io_write(0x1e, data);
+                m.io_write(0x1e, data | 2);
+            }
+            m.io_write(0x3f, 2);
+            let mut reply = 0u16;
+            for _ in 0..16 {
+                m.io_write(0x1e, 0);
+                reply = (reply << 1) | u16::from(m.io_read(0x1e) & 4 != 0);
+                m.io_write(0x1e, 2);
+            }
+            assert_eq!(reply, expected);
+        }
+    }
+
+    #[test]
+    fn tc808_desktop_first_boot_power_and_wake() {
+        let Some(root) = std::env::var_os("WQX_ROM_DIR") else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let dir = root.join("wqxemu/tc808");
+        if !dir.join("obj.bin").is_file() || !dir.join("nd.bin").is_file() {
+            return;
+        }
+        let files = RomFiles::new(
+            None,
+            Some(dir.join("obj.bin")),
+            Some(dir.join("nd.bin")),
+            None,
+        );
+        let mut m = Nc3000Machine::new_for_model(MachineModel::Tc808, &files).unwrap();
+        m.reset();
+        let mut cpu = Cpu::new();
+        cpu.reset(m.peek_u16(crate::cpu::RESET_VECTOR));
+        preserve_nand_at_first_boot(&mut m, &mut cpu);
+        for _ in 0..700 {
+            m.run_frame(&mut cpu);
+        }
+        assert!(m.lcd.framebuffer_raw().iter().filter(|&&b| b != 0).count() > 550);
+        m.set_key(0, true);
+        assert!(m.keypad_matrix[0][0]);
+        for _ in 0..8 {
+            m.run_frame(&mut cpu);
+        }
+        m.set_key(0, false);
+        wait_for_standby(&mut m, &mut cpu);
+        assert!(m.is_sleeping());
+        m.set_key(0, true);
+        assert!(m.do_warm_reset);
+        for _ in 0..8 {
+            m.run_frame(&mut cpu);
+        }
+        m.set_key(0, false);
+        for _ in 0..150 {
+            m.run_frame(&mut cpu);
+        }
+        assert!(!m.is_sleeping());
+        assert!(m.lcd.framebuffer_raw().iter().any(|&b| b != 0));
     }
 
     fn empty_machine() -> Nc3000Machine {

@@ -36,13 +36,14 @@ use crate::timer::CPU_FREQ;
 const BANK_SIZE: usize = 0x8000;
 /// CC800 ROM size (16MB obj.bin).
 const ROM_SIZE: usize = 0x1000000;
-const PC506_ROM_SIZE: usize = 4 * 1024 * 1024;
+const PC50X_ROM_SIZE: usize = 4 * 1024 * 1024;
 const PC530_ROM_SIZE: usize = 5 * 1024 * 1024;
 // Private register shadows in the serialized IO array.
 const PC530_VECTOR: usize = 0x42;
 const PC530_RTC: usize = 0x50;
 /// NOR Flash size (512KB).
 const NOR_SIZE: usize = 0x80000;
+const CC880_NOR_SIZE: usize = 1024 * 1024;
 /// Number of ROM banks per volume.
 const NUM_ROM_BANKS: usize = 256;
 /// Internal RAM size (8 pages x 8KB = 64KB).
@@ -212,11 +213,22 @@ impl Cc800Machine {
     }
 
     fn indexed_clock(&self) -> bool {
-        self.gp() || self.variant == MachineModel::Pc530
+        self.has_low_flash() || self.variant == MachineModel::Pc530
     }
 
-    fn gp(&self) -> bool {
-        matches!(self.variant, MachineModel::Gp150 | MachineModel::Gp160)
+    fn file_nor_size(&self) -> usize {
+        if self.variant == MachineModel::Cc880 {
+            CC880_NOR_SIZE
+        } else {
+            NOR_SIZE
+        }
+    }
+
+    fn has_low_flash(&self) -> bool {
+        matches!(
+            self.variant,
+            MachineModel::Gp150 | MachineModel::Gp160 | MachineModel::Cc880
+        )
     }
 
     /// Create the machine and load its ROM files.
@@ -238,8 +250,8 @@ impl Cc800Machine {
                 } else {
                     0
                 };
-                if model == MachineModel::Pc506 {
-                    PC506_ROM_SIZE
+                if matches!(model, MachineModel::Pc505 | MachineModel::Pc506) {
+                    PC50X_ROM_SIZE
                 } else {
                     ROM_SIZE
                 }
@@ -248,6 +260,8 @@ impl Cc800Machine {
                 0xFF;
                 if matches!(model, MachineModel::Gp150 | MachineModel::Gp160) {
                     0x400000
+                } else if model == MachineModel::Cc880 {
+                    CC880_NOR_SIZE
                 } else {
                     NOR_SIZE
                 }
@@ -297,9 +311,9 @@ impl Cc800Machine {
     /// Load ROM and NOR files.
     fn load_rom_impl(&mut self, files: &RomFiles) -> Result<()> {
         if let Some(rom_path) = &files.rom {
-            let data = std::fs::read(rom_path)
+            let mut data = std::fs::read(rom_path)
                 .with_context(|| format!("Failed to read ROM: {}", rom_path.display()))?;
-            if self.gp() && data.len() != ROM_SIZE {
+            if self.has_low_flash() && data.len() != ROM_SIZE {
                 anyhow::bail!("Expected a 16 MiB ROM for {}", self.variant.name());
             }
             let size = if self.variant == MachineModel::Pc530 {
@@ -307,8 +321,21 @@ impl Cc800Machine {
             } else {
                 self.rom.len()
             };
-            if self.variant == MachineModel::Pc506 && data.len() != size {
-                anyhow::bail!("Expected a 4 MiB PC506 ROM, got {} bytes", data.len());
+            if matches!(self.variant, MachineModel::Pc505 | MachineModel::Pc506)
+                && data.len() != size
+            {
+                anyhow::bail!(
+                    "Expected a 4 MiB {} ROM, got {} bytes",
+                    self.variant.name(),
+                    data.len()
+                );
+            }
+            if self.variant == MachineModel::Pc505 {
+                // The desktop obj uses a cyclic byte representation before the bank swap.
+                // Format reference: https://github.com/legendtired/cn-bitmap/blob/main/docs/wqx-pc505.md
+                for (byte, base) in data.iter_mut().zip(b"pvdq88kljjjj::::".iter().cycle()) {
+                    *byte = base.wrapping_sub(*byte).wrapping_sub(1);
+                }
             }
             if self.variant == MachineModel::Pc530 && data.len() != size {
                 anyhow::bail!("Expected a 5 MiB PC530 ROM, got {} bytes", data.len());
@@ -334,20 +361,7 @@ impl Cc800Machine {
             );
         }
         if let Some(nor_path) = &files.nor {
-            let data = std::fs::read(nor_path)
-                .with_context(|| format!("Failed to read CC800 NOR: {}", nor_path.display()))?;
-            if data.len() < NOR_SIZE {
-                anyhow::bail!(
-                    "CC800 NOR file too small: expected {} bytes, got {}",
-                    NOR_SIZE,
-                    data.len()
-                );
-            }
-            for off in (0..NOR_SIZE).step_by(BANK_SIZE) {
-                self.nor[off..off + 0x4000].copy_from_slice(&data[off + 0x4000..off + 0x8000]);
-                self.nor[off + 0x4000..off + 0x8000].copy_from_slice(&data[off..off + 0x4000]);
-            }
-            log::info!("CC800 NOR loaded: {} bytes", self.nor.len());
+            self.load_nor(nor_path)?;
         }
         // The physical NOR info block (bank 0 offset 0x4000 in the dump)
         // lands at offset 0x0000 after the swap.
@@ -384,19 +398,20 @@ impl Cc800Machine {
             self.bbs[i * 4 + 7] = Page::Rom(base + 0x6000);
         }
 
-        // GP firmware formats the low banks after the four system banks.
-        let gp_flash = self.gp() && (4..128).contains(&bank);
+        // The low flash window starts after the four system banks.
+        let low_flash =
+            self.has_low_flash() && (4..self.nor.len() / BANK_SIZE).contains(&usize::from(bank));
         // Bank window 0x4000-0xBFFF.
-        let base = if gp_flash {
+        let base = if low_flash {
             bank as usize * BANK_SIZE
         } else if roa {
-            (bank as usize & 0x0F) * BANK_SIZE
+            usize::from(bank) % (self.file_nor_size() / BANK_SIZE) * BANK_SIZE
         } else if vol == 0 {
             self.vol0[bank as usize]
         } else {
             self.vol1[bank as usize]
         };
-        let roa = roa || gp_flash;
+        let roa = roa || low_flash;
         if bank == 0 && !roa {
             if vol == 0 {
                 // 0x4000-0x7FFF maps onto internal RAM (0x6000 mirrors
@@ -497,7 +512,9 @@ impl Cc800Machine {
                 });
                 u8::from(held) << 1
             }
-            0x0b if self.gp() => (self.io[reg] & 0xfe) | u8::from(self.keypad_matrix[0][0] != 1),
+            0x0b if self.has_low_flash() => {
+                (self.io[reg] & 0xfe) | u8::from(self.keypad_matrix[0][0] != 1)
+            }
             0x08 if self.variant == MachineModel::Gp150 => {
                 let mut columns = 0;
                 for (i, row) in [4, 2, 1].iter().enumerate() {
@@ -511,7 +528,7 @@ impl Cc800Machine {
                 columns
             }
             // The idle serial receiver has no pending bytes.
-            0x3b if self.gp() && self.io[0x3d] & 3 == 0 => 0,
+            0x3b if self.has_low_flash() && self.io[0x3d] & 3 == 0 => 0,
             0x01 => {
                 let value = self.io[reg];
                 self.io[reg] &= 0xC0;
@@ -549,6 +566,10 @@ impl Cc800Machine {
                 }
                 rows
             }
+            // PC505 routes power separately, leaving all eight columns for keys.
+            0x0b if self.variant == MachineModel::Pc505 => {
+                (self.io[reg] & 0xfe) | u8::from(self.keypad_matrix[7][0] != 1)
+            }
             0x0b if self.variant == MachineModel::Pc506 => {
                 // Column zero uses the inverted row mask on the LCD control input.
                 // With all rows low, bit zero instead signals a wake request.
@@ -558,11 +579,12 @@ impl Cc800Machine {
                     .any(|(row, keys)| self.io[9] & (0x80 >> row) == 0 && keys[0] == 1);
                 (self.io[reg] & 0xfe) | u8::from(if self.io[9] == 0 { held } else { !held })
             }
-            0x08 if self.variant == MachineModel::Pc506 => {
+            0x08 if matches!(self.variant, MachineModel::Pc505 | MachineModel::Pc506) => {
+                let first_column = usize::from(self.variant == MachineModel::Pc506);
                 let mut columns = 0;
                 for (row, keys) in self.keypad_matrix[..7].iter().enumerate() {
                     if self.io[9] & (0x80 >> row) != 0 {
-                        for (col, key) in keys.iter().enumerate().skip(1) {
+                        for (col, key) in keys.iter().enumerate().skip(first_column) {
                             columns |= u8::from(*key == 1) << col;
                         }
                     }
@@ -878,7 +900,7 @@ impl Cc800Machine {
             3 => match self.fp_type {
                 NorCmd::ByteProgram => {
                     self.nor[offset] &= value;
-                    if self.gp() {
+                    if self.has_low_flash() {
                         self.fp_step = 4;
                         return;
                     }
@@ -918,7 +940,7 @@ impl Cc800Machine {
                     let block = offset & !0xFFF;
                     let end = (block + 0x1000).min(self.nor.len());
                     self.nor[block..end].fill(0xFF);
-                    if self.gp() {
+                    if self.has_low_flash() {
                         self.fp_step = 6;
                         return;
                     }
@@ -1118,7 +1140,9 @@ impl Machine for Cc800Machine {
         self.keypad_matrix[row][col] = if pressed { 1 } else { 0 };
         // A press on the power/hotkey rows wakes the device from the
         // LCD-off standby (watchdog reset).
-        let wake = if self.variant != MachineModel::Cc800 {
+        let wake = if self.variant == MachineModel::Pc505 {
+            key_id == 0x38
+        } else if self.variant != MachineModel::Cc800 {
             col == 0
         } else {
             row < 2
@@ -1154,11 +1178,11 @@ impl Machine for Cc800Machine {
             let addr = (self.lcd_buff_addr as usize) & 0x3FFF;
             if self.variant == MachineModel::Gp160 {
                 self.copy_gp160_lcd();
-            } else if self.gp() {
+            } else if self.has_low_flash() {
                 self.lcd.copy_from(&self.ram, 0x9c0);
             } else if self.variant != MachineModel::Cc800 {
-                // PC506 uses a fixed 672-byte display buffer ending at 0x0800.
-                let addr = if self.variant == MachineModel::Pc506 {
+                // PC505 and PC506 use a fixed 672-byte display buffer ending at 0x0800.
+                let addr = if matches!(self.variant, MachineModel::Pc505 | MachineModel::Pc506) {
                     0x560
                 } else {
                     addr
@@ -1211,33 +1235,33 @@ impl Machine for Cc800Machine {
 
     fn load_nor(&mut self, path: &std::path::Path) -> Result<()> {
         let data = std::fs::read(path)
-            .with_context(|| format!("Failed to read CC800 NOR: {}", path.display()))?;
-        if data.len() < NOR_SIZE {
+            .with_context(|| format!("Failed to read NOR: {}", path.display()))?;
+        if data.len() < self.file_nor_size() {
             anyhow::bail!(
-                "CC800 NOR file too small: expected {} bytes, got {}",
-                NOR_SIZE,
+                "NOR file too small: expected {} bytes, got {}",
+                self.file_nor_size(),
                 data.len()
             );
         }
-        for off in (0..NOR_SIZE).step_by(BANK_SIZE) {
+        for off in (0..self.file_nor_size()).step_by(BANK_SIZE) {
             self.nor[off..off + 0x4000].copy_from_slice(&data[off + 0x4000..off + 0x8000]);
             self.nor[off + 0x4000..off + 0x8000].copy_from_slice(&data[off..off + 0x4000]);
         }
         self.nor_info_block
             .copy_from_slice(&self.nor[0x0000..0x0100]);
-        log::info!("CC800 NOR loaded: {}", path.display());
+        log::info!("NOR loaded: {}", path.display());
         Ok(())
     }
 
     fn save_nor(&self, path: &std::path::Path) -> Result<()> {
-        let mut output = vec![0u8; NOR_SIZE];
-        for off in (0..NOR_SIZE).step_by(BANK_SIZE) {
+        let mut output = vec![0u8; self.file_nor_size()];
+        for off in (0..self.file_nor_size()).step_by(BANK_SIZE) {
             output[off + 0x4000..off + 0x8000].copy_from_slice(&self.nor[off..off + 0x4000]);
             output[off..off + 0x4000].copy_from_slice(&self.nor[off + 0x4000..off + 0x8000]);
         }
         std::fs::write(path, &output)
-            .with_context(|| format!("Failed to write CC800 NOR: {}", path.display()))?;
-        log::info!("CC800 NOR saved: {}", path.display());
+            .with_context(|| format!("Failed to write NOR: {}", path.display()))?;
+        log::info!("NOR saved: {}", path.display());
         Ok(())
     }
 
@@ -1448,6 +1472,44 @@ mod tests {
     }
 
     #[test]
+    fn cc880_firmware_reaches_dictionary_after_power_cycle() {
+        check_dictionary(MachineModel::Cc880, 0x9b);
+    }
+
+    #[test]
+    fn cc880_nor_includes_the_upper_sixteen_banks() {
+        let mut m = Cc800Machine::with_variant(&RomFiles::default(), MachineModel::Cc880).unwrap();
+        m.nor[31 * BANK_SIZE] = 0x31;
+        m.io_write(0, 31);
+        assert_eq!(m.peek(0x4000), 0x31);
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("test.fls");
+        m.save_nor(&path).unwrap();
+        assert_eq!(std::fs::metadata(&path).unwrap().len(), 1048576);
+        m.nor.fill(0);
+        m.load_nor(&path).unwrap();
+        assert_eq!(m.peek(0x4000), 0x31);
+    }
+
+    #[test]
+    fn pc505_scans_column_zero_separately_from_power() {
+        let mut m = Cc800Machine::with_variant(&RomFiles::default(), MachineModel::Pc505).unwrap();
+        m.io_write(9, 0x80);
+        m.set_key(0, true);
+        assert_eq!(m.io_read(8), 1);
+        assert_eq!(m.io_read(0xb) & 1, 1);
+        m.set_key(0x38, true);
+        assert_eq!(m.io_read(0xb) & 1, 0);
+        m.io_write(9, 0x40);
+        assert_eq!(m.io_read(8), 0);
+    }
+
+    #[test]
+    fn pc505_firmware_reaches_dictionary_after_power_cycle() {
+        check_dictionary(MachineModel::Pc505, 0x2a);
+    }
+
+    #[test]
     fn pc506_scans_active_low_hotkeys_and_selected_letters() {
         let mut m = Cc800Machine::with_variant(&RomFiles::default(), MachineModel::Pc506).unwrap();
         m.set_key(0, true);
@@ -1489,7 +1551,13 @@ mod tests {
                 emu.run_frame();
             }
         }
-        for _ in 0..60 {
+        // CC880 shows its startup splash before enabling the power switch.
+        let boot_frames = if model == MachineModel::Cc880 {
+            200
+        } else {
+            60
+        };
+        for _ in 0..boot_frames {
             emu.run_frame();
         }
         press(&mut emu, HostKey::Function(12), 40);
@@ -1500,6 +1568,9 @@ mod tests {
         assert_eq!(emu.peek(0), dictionary_bank, "English dictionary bank");
         for c in ['C', 'A', 'T'] {
             press(&mut emu, HostKey::Letter(c), 20);
+        }
+        if model == MachineModel::Pc505 {
+            assert_eq!(emu.peek(0xe0), b'T');
         }
         let suggestions = emu.framebuffer_raw().to_vec();
         press(&mut emu, HostKey::Down, 20);

@@ -11,7 +11,8 @@ with the usual firmware set in the system directory.
 | NC2000 | Decoded native BIN | Replace an existing NAND application |
 | NC2600C | Decoded native BIN | Replace an existing NAND application |
 | NC3000 | Decoded native BIN or single-file LAV | Replace an existing file of the same format in NAND |
-| TC1000 / TC1000S / TC808 | Decoded native BIN or single-file LAV | Replace an existing file of the same format in NAND |
+| TC1000 / TC1000S / TC808 with a supported NOR journal | Decoded native BIN or single-file LAV | Replace an existing file of the same format in NAND |
+| TC808 desktop image with a blank NOR journal | Read-only factory BIN list | Replacement unavailable |
 | TC800 | Not supported | — |
 
 NAND imports need a paired NOR and NAND image with an application directory.

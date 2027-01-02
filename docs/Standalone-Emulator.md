@@ -39,6 +39,9 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
     ├── pc1000/
     │   ├── pc1000.rom
     │   └── pc1000.nor
+    ├── cc880/
+    │   ├── obj_lu.bin
+    │   └── cc880.fls
     ├── cc800/
     │   ├── obj.bin
     │   └── cc800.fls
@@ -63,7 +66,7 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
     │   ├── tc1000s.nand
     │   └── tc1000s.nand0    # optional
     ├── tc808/
-    │   ├── tc808.nor
+    │   ├── tc808.nor      # or obj.bin + nd.bin instead of the hardware set
     │   ├── tc808.nand
     │   └── tc808.nand0    # optional
     ├── pc530/obj             # or sys_obj.dat
@@ -73,6 +76,7 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
     │   └── tc800.page12    # optional
     ├── gp150/obj
     ├── gp160/obj
+    ├── pc505/obj
     ├── pc506/obj
     ├── pc1010/
     │   ├── obj.bin
@@ -93,22 +97,23 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
 | NC1020 | `obj_lu.bin`, `nc1020.fls` | — |
 | PC1000 | `pc1000.rom`, `pc1000.nor` | — |
 | CC800 | `obj.bin`, `cc800.fls` | — |
+| CC880 | `obj_lu.bin`, `cc880.fls` | — |
 | NC2000 | `nc2000.nor`, `nc2000.nand`, `nc2000.nand0` | — |
 | NC2600C | `nc2600c.nor`, `nc2600c.nand` | `nc2600c.nand0` |
 | NC3000 | `nc3000.nor`, `nc3000.nand` | `nc3000.nand0` |
 | TC1000 | `tc1000.nor`, `tc1000.nand` | `tc1000.nand0` |
 | TC1000S | `obj.bin` + `nd.bin` or `tc1000s.nor`, `tc1000s.nand` | `tc1000s.nand0` |
-| TC808 | `tc808.nor`, `tc808.nand` | `tc808.nand0` |
+| TC808 | `tc808.nor`, `tc808.nand` or desktop `obj.bin`, `nd.bin` | `tc808.nand0` |
 | PC530 | `obj` or `sys_obj.dat` (5 MiB) | — |
 | TC800 | `tc800.nor`, `tc800.nand` | `tc800.page12` |
 | GP150 | `obj` | — |
 | GP160 | `obj` | — |
-| PC506 | `obj` | — |
+| PC505, PC506 | `obj` | — |
 | PC1010 | `obj.bin`, `nd.bin`, `nd.fls` | — |
 | PC1300 | `obj.bin` + `nd.bin` | — |
 | PC2300 | `obj.bin` + `nd.bin` | — |
 | TC806 | none (shell preview only) | — |
-| CC100, CC180, CC300, CC360, CC880, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505 | none (shell preview only) | — |
+| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700 | none (shell preview only) | — |
 
 The folder names and file names are compared byte-for-byte. `WQXEmu/`,
 `NC1020/` or `OBJ_LU.BIN` are not recognized; only `wqxemu/`, `nc1020/`
@@ -136,7 +141,7 @@ wqx-emu [OPTIONS] [APP]
 ### Model and Firmware
 
 - `--model <MODEL>` — Model to emulate (default: `nc1020`)
-  - One of `nc1020`, `pc1000`, `cc800`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `pc530`, `tc806`, `cc100`, `cc180`, `cc300`, `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`, `pc270`, `pc500`, `pc560`, `pc700`, `gp150`, `gp160`, `pc505`, `pc506`, `pc1010`, `pc1300`, `pc2300`
+  - One of `nc1020`, `pc1000`, `cc800`, `cc880`, `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `pc530`, `tc806`, `cc100`, `cc180`, `cc300`, `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`, `pc270`, `pc500`, `pc560`, `pc700`, `gp150`, `gp160`, `pc505`, `pc506`, `pc1010`, `pc1300`, `pc2300`
   - Selects `<system-dir>/wqxemu/<MODEL>/`
 - `--system-dir <DIR>` — Root that contains the `wqxemu/` folder (default: `system`)
 
@@ -224,7 +229,20 @@ reference photo requirements and skin drawing conventions.
 - `-h, --help` — Print help information
 - `-V, --version` — Print version information
 
+### TC808 desktop firmware
+
+Use the matching `obj.bin` and `nd.bin` pair in `wqxemu/tc808/`. Press N
+when prompted to keep the existing data. To list the factory BIN entries,
+run `wqx-emu --model tc808 --system-dir system --list-apps` against the
+original pair without a saved state. This reads the factory index only
+when the NOR journal is blank. Replacing factory entries is unsupported.
+
 ## Keyboard Controls
+
+PC505 uses F5 for the English dictionary, F7 for the calculator and F12
+for standby/wake. Type a word and press Enter to open its definition.
+Speech, auxiliary lid buttons and application import are not supported.
+
 
 The standalone frontend shares the default code-drawn device and physical
 keyboard mapping with RetroArch. Click the pictured keys to use the virtual
@@ -296,6 +314,9 @@ wqx-emu --model pc1000 --system-dir system
 # CC800 with ROM and NOR
 wqx-emu --model cc800 --system-dir system
 
+# CC880 desktop pair, with the dedicated CC880 shell
+wqx-emu --model cc880 --system-dir system
+
 # NC2000 with NOR, NAND, and NAND0
 wqx-emu --model nc2000 --system-dir system
 
@@ -338,11 +359,12 @@ wqx-emu --model nc2000 --system-dir system --state-file nc2000.wqxs
 2. **"<model> firmware is incomplete in ..."** — The message lists every
    missing file. File names are case-sensitive; place the dumps with the
    exact names from the table above.
-3. **"unknown model '...'"** — Use one of `nc1020`, `pc1000`, `cc800`,
+3. **"unknown model '...'"** — Use one of `nc1020`, `pc1000`, `cc800`, `cc880`,
    `nc2000`, `nc2600c`, `nc3000`, `tc1000`, `tc1000s`, `tc808`, `tc800`, `pc530`,
-   or one of the 17 device-shell previews (`tc806`, `cc100`, `cc180`, `cc300`,
+   `gp150`, `gp160`, `pc505`, `pc506`, `pc1010`, `pc1300`, `pc2300`,
+   or one of the 16 device-shell previews (`tc806`, `cc100`, `cc180`, `cc300`,
    `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`,
-   `pc270`, `pc500`, `pc560`, `pc700`, `pc505`).
+   `pc270`, `pc500`, `pc560`, `pc700`).
 4. **"State file mismatch"** — Use a state file created with the same model
    and firmware.
 

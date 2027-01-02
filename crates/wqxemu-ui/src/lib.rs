@@ -995,6 +995,36 @@ mod tests {
         }
     }
     #[test]
+    fn cc880_shell_and_host_keys_use_firmware_matrix_ids() {
+        use wqxemu_core::keyboard::{key_id_for_host_key, HostKey};
+
+        let model = MachineModel::Cc880;
+        for scale in [2, 4] {
+            let skin = DeviceSkin::code(model, scale).unwrap();
+            for (x, y, host, id) in [
+                (1008, 777, HostKey::Function(12), 0x00),
+                (654, 777, HostKey::Function(5), 0x19),
+                (1019, 302, HostKey::Function(2), 0x0a),
+                (742, 906, HostKey::Delete, 0x0a),
+                (837, 906, HostKey::Function(3), 0x12),
+                (933, 906, HostKey::Function(4), 0x1a),
+                (289, 1233, HostKey::Letter('c'), 0x16),
+                (86, 1126, HostKey::Letter('a'), 0x05),
+                (492, 1020, HostKey::Letter('t'), 0x24),
+                (1000, 1126, HostKey::Return, 0x2b),
+                (898, 1233, HostKey::Up, 0x13),
+                (898, 1339, HostKey::Down, 0x1b),
+            ] {
+                assert_eq!(key_id_for_host_key(model, host), Some(id));
+                assert_eq!(
+                    skin.hit_test(skin.scale_x(x), skin.scale_y(y)),
+                    Some(SkinInput::Key(id))
+                );
+            }
+        }
+    }
+
+    #[test]
     fn pc_keypad_printed_positions_select_the_expected_keys() {
         for (model, positions) in [
             (
@@ -1004,6 +1034,16 @@ mod tests {
                     (188, 1299, "HELP"),
                     (289, 1243, "SHIFT"),
                     (289, 1299, "IME"),
+                ][..],
+            ),
+            (
+                MachineModel::Pc505,
+                &[
+                    (113, 869, "DICT"),
+                    (334, 869, "CALC"),
+                    (777, 909, "ON"),
+                    (510, 957, "F2"),
+                    (998, 1224, "ENT"),
                 ][..],
             ),
             (MachineModel::Pc1000a, &[(1002, 1150, "输入/MR")][..]),
@@ -1168,7 +1208,7 @@ mod tests {
 
     #[test]
     fn shell_preview_and_live_render_are_distinct_and_screen_bounded() {
-        let preview = DeviceSkin::code(MachineModel::Pc505, 4).unwrap();
+        let preview = DeviceSkin::code(MachineModel::Pc500, 4).unwrap();
         assert!(preview.notice.is_some());
 
         let mut shell = Vec::new();
@@ -1204,7 +1244,7 @@ mod tests {
         }
         assert!(changed > 0, "the notice must draw text");
         assert_eq!(
-            PreviewMachine::new(MachineModel::Pc505)
+            PreviewMachine::new(MachineModel::Pc500)
                 .unwrap()
                 .lcd()
                 .framebuffer_xrgb8888()
