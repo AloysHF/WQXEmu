@@ -229,6 +229,14 @@ reference photo requirements and skin drawing conventions.
 - `-h, --help` — Print help information
 - `-V, --version` — Print version information
 
+### TC808 desktop firmware
+
+Use the matching `obj.bin` and `nd.bin` pair in `wqxemu/tc808/`. Press N
+when prompted to keep the existing data. To list the factory BIN entries,
+run `wqx-emu --model tc808 --system-dir system --list-apps` against the
+original pair without a saved state. This reads the factory index only
+when the NOR journal is blank. Replacing factory entries is unsupported.
+
 ## Keyboard Controls
 
 PC505 uses F5 for the English dictionary, F7 for the calculator and F12

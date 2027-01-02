@@ -248,7 +248,7 @@ For detailed architecture information, see [ARCHITECTURE.md](docs/ARCHITECTURE.m
 | NC3000 | ✅ Working | <img src="res/NC3000.png" width="120"> | Boots to clock screen, standby/wake works |
 | TC1000 | ✅ Working | <img src="res/TC1000.png" width="120"> | Boots to menu after first-boot storage preparation and standby/wake |
 | TC1000S | ✅ Working | <img src="res/TC1000S.png" width="120"> | Desktop firmware boots to the menu after N and power wake. Right selects the next dictionary. Hardware dump unverified. |
-| TC808 | ⚠️ Partial | <img src="res/TC808.png" width="120"> | Desktop images tested through first boot, menu navigation, English–Chinese dictionary lookup and standby/wake. Hardware dumps unverified. |
+| TC808 | ⚠️ Partial | <img src="res/TC808.png" width="120"> | Desktop images tested through first boot, menu navigation, English–Chinese dictionary lookup and standby/wake. The original desktop pair also supports read-only factory app listing. Hardware dumps unverified. |
 | TC800 | ✅ Working | <img src="res/TC800.png" width="120"> | Boots to menu, 16-level grayscale LCD and keyboard work |
 | TC806 | 🚧 Preview | <img src="res/TC806.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
 | CC100 | 🚧 Preview | <img src="res/CC100.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
