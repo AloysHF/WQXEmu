@@ -17,9 +17,6 @@ pub const DEFAULT_DEVICE_SIZE: (usize, usize) = (
     DEFAULT_DEVICE_SCALE as usize * HEIGHT_PER_SCALE,
 );
 
-/// Height of the standardised shell-comparison canvas in pixels.
-pub const STANDARD_CANVAS_HEIGHT: u32 = 1200;
-
 /// Every model drawn by the code skin, in `res/` reference order.
 pub const MODELS: [MachineModel; 35] = [
     MachineModel::Nc1020,
@@ -188,58 +185,6 @@ impl DeviceSkin {
             .scale_y(self.device.y + self.device.height)
             .min(self.height);
         (x0, y0, x1 - x0, y1 - y0)
-    }
-
-    /// Render the skin at the smallest scale whose device box is at least
-    /// `height` pixels high, with one extra scale step of headroom so the
-    /// standardised export downsamples instead of upsampling.
-    pub fn standard(model: MachineModel, height: u32) -> Result<Self> {
-        anyhow::ensure!(
-            height > 0,
-            "standard canvas height must be greater than zero"
-        );
-        let device = code_skin::device_rect(model);
-        let pixels_needed = (height as usize)
-            .checked_mul(SOURCE_HEIGHT)
-            .context("standard canvas height overflow")?;
-        let scale = pixels_needed
-            .div_ceil(device.height * HEIGHT_PER_SCALE)
-            .checked_add(1)
-            .context("standard canvas scale overflow")?;
-        Self::code(
-            model,
-            u32::try_from(scale).context("standard canvas scale overflow")?,
-        )
-    }
-
-    /// Save the device silhouette as a standardised comparison canvas
-    /// `height` pixels high. The device box fills the frame edge to edge, with
-    /// the `#F0F0F0` window background only at the rounded corners, resampled
-    /// with Lanczos.
-    pub fn save_standard_png(&self, path: &str, height: u32) -> Result<()> {
-        anyhow::ensure!(
-            height > 0,
-            "standard canvas height must be greater than zero"
-        );
-        let (x, y, width, box_height) = self.device_rect();
-        anyhow::ensure!(
-            width > 0 && box_height > 0,
-            "{} device box is empty",
-            self.model.name()
-        );
-        let img = image::ImageBuffer::from_fn(width as u32, box_height as u32, |px, py| {
-            let pixel = self.pixels[(y + py as usize) * self.width + x + px as usize];
-            image::Rgb([(pixel >> 16) as u8, (pixel >> 8) as u8, pixel as u8])
-        });
-        let out_width = ((height as f64 * width as f64 / box_height as f64).round() as u32).max(1);
-        let resized = image::imageops::resize(
-            &img,
-            out_width,
-            height,
-            image::imageops::FilterType::Lanczos3,
-        );
-        resized.save(path)?;
-        Ok(())
     }
 
     /// Draw the skin, the live LCD framebuffer, and pressed-key feedback.
@@ -1386,22 +1331,5 @@ mod tests {
             checked += 1;
         }
         assert_eq!(checked, MODELS.len());
-    }
-
-    #[test]
-    fn standard_canvas_export_crops_to_the_device_box() {
-        let skin = DeviceSkin::standard(MachineModel::Cc100, 300).unwrap();
-        let (_, _, width, height) = skin.device_rect();
-        assert!(height >= 300);
-        let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join("cc100.png");
-        skin.save_standard_png(path.to_str().unwrap(), 300).unwrap();
-
-        let img = image::open(&path).unwrap();
-        assert_eq!(img.height(), 300);
-        assert_eq!(
-            img.width(),
-            (300.0 * width as f64 / height as f64).round() as u32
-        );
     }
 }

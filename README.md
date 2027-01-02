@@ -45,8 +45,8 @@ wqx-emu --model nc1020 --system-dir tmp/system
 
 The standalone app and RetroArch both draw the device with the shared code
 skin. `--lcd-only` shows only the screen at `--scale`; `--shell-only` shows a
-blank-glass shell without firmware or emulation for any model. Pass
-`--dump-skin out.png` to export that blank shell to a PNG file. A connected
+blank-glass shell without firmware or emulation for any model (add
+`--screenshot out.png` to export that shell to a PNG file). A connected
 gamepad uses the same default RetroPad controls as RetroArch, including **L3**
 to switch between the whole device and the screen alone.
 
