@@ -39,15 +39,33 @@ shortcut to exit; Escape is reserved for the emulated device.
 
 ## Model Hotkeys
 
-| PC key | NC1020 / PC1000 / CC800 / NC2000 | NC3000 |
-|--------|------------------------------------|--------|
-| F5 | Dictionary | Game |
-| F6 | Card / Contacts | Calculator |
-| F7 | Calculator | Time |
-| F8 | Memo / Schedule | Unmapped |
-| F9 | Data | Dictionary |
-| F10 | Time | Lexicon |
-| F11 | Network | Study |
+| PC key | NC1020 / PC1000 / CC800 / NC2000 / NC2600C | NC3000 / TC1000 / TC1000S / TC808 | TC800 |
+|--------|------------------------------------|------------------------------------|-------|
+| F5 | Dictionary | Game | Game |
+| F6 | Card / Contacts | Calculator | Calculator |
+| F7 | Calculator | Time | Time |
+| F8 | Memo / Schedule | Unmapped | Unmapped |
+| F9 | Data | Dictionary | Dictionary |
+| F10 | Time | Lexicon | Lexicon |
+| F11 | Network | Study | Study |
+
+NC2600C uses the same 6×10 keypad and host bindings as NC2000.
+PC530 uses F5–F10 for the six green shortcuts, F12 or Delete for power, and Enter to open the selected result. Press F5 and type an English word to look it up.
+GP150 uses Up/Down, Enter and Esc for menu navigation and F12 for power. The printed touch shortcuts and handwriting input are unavailable.
+
+GP160 uses Up/Down, Enter and Esc for menu navigation and F12 for power. Press Esc to leave the opening sentence. The printed touch shortcuts and handwriting input are unavailable.
+
+PC506 maps F5–F9 to English lookup, cards, calculator, reminders and time. F12 controls power.
+
+PC1010 uses F5–F10 for the six green hotkeys, F1–F4 for the round keys, F12 or Delete for power, and Enter at MR/输入; its 6×10 keypad follows the labels on the skin.
+
+PC1300 uses F1–F4 for function keys, F5–F10 for the six deck shortcuts, F11 for network and F12 for power. Press N at the initial prompt to keep data.
+
+PC2300 uses F1–F4 for function keys, F5–F10 for the six deck shortcuts, F11 for network and F12 for power. Press N at the initial prompt to keep data.
+
+TC1000, TC1000S and TC808 add a REPT (repeat) key on their shared 6×10 keypad.
+TC800 uses an 8×8 QWERTY keypad; its physical-key bindings follow the labels
+printed on the TC800 skin.
 
 The exact labels and secondary functions are visible on the standalone device
 skin and depend on the selected model and firmware.

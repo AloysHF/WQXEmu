@@ -68,7 +68,15 @@ pub fn validate_name(model: Model, name: &str) -> Result<()> {
         Format::Lav if model != Model::Nc3000 => bail!("LAV import requires NC3000"),
         _ => {}
     }
-    if matches!(model, Model::Nc2000 | Model::Nc3000) {
+    if matches!(
+        model,
+        Model::Nc2000
+            | Model::Nc2600c
+            | Model::Nc3000
+            | Model::Tc1000
+            | Model::Tc1000s
+            | Model::Tc808
+    ) {
         let extension = if format == Format::Lav {
             ".lav"
         } else {
@@ -88,9 +96,37 @@ pub(crate) fn list(model: Model, nor: &[u8], nand: Option<&[u8]>) -> Result<Vec<
             block::validate(nor)?;
             Ok(block::list(nor))
         }
-        Model::Nc2000 | Model::Nc3000 => {
+        Model::Nc2000 | Model::Nc2600c => {
             nand::list(model, nor, nand.context("Missing NAND image")?)
         }
+        Model::Nc3000 | Model::Tc1000 | Model::Tc1000s | Model::Tc808 => {
+            nand::list(model, nor, nand.context("Missing NAND image")?)
+        }
+        Model::Tc800
+        | Model::Tc806
+        | Model::Cc100
+        | Model::Cc180
+        | Model::Cc300
+        | Model::Cc360
+        | Model::Nc360
+        | Model::Pc1000a
+        | Model::Pc110
+        | Model::Pc120
+        | Model::Pc200
+        | Model::Pc220
+        | Model::Pc260
+        | Model::Pc270
+        | Model::Pc500
+        | Model::Pc530
+        | Model::Pc560
+        | Model::Pc700
+        | Model::Gp150
+        | Model::Gp160
+        | Model::Pc505
+        | Model::Pc506
+        | Model::Pc1010
+        | Model::Pc1300
+        | Model::Pc2300 => Ok(Vec::new()),
     }
 }
 
@@ -111,7 +147,7 @@ pub(crate) fn install(
     match model {
         Model::Nc1020 => gffs::inject(nor, &name, payload, replace, format),
         Model::Cc800 | Model::Pc1000 => block::inject(nor, &name, payload, replace, model),
-        Model::Nc2000 | Model::Nc3000 => nand::replace(
+        Model::Nc2000 | Model::Nc2600c => nand::replace(
             model,
             nor,
             nand.context("Missing NAND image")?,
@@ -119,6 +155,41 @@ pub(crate) fn install(
             payload,
             replace,
         ),
+        Model::Nc3000 | Model::Tc1000 | Model::Tc1000s | Model::Tc808 => nand::replace(
+            model,
+            nor,
+            nand.context("Missing NAND image")?,
+            &name,
+            payload,
+            replace,
+        ),
+        Model::Pc530 => bail!("PC530 application installation is not supported"),
+        Model::Tc800 => bail!("TC800 application installation is not supported"),
+        Model::Tc806
+        | Model::Cc100
+        | Model::Cc180
+        | Model::Cc300
+        | Model::Cc360
+        | Model::Nc360
+        | Model::Pc1000a
+        | Model::Pc110
+        | Model::Pc120
+        | Model::Pc200
+        | Model::Pc220
+        | Model::Pc260
+        | Model::Pc270
+        | Model::Pc500
+        | Model::Pc560
+        | Model::Pc700
+        | Model::Gp150
+        | Model::Gp160
+        | Model::Pc505
+        | Model::Pc506
+        | Model::Pc1010
+        | Model::Pc1300
+        | Model::Pc2300 => {
+            bail!("{} is not supported yet", model.name().to_uppercase())
+        }
     }
 }
 

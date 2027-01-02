@@ -26,8 +26,66 @@ pub enum MachineModel {
     Cc800,
     /// NC2000 (ROM is replaced by NAND Flash)
     Nc2000,
+    /// NC2600C (NC2000-family hardware with its own flash marker and NAND layout)
+    Nc2600c,
     /// NC3000 (10.24 MHz variant, 1MB NOR + two-plane NAND)
     Nc3000,
+    /// TC1000 (NC3000-family hardware with the 纯音王 firmware)
+    Tc1000,
+    /// TC1000S (TC1000 hardware variant)
+    Tc1000s,
+    /// TC808 (NC3000-family hardware variant)
+    Tc808,
+    /// TC800 (16-bit processor, 16-gray LCD, NOR + NAND + page12 Flash)
+    Tc800,
+    /// TC806 (placeholder: device shell and notice screen only)
+    Tc806,
+    /// CC100 (placeholder: device shell and notice screen only)
+    Cc100,
+    /// CC180 (placeholder: device shell and notice screen only)
+    Cc180,
+    /// CC300 (placeholder: device shell and notice screen only)
+    Cc300,
+    /// CC360 (placeholder: device shell and notice screen only)
+    Cc360,
+    /// NC360 (placeholder: device shell and notice screen only)
+    Nc360,
+    /// PC1000A (placeholder: device shell and notice screen only)
+    Pc1000a,
+    /// PC110 (placeholder: device shell and notice screen only)
+    Pc110,
+    /// PC120 (placeholder: device shell and notice screen only)
+    Pc120,
+    /// PC200 (placeholder: device shell and notice screen only)
+    Pc200,
+    /// PC220 (placeholder: device shell and notice screen only)
+    Pc220,
+    /// PC260 (placeholder: device shell and notice screen only)
+    Pc260,
+    /// PC270 (placeholder: device shell and notice screen only)
+    Pc270,
+    /// PC500 (placeholder: device shell and notice screen only)
+    Pc500,
+    /// PC530 (5 MiB ROM, 112x48 LCD)
+    Pc530,
+    /// PC560 (placeholder: device shell and notice screen only)
+    Pc560,
+    /// PC700 (placeholder: device shell and notice screen only)
+    Pc700,
+    /// GP150 (CC800 backend, partial firmware support)
+    Gp150,
+    /// GP160 with a 16 MiB image and a 160x160 display.
+    Gp160,
+    /// PC505 (placeholder: device shell and notice screen only)
+    Pc505,
+    /// PC506 (CC800 backend, partial firmware support)
+    Pc506,
+    /// PC1010 (NC2000 backend, partial firmware support)
+    Pc1010,
+    /// PC1300 (NC2000 backend, partial firmware support)
+    Pc1300,
+    /// PC2300 (NC2000 backend, partial firmware support)
+    Pc2300,
 }
 
 impl MachineModel {
@@ -38,7 +96,36 @@ impl MachineModel {
             MachineModel::Pc1000 => "pc1000",
             MachineModel::Cc800 => "cc800",
             MachineModel::Nc2000 => "nc2000",
+            MachineModel::Nc2600c => "nc2600c",
             MachineModel::Nc3000 => "nc3000",
+            MachineModel::Tc1000 => "tc1000",
+            MachineModel::Tc1000s => "tc1000s",
+            MachineModel::Tc808 => "tc808",
+            MachineModel::Tc800 => "tc800",
+            MachineModel::Tc806 => "tc806",
+            MachineModel::Cc100 => "cc100",
+            MachineModel::Cc180 => "cc180",
+            MachineModel::Cc300 => "cc300",
+            MachineModel::Cc360 => "cc360",
+            MachineModel::Nc360 => "nc360",
+            MachineModel::Pc1000a => "pc1000a",
+            MachineModel::Pc110 => "pc110",
+            MachineModel::Pc120 => "pc120",
+            MachineModel::Pc200 => "pc200",
+            MachineModel::Pc220 => "pc220",
+            MachineModel::Pc260 => "pc260",
+            MachineModel::Pc270 => "pc270",
+            MachineModel::Pc500 => "pc500",
+            MachineModel::Pc530 => "pc530",
+            MachineModel::Pc560 => "pc560",
+            MachineModel::Pc700 => "pc700",
+            MachineModel::Gp150 => "gp150",
+            MachineModel::Gp160 => "gp160",
+            MachineModel::Pc505 => "pc505",
+            MachineModel::Pc506 => "pc506",
+            MachineModel::Pc1010 => "pc1010",
+            MachineModel::Pc1300 => "pc1300",
+            MachineModel::Pc2300 => "pc2300",
         }
     }
 
@@ -50,9 +137,82 @@ impl MachineModel {
             "pc1000" => Some(MachineModel::Pc1000),
             "cc800" => Some(MachineModel::Cc800),
             "nc2000" => Some(MachineModel::Nc2000),
+            "nc2600c" => Some(MachineModel::Nc2600c),
             "nc3000" => Some(MachineModel::Nc3000),
+            "tc1000" => Some(MachineModel::Tc1000),
+            "tc1000s" => Some(MachineModel::Tc1000s),
+            "tc808" => Some(MachineModel::Tc808),
+            "tc800" => Some(MachineModel::Tc800),
+            "tc806" => Some(MachineModel::Tc806),
+            "cc100" => Some(MachineModel::Cc100),
+            "cc180" => Some(MachineModel::Cc180),
+            "cc300" => Some(MachineModel::Cc300),
+            "cc360" => Some(MachineModel::Cc360),
+            "nc360" => Some(MachineModel::Nc360),
+            "pc1000a" => Some(MachineModel::Pc1000a),
+            "pc110" => Some(MachineModel::Pc110),
+            "pc120" => Some(MachineModel::Pc120),
+            "pc200" => Some(MachineModel::Pc200),
+            "pc220" => Some(MachineModel::Pc220),
+            "pc260" => Some(MachineModel::Pc260),
+            "pc270" => Some(MachineModel::Pc270),
+            "pc500" => Some(MachineModel::Pc500),
+            "pc530" => Some(MachineModel::Pc530),
+            "pc560" => Some(MachineModel::Pc560),
+            "pc700" => Some(MachineModel::Pc700),
+            "gp150" => Some(MachineModel::Gp150),
+            "gp160" => Some(MachineModel::Gp160),
+            "pc505" => Some(MachineModel::Pc505),
+            "pc506" => Some(MachineModel::Pc506),
+            "pc1010" => Some(MachineModel::Pc1010),
+            "pc1300" => Some(MachineModel::Pc1300),
+            "pc2300" => Some(MachineModel::Pc2300),
             _ => None,
         }
+    }
+
+    /// Whether this model is a device-shell preview: it boots to the
+    /// drawn shell and needs no firmware, while the LCD reports that the
+    /// model is not supported yet.
+    pub fn is_preview(self) -> bool {
+        matches!(
+            self,
+            MachineModel::Tc806
+                | MachineModel::Cc100
+                | MachineModel::Cc180
+                | MachineModel::Cc300
+                | MachineModel::Cc360
+                | MachineModel::Nc360
+                | MachineModel::Pc1000a
+                | MachineModel::Pc110
+                | MachineModel::Pc120
+                | MachineModel::Pc200
+                | MachineModel::Pc220
+                | MachineModel::Pc260
+                | MachineModel::Pc270
+                | MachineModel::Pc500
+                | MachineModel::Pc560
+                | MachineModel::Pc700
+                | MachineModel::Pc505
+        )
+    }
+
+    /// Whether this model belongs to the NC2000 hardware family (shared
+    /// memory map, IO register model, keypad matrix and NAND controller).
+    pub fn is_nc2000_family(self) -> bool {
+        matches!(self, MachineModel::Nc2000 | MachineModel::Nc2600c)
+    }
+
+    /// Whether this model belongs to the NC3000 hardware family (shared
+    /// memory map, IO register model and NAND controller).
+    pub fn is_nc3000_family(self) -> bool {
+        matches!(
+            self,
+            MachineModel::Nc3000
+                | MachineModel::Tc1000
+                | MachineModel::Tc1000s
+                | MachineModel::Tc808
+        )
     }
 
     /// Folder name below the system directory that holds this model's dumps.
@@ -67,19 +227,80 @@ impl MachineModel {
             MachineModel::Nc1020 => Some("obj_lu.bin"),
             MachineModel::Pc1000 => Some("pc1000.rom"),
             MachineModel::Cc800 => Some("obj.bin"),
-            MachineModel::Nc2000 | MachineModel::Nc3000 => None,
+            MachineModel::Pc530
+            | MachineModel::Gp150
+            | MachineModel::Gp160
+            | MachineModel::Pc506 => Some("obj"),
+            MachineModel::Nc2000
+            | MachineModel::Nc2600c
+            | MachineModel::Nc3000
+            | MachineModel::Tc1000
+            | MachineModel::Tc1000s
+            | MachineModel::Tc808
+            | MachineModel::Tc800
+            | MachineModel::Tc806
+            | MachineModel::Cc100
+            | MachineModel::Cc180
+            | MachineModel::Cc300
+            | MachineModel::Cc360
+            | MachineModel::Nc360
+            | MachineModel::Pc1000a
+            | MachineModel::Pc110
+            | MachineModel::Pc120
+            | MachineModel::Pc200
+            | MachineModel::Pc220
+            | MachineModel::Pc260
+            | MachineModel::Pc270
+            | MachineModel::Pc500
+            | MachineModel::Pc560
+            | MachineModel::Pc700
+            | MachineModel::Pc505
+            | MachineModel::Pc1010
+            | MachineModel::Pc1300
+            | MachineModel::Pc2300 => None,
         }
     }
 
     /// Name of the NOR Flash dump for this model. NC1020 and CC800 dumps use
     /// the historical `.fls` extension.
-    fn nor_file_name(self) -> &'static str {
+    fn nor_file_name(self) -> String {
         match self {
-            MachineModel::Nc1020 => "nc1020.fls",
-            MachineModel::Pc1000 => "pc1000.nor",
-            MachineModel::Cc800 => "cc800.fls",
-            MachineModel::Nc2000 => "nc2000.nor",
-            MachineModel::Nc3000 => "nc3000.nor",
+            MachineModel::Nc1020 => "nc1020.fls".to_owned(),
+            MachineModel::Pc1000 => "pc1000.nor".to_owned(),
+            MachineModel::Cc800 => "cc800.fls".to_owned(),
+            MachineModel::Pc530
+            | MachineModel::Gp150
+            | MachineModel::Gp160
+            | MachineModel::Pc506 => {
+                unreachable!("This model has no NOR image")
+            }
+            MachineModel::Nc2000 | MachineModel::Nc2600c | MachineModel::Nc3000 => {
+                format!("{}.nor", self.name())
+            }
+            MachineModel::Tc1000
+            | MachineModel::Tc1000s
+            | MachineModel::Tc808
+            | MachineModel::Tc800
+            | MachineModel::Tc806
+            | MachineModel::Cc100
+            | MachineModel::Cc180
+            | MachineModel::Cc300
+            | MachineModel::Cc360
+            | MachineModel::Nc360
+            | MachineModel::Pc1000a
+            | MachineModel::Pc110
+            | MachineModel::Pc120
+            | MachineModel::Pc200
+            | MachineModel::Pc220
+            | MachineModel::Pc260
+            | MachineModel::Pc270
+            | MachineModel::Pc500
+            | MachineModel::Pc560
+            | MachineModel::Pc700
+            | MachineModel::Pc505
+            | MachineModel::Pc1010
+            | MachineModel::Pc1300
+            | MachineModel::Pc2300 => format!("{}.nor", self.name()),
         }
     }
 }
@@ -95,7 +316,13 @@ impl MachineModel {
 ///     ├── cc800/{obj.bin, cc800.fls}
 ///     ├── pc1000/{pc1000.rom, pc1000.nor}
 ///     ├── nc2000/{nc2000.nor, nc2000.nand, nc2000.nand0}
-///     └── nc3000/{nc3000.nor, nc3000.nand[, nc3000.nand0]}
+///     ├── nc2600c/{nc2600c.nor, nc2600c.nand[, nc2600c.nand0]}
+///     ├── nc3000/{nc3000.nor, nc3000.nand[, nc3000.nand0]}
+///     ├── tc1000/{tc1000.nor, tc1000.nand[, tc1000.nand0]}
+///     ├── tc1000s/{tc1000s.nor, tc1000s.nand[, tc1000s.nand0]}
+///     ├── tc808/{tc808.nor, tc808.nand[, tc808.nand0]}
+///     ├── pc530/obj (or sys_obj.dat)
+///     └── tc800/{tc800.nor, tc800.nand[, tc800.page12]}
 /// ```
 ///
 /// The NC1020 and CC800 system ROMs keep their historical dump names.
@@ -105,6 +332,8 @@ pub struct RomFiles {
     pub nor: Option<PathBuf>,
     pub nand: Option<PathBuf>,
     pub nand0: Option<PathBuf>,
+    /// Secondary 128KB NOR/page12 Flash used by the TC800.
+    pub page12: Option<PathBuf>,
 }
 
 /// Root folder below the system directory that holds every model.
@@ -143,6 +372,7 @@ impl RomFiles {
             nor,
             nand,
             nand0,
+            page12: None,
         }
     }
 
@@ -151,6 +381,11 @@ impl RomFiles {
     /// Only the files the model uses are read, by their exact names. Every
     /// missing required file is listed in the returned error.
     pub fn for_model(system_dir: &Path, model: MachineModel) -> Result<Self> {
+        if model.is_preview() {
+            // Preview models are placeholders: they boot straight to the
+            // device shell and do not need firmware dumps yet.
+            return Ok(Self::default());
+        }
         let dir = firmware_directory(system_dir, model).ok_or_else(|| {
             anyhow::anyhow!(
                 "Firmware directory not found: {}/wqxemu/{}",
@@ -175,21 +410,78 @@ impl RomFiles {
 
         let mut files = Self::default();
         match model {
+            MachineModel::Tc1000s
+                if exact_child(&dir, "tc1000s.nor").is_none()
+                    && exact_child(&dir, "tc1000s.nand").is_none() =>
+            {
+                // Keep the desktop image pair separate from hardware dumps.
+                files.nor = slot("obj.bin", true);
+                files.nand = slot("nd.bin", true);
+            }
             MachineModel::Nc1020 | MachineModel::Pc1000 | MachineModel::Cc800 => {
                 if let Some(rom_name) = model.rom_file_name() {
                     files.rom = slot(rom_name, true);
                 }
-                files.nor = slot(model.nor_file_name(), true);
+                files.nor = slot(&model.nor_file_name(), true);
+            }
+            MachineModel::Gp150 | MachineModel::Gp160 | MachineModel::Pc506 => {
+                files.rom = slot("obj", true)
+            }
+            MachineModel::Pc530 => {
+                files.rom = slot("obj", false).or_else(|| slot("sys_obj.dat", false));
+                if files.rom.is_none() {
+                    missing.push("obj or sys_obj.dat".to_owned());
+                }
+            }
+            MachineModel::Pc1300 | MachineModel::Pc2300 => {
+                files.nor = slot("obj.bin", true);
+                files.nand = slot("nd.bin", true);
+            }
+            MachineModel::Pc1010 => {
+                // PC1010 firmware is a half-page-swapped NOR plus two NAND
+                // image parts: nd.bin holds the first blocks and nd.fls
+                // continues from logical page 0x6E80.
+                files.nor = slot("obj.bin", true);
+                files.nand = slot("nd.bin", true);
+                files.nand0 = slot("nd.fls", true);
             }
             MachineModel::Nc2000 => {
-                files.nor = slot(model.nor_file_name(), true);
+                files.nor = slot(&model.nor_file_name(), true);
                 files.nand = slot(&format!("{name}.nand"), true);
                 files.nand0 = slot(&format!("{name}.nand0"), true);
             }
-            MachineModel::Nc3000 => {
-                files.nor = slot(model.nor_file_name(), true);
+            MachineModel::Nc2600c
+            | MachineModel::Nc3000
+            | MachineModel::Tc1000
+            | MachineModel::Tc1000s
+            | MachineModel::Tc808 => {
+                files.nor = slot(&model.nor_file_name(), true);
                 files.nand = slot(&format!("{name}.nand"), true);
                 files.nand0 = slot(&format!("{name}.nand0"), false);
+            }
+            MachineModel::Tc800 => {
+                files.nor = slot(&model.nor_file_name(), true);
+                files.nand = slot(&format!("{name}.nand"), true);
+                files.page12 = slot(&format!("{name}.page12"), false);
+            }
+            MachineModel::Tc806
+            | MachineModel::Cc100
+            | MachineModel::Cc180
+            | MachineModel::Cc300
+            | MachineModel::Cc360
+            | MachineModel::Nc360
+            | MachineModel::Pc1000a
+            | MachineModel::Pc110
+            | MachineModel::Pc120
+            | MachineModel::Pc200
+            | MachineModel::Pc220
+            | MachineModel::Pc260
+            | MachineModel::Pc270
+            | MachineModel::Pc500
+            | MachineModel::Pc560
+            | MachineModel::Pc700
+            | MachineModel::Pc505 => {
+                unreachable!("preview models return before firmware lookup")
             }
         }
 
@@ -232,17 +524,70 @@ impl RomFiles {
                 require(&self.nor, "NOR Flash")?;
                 reject(&self.nand, "NAND Flash")?;
                 reject(&self.nand0, "NAND0")?;
+                reject(&self.page12, "page12 Flash")?;
+            }
+            MachineModel::Gp150
+            | MachineModel::Gp160
+            | MachineModel::Pc506
+            | MachineModel::Pc530 => {
+                require(&self.rom, "system ROM")?;
+                reject(&self.nor, "NOR Flash")?;
+                reject(&self.nand, "NAND Flash")?;
+                reject(&self.nand0, "NAND0")?;
+                reject(&self.page12, "page12 Flash")?;
             }
             MachineModel::Nc2000 => {
                 reject(&self.rom, "system ROM")?;
                 require(&self.nor, "NOR Flash")?;
                 require(&self.nand, "NAND Flash")?;
                 require(&self.nand0, "NAND0")?;
+                reject(&self.page12, "page12 Flash")?;
             }
-            MachineModel::Nc3000 => {
+            MachineModel::Nc2600c
+            | MachineModel::Nc3000
+            | MachineModel::Tc1000
+            | MachineModel::Tc1000s
+            | MachineModel::Tc808 => {
                 reject(&self.rom, "system ROM")?;
                 require(&self.nor, "NOR Flash")?;
                 require(&self.nand, "NAND Flash")?;
+                reject(&self.page12, "page12 Flash")?;
+            }
+            MachineModel::Pc1010 => {
+                reject(&self.rom, "system ROM")?;
+                require(&self.nor, "NOR Flash")?;
+                require(&self.nand, "NAND Flash")?;
+                require(&self.nand0, "NAND extension Flash")?;
+                reject(&self.page12, "page12 Flash")?;
+            }
+            MachineModel::Pc1300 | MachineModel::Pc2300 | MachineModel::Tc800 => {
+                reject(&self.rom, "system ROM")?;
+                require(&self.nor, "NOR Flash")?;
+                require(&self.nand, "NAND Flash")?;
+                reject(&self.nand0, "NAND0")?;
+            }
+            MachineModel::Tc806
+            | MachineModel::Cc100
+            | MachineModel::Cc180
+            | MachineModel::Cc300
+            | MachineModel::Cc360
+            | MachineModel::Nc360
+            | MachineModel::Pc1000a
+            | MachineModel::Pc110
+            | MachineModel::Pc120
+            | MachineModel::Pc200
+            | MachineModel::Pc220
+            | MachineModel::Pc260
+            | MachineModel::Pc270
+            | MachineModel::Pc500
+            | MachineModel::Pc560
+            | MachineModel::Pc700
+            | MachineModel::Pc505 => {
+                reject(&self.rom, "system ROM")?;
+                reject(&self.nor, "NOR Flash")?;
+                reject(&self.nand, "NAND Flash")?;
+                reject(&self.nand0, "NAND0")?;
+                reject(&self.page12, "page12 Flash")?;
             }
         }
 
@@ -253,7 +598,7 @@ impl RomFiles {
     pub fn fingerprint(&self) -> Result<u64> {
         let mut hash = 0xcbf2_9ce4_8422_2325u64;
         let mut buffer = [0u8; 64 * 1024];
-        for (slot, path) in [&self.rom, &self.nor, &self.nand, &self.nand0]
+        for (slot, path) in [&self.rom, &self.nor, &self.nand, &self.nand0, &self.page12]
             .into_iter()
             .enumerate()
         {
@@ -440,6 +785,24 @@ mod tests {
     }
 
     #[test]
+    fn tc1000s_selects_a_complete_pair_without_mixing_images() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("wqxemu/tc1000s");
+        std::fs::create_dir_all(&dir).unwrap();
+        let resolve = || RomFiles::for_model(root.path(), MachineModel::Tc1000s);
+        std::fs::write(dir.join("obj.bin"), []).unwrap();
+        assert!(resolve().is_err());
+        std::fs::write(dir.join("nd.bin"), []).unwrap();
+        let pair = resolve().unwrap();
+        assert_eq!(pair.nor, Some(dir.join("obj.bin")));
+        assert_eq!(pair.nand, Some(dir.join("nd.bin")));
+        std::fs::write(dir.join("tc1000s.nor"), []).unwrap();
+        assert!(resolve().is_err());
+        std::fs::write(dir.join("tc1000s.nand"), []).unwrap();
+        assert_eq!(resolve().unwrap().nand, Some(dir.join("tc1000s.nand")));
+    }
+
+    #[test]
     fn for_model_reads_the_fixed_names() {
         let root = tempfile::tempdir().unwrap();
         let nc1020 = root.path().join("wqxemu").join("nc1020");
@@ -472,6 +835,34 @@ mod tests {
         std::fs::write(nc3000.join("nc3000.nand"), b"nand").unwrap();
         let files = RomFiles::for_model(root.path(), MachineModel::Nc3000).unwrap();
         assert!(files.nand0.is_none(), "nc3000.nand0 is optional");
+
+        for model in [
+            MachineModel::Nc2600c,
+            MachineModel::Tc1000,
+            MachineModel::Tc1000s,
+            MachineModel::Tc808,
+        ] {
+            let dir = root.path().join("wqxemu").join(model.name());
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join(format!("{}.nor", model.name())), b"nor").unwrap();
+            std::fs::write(dir.join(format!("{}.nand", model.name())), b"nand").unwrap();
+            let files = RomFiles::for_model(root.path(), model).unwrap();
+            assert!(files.nor.is_some());
+            assert!(files.nand.is_some());
+            assert!(files.nand0.is_none());
+            assert!(files.page12.is_none());
+        }
+
+        let tc800 = root.path().join("wqxemu").join("tc800");
+        std::fs::create_dir_all(&tc800).unwrap();
+        std::fs::write(tc800.join("tc800.nor"), b"nor").unwrap();
+        std::fs::write(tc800.join("tc800.nand"), b"nand").unwrap();
+        std::fs::write(tc800.join("tc800.page12"), b"p12").unwrap();
+        let files = RomFiles::for_model(root.path(), MachineModel::Tc800).unwrap();
+        assert!(files.nor.is_some());
+        assert!(files.nand.is_some());
+        assert!(files.page12.is_some());
+        assert!(files.nand0.is_none());
     }
 
     #[test]
@@ -491,6 +882,30 @@ mod tests {
             error.to_string().contains("Firmware directory not found"),
             "{error}"
         );
+    }
+
+    #[test]
+    fn pc1010_is_a_firmware_model_with_three_required_files() {
+        assert!(!MachineModel::Pc1010.is_preview());
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("wqxemu").join("pc1010");
+        std::fs::create_dir_all(&dir).unwrap();
+        let missing = RomFiles::for_model(root.path(), MachineModel::Pc1010).unwrap_err();
+        assert!(missing.to_string().contains("obj.bin"), "{missing}");
+        for name in ["obj.bin", "nd.bin", "nd.fls"] {
+            std::fs::write(dir.join(name), b"flash").unwrap();
+        }
+        let files = RomFiles::for_model(root.path(), MachineModel::Pc1010).unwrap();
+        assert!(files.rom.is_none());
+        assert_eq!(files.nor, Some(dir.join("obj.bin")));
+        assert_eq!(files.nand, Some(dir.join("nd.bin")));
+        assert_eq!(files.nand0, Some(dir.join("nd.fls")));
+        files.validate_for_model(MachineModel::Pc1010).unwrap();
+
+        let missing_ext = RomFiles::new(None, files.nor.clone(), files.nand.clone(), None);
+        assert!(missing_ext
+            .validate_for_model(MachineModel::Pc1010)
+            .is_err());
     }
 
     #[test]
@@ -534,6 +949,35 @@ mod tests {
             None,
         );
         assert!(unexpected_rom
+            .validate_for_model(MachineModel::Nc3000)
+            .is_err());
+
+        for model in [
+            MachineModel::Tc1000,
+            MachineModel::Tc1000s,
+            MachineModel::Tc808,
+        ] {
+            assert!(nc2000.validate_for_model(model).is_ok());
+            assert!(missing_nand0.validate_for_model(model).is_ok());
+        }
+        assert!(nc2000.validate_for_model(MachineModel::Nc2600c).is_ok());
+        assert!(missing_nand0
+            .validate_for_model(MachineModel::Nc2600c)
+            .is_ok());
+        let tc800 = RomFiles::new(
+            None,
+            Some(PathBuf::from("tc800.nor")),
+            Some(PathBuf::from("tc800.nand")),
+            None,
+        );
+        let mut tc800_with_p12 = tc800.clone();
+        tc800_with_p12.page12 = Some(PathBuf::from("tc800.page12"));
+        assert!(tc800.validate_for_model(MachineModel::Tc800).is_ok());
+        assert!(tc800_with_p12
+            .validate_for_model(MachineModel::Tc800)
+            .is_ok());
+        assert!(nc2000.validate_for_model(MachineModel::Tc800).is_err());
+        assert!(tc800_with_p12
             .validate_for_model(MachineModel::Nc3000)
             .is_err());
     }

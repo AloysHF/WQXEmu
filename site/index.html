@@ -60,7 +60,7 @@
             </h1>
             <p class="hero-desc" data-i18n="heroDesc">
                 以 Rust 编写的文曲星电子词典模拟器，采用低级仿真(LLE)技术运行真实固件。<br>
-                支持 NC1020、PC1000、CC800、NC2000、NC3000 五款经典机型。
+                支持 NC1020、PC1000、CC800、NC2000、NC2600C、NC3000、TC1000、TC1000S、TC808、TC800、PC530、GP150、GP160、PC506、PC1010、PC1300、PC2300 十七款机型；另提供 TC806、CC100、CC180、CC300、CC360、NC360、PC1000A、PC110、PC120、PC200、PC220、PC260、PC270、PC500、PC560、PC700、PC505 共 17 款机型的外观预览（仅机壳与键盘，LCD 显示该机型尚未支持）。
             </p>
             <div class="hero-actions">
                 <a href="play.html" class="btn btn-primary">
@@ -82,7 +82,7 @@
             </div>
             <div class="hero-stats">
                 <div class="stat">
-                    <span class="stat-num">5</span>
+                    <span class="stat-num">11</span>
                     <span class="stat-label" data-i18n="statModels">款机型</span>
                 </div>
                 <div class="stat-divider"></div>
@@ -108,14 +108,20 @@
                 <img src="res/PC1000.png" alt="PC1000" class="device-img" data-model="PC1000">
                 <img src="res/CC800.png" alt="CC800" class="device-img" data-model="CC800">
                 <img src="res/NC2000.png" alt="NC2000" class="device-img" data-model="NC2000">
+                <img src="res/NC2600C.png" alt="NC2600C" class="device-img" data-model="NC2600C">
                 <img src="res/NC3000.png" alt="NC3000" class="device-img" data-model="NC3000">
+                <img src="res/TC1000.png" alt="TC1000" class="device-img" data-model="TC1000">
+                <img src="res/TC800.png" alt="TC800" class="device-img" data-model="TC800">
             </div>
             <div class="device-nav">
                 <button class="device-dot active" data-index="0" aria-label="NC1020"></button>
                 <button class="device-dot" data-index="1" aria-label="PC1000"></button>
                 <button class="device-dot" data-index="2" aria-label="CC800"></button>
                 <button class="device-dot" data-index="3" aria-label="NC2000"></button>
-                <button class="device-dot" data-index="4" aria-label="NC3000"></button>
+                <button class="device-dot" data-index="4" aria-label="NC2600C"></button>
+                <button class="device-dot" data-index="5" aria-label="NC3000"></button>
+                <button class="device-dot" data-index="6" aria-label="TC1000"></button>
+                <button class="device-dot" data-index="7" aria-label="TC800"></button>
             </div>
         </div>
         <div class="hero-scroll-hint">
@@ -173,7 +179,7 @@
         <section class="section models" id="models">
             <div class="container">
                 <h2 class="section-title" data-i18n="modelsTitle">支持机型</h2>
-                <p class="section-subtitle" data-i18n="modelsSubtitle">五款经典文曲星机型，完整硬件仿真</p>
+                <p class="section-subtitle" data-i18n="modelsSubtitle">17 款机型可加载固件，另附 17 款机型的外观预览（暂无固件模拟）</p>
                 <div class="models-grid">
                     <div class="model-card" data-model="nc1020">
                         <div class="model-img-wrap">
@@ -215,6 +221,16 @@
                             <p class="model-desc" data-i18n="nc2000Desc">支持时钟、应用列表导航和待机唤醒</p>
                         </div>
                     </div>
+                    <div class="model-card" data-model="nc2600c">
+                        <div class="model-img-wrap">
+                            <img src="res/NC2600C.png" alt="NC2600C" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">NC2600C</h3>
+                            <span class="model-status working" data-i18n="statusWorking">正常运行</span>
+                            <p class="model-desc" data-i18n="nc2600cDesc">启动到主菜单，应用列表与待机唤醒正常工作</p>
+                        </div>
+                    </div>
                     <div class="model-card" data-model="nc3000">
                         <div class="model-img-wrap">
                             <img src="res/NC3000.png" alt="NC3000" class="model-img">
@@ -223,6 +239,286 @@
                             <h3 class="model-name">NC3000</h3>
                             <span class="model-status working" data-i18n="statusWorking">正常运行</span>
                             <p class="model-desc" data-i18n="nc3000Desc">启动到时钟界面，待机/唤醒功能正常</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="tc1000">
+                        <div class="model-img-wrap">
+                            <img src="res/TC1000.png" alt="TC1000" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">TC1000</h3>
+                            <span class="model-status working" data-i18n="statusWorking">正常运行</span>
+                            <p class="model-desc" data-i18n="tc1000Desc">启动到主菜单，键盘和 NOR/NAND 正常工作</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="tc1000s">
+                        <div class="model-img-wrap">
+                            <img src="res/TC1000S.png" alt="TC1000S" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">TC1000S</h3>
+                            <span class="model-status working" data-i18n="statusWorking">正常运行</span>
+                            <p class="model-desc" data-i18n="tc1000sDesc">支持 obj.bin 和 nd.bin，按 N 保留资料，校验后按电源进入主菜单</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="tc808">
+                        <div class="model-img-wrap">
+                            <img src="res/TC808.png" alt="TC808" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">TC808</h3>
+                            <span class="model-status partial" data-i18n="statusPartial">部分支持</span>
+                            <p class="model-desc" data-i18n="tc808Desc">与 TC1000 共用后端，独立闪存 ID 与 NAND 标记，尚无真机验证</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="tc800">
+                        <div class="model-img-wrap">
+                            <img src="res/TC800.png" alt="TC800" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">TC800</h3>
+                            <span class="model-status working" data-i18n="statusWorking">正常运行</span>
+                            <p class="model-desc" data-i18n="tc800Desc">启动到主菜单，16 级灰阶 LCD 与 8×8 键盘正常工作</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="tc806">
+                        <div class="model-img-wrap">
+                            <img src="res/TC806.png" alt="TC806" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">TC806</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="tc806Desc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="cc100">
+                        <div class="model-img-wrap">
+                            <img src="res/CC100.png" alt="CC100" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">CC100</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="cc180">
+                        <div class="model-img-wrap">
+                            <img src="res/CC180.png" alt="CC180" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">CC180</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="cc300">
+                        <div class="model-img-wrap">
+                            <img src="res/CC300.png" alt="CC300" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">CC300</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="cc360">
+                        <div class="model-img-wrap">
+                            <img src="res/CC360.png" alt="CC360" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">CC360</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="nc360">
+                        <div class="model-img-wrap">
+                            <img src="res/NC360.png" alt="NC360" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">NC360</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="pc1000a">
+                        <div class="model-img-wrap">
+                            <img src="res/PC1000A.png" alt="PC1000A" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">PC1000A</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="pc110">
+                        <div class="model-img-wrap">
+                            <img src="res/PC110.png" alt="PC110" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">PC110</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="pc120">
+                        <div class="model-img-wrap">
+                            <img src="res/PC120.png" alt="PC120" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">PC120</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="pc200">
+                        <div class="model-img-wrap">
+                            <img src="res/PC200.png" alt="PC200" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">PC200</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="pc220">
+                        <div class="model-img-wrap">
+                            <img src="res/PC220.png" alt="PC220" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">PC220</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="pc260">
+                        <div class="model-img-wrap">
+                            <img src="res/PC260.png" alt="PC260" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">PC260</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="pc270">
+                        <div class="model-img-wrap">
+                            <img src="res/PC270.png" alt="PC270" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">PC270</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="pc500">
+                        <div class="model-img-wrap">
+                            <img src="res/PC500.png" alt="PC500" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">PC500</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="pc530">
+                        <div class="model-img-wrap">
+                            <img src="res/PC530.png" alt="PC530" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">PC530</h3>
+                            <span class="model-status working" data-i18n="statusWorking">正常运行</span>
+                            <p class="model-desc" data-i18n="pc530Desc">支持日历、英汉查词、键盘输入和待机唤醒</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="pc560">
+                        <div class="model-img-wrap">
+                            <img src="res/PC560.png" alt="PC560" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">PC560</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="pc700">
+                        <div class="model-img-wrap">
+                            <img src="res/PC700.png" alt="PC700" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">PC700</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="gp150">
+                        <div class="model-img-wrap">
+                            <img src="res/GP150.png" alt="GP150" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">GP150</h3>
+                            <span class="model-status partial" data-i18n="statusPartial">部分支持</span>
+                            <p class="model-desc" data-i18n="gp150Desc">启动到图标菜单。已验证方向键和词典菜单，暂不支持触控及应用导入。</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="gp160">
+                        <div class="model-img-wrap">
+                            <img src="res/GP160.png" alt="GP160" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">GP160</h3>
+                            <span class="model-status partial" data-i18n="statusPartial">部分支持</span>
+                            <p class="model-desc" data-i18n="gp160Desc">开机例句按 Esc 进入菜单，160×160 屏幕缩放到 160×80。已验证方向键和词典菜单，暂不支持触控及应用导入。</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="pc505">
+                        <div class="model-img-wrap">
+                            <img src="res/PC505.png" alt="PC505" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">PC505</h3>
+                            <span class="model-status preview" data-i18n="statusPreview">界面预览</span>
+                            <p class="model-desc" data-i18n="previewDesc">整机外壳与键盘预览，LCD 显示该机型尚未支持</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="pc506">
+                        <div class="model-img-wrap">
+                            <img src="res/PC506.png" alt="PC506" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">PC506</h3>
+                            <span class="model-status partial" data-i18n="statusPartial">部分支持</span>
+                            <p class="model-desc" data-i18n="pc506Desc">已验证日历、英汉查词、计算器和休眠唤醒，暂不支持应用导入及列表。</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="pc1010">
+                        <div class="model-img-wrap">
+                            <img src="res/PC1010.png" alt="PC1010" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">PC1010</h3>
+                            <span class="model-status partial" data-i18n="statusPartial">部分支持</span>
+                            <p class="model-desc" data-i18n="pc1010Desc">启动到主菜单，键盘、热键和词典/名片界面可用；暂不支持应用导入</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="pc1300">
+                        <div class="model-img-wrap">
+                            <img src="res/PC1300.png" alt="PC1300" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">PC1300</h3>
+                            <span class="model-status partial" data-i18n="statusPartial">部分支持</span>
+                            <p class="model-desc" data-i18n="pc1300Desc">按 N 保留数据，进入日历。已验证英汉词典输入和休眠唤醒，暂不支持应用导入及列表。</p>
+                        </div>
+                    </div>
+                    <div class="model-card" data-model="pc2300">
+                        <div class="model-img-wrap">
+                            <img src="res/PC2300.png" alt="PC2300" class="model-img">
+                        </div>
+                        <div class="model-info">
+                            <h3 class="model-name">PC2300</h3>
+                            <span class="model-status partial" data-i18n="statusPartial">部分支持</span>
+                            <p class="model-desc" data-i18n="pc2300Desc">按 N 保留数据，进入菜单。已验证英汉词典输入和休眠唤醒，暂不支持应用导入及列表。</p>
                         </div>
                     </div>
                 </div>
@@ -412,7 +708,20 @@
                                 <tr><td>PC1000</td><td><code>pc1000.rom</code> + <code>pc1000.nor</code></td><td>—</td></tr>
                                 <tr><td>CC800</td><td><code>obj.bin</code> + <code>cc800.fls</code></td><td>—</td></tr>
                                 <tr><td>NC2000</td><td><code>nc2000.nor</code> + <code>nc2000.nand</code> + <code>nc2000.nand0</code></td><td>—</td></tr>
+                                <tr><td>NC2600C</td><td><code>nc2600c.nor</code> + <code>nc2600c.nand</code></td><td><code>nc2600c.nand0</code></td></tr>
                                 <tr><td>NC3000</td><td><code>nc3000.nor</code> + <code>nc3000.nand</code></td><td><code>nc3000.nand0</code></td></tr>
+                                <tr><td>TC1000</td><td><code>tc1000.nor</code> + <code>tc1000.nand</code></td><td><code>tc1000.nand0</code></td></tr>
+                                <tr><td>TC1000S</td><td><code>tc1000s.nor</code> + <code>tc1000s.nand</code> / <code>obj.bin</code> + <code>nd.bin</code></td><td><code>tc1000s.nand0</code></td></tr>
+                                <tr><td>TC808</td><td><code>tc808.nor</code> + <code>tc808.nand</code></td><td><code>tc808.nand0</code></td></tr>
+                                <tr><td>PC530</td><td><code>obj</code> / <code>sys_obj.dat</code></td><td>—</td></tr>
+                                <tr><td>TC800</td><td><code>tc800.nor</code> + <code>tc800.nand</code></td><td><code>tc800.page12</code></td></tr>
+                                <tr><td>GP150</td><td><code>obj</code></td><td>—</td></tr>
+                                <tr><td>GP160</td><td><code>obj</code></td><td>—</td></tr>
+                                <tr><td>PC506</td><td><code>obj</code></td><td>—</td></tr>
+                                <tr><td>PC1010</td><td><code>obj.bin</code> + <code>nd.bin</code> + <code>nd.fls</code></td><td>—</td></tr>
+                                <tr><td>PC1300</td><td><code>obj.bin</code> + <code>nd.bin</code></td><td>—</td></tr>
+                                <tr><td>PC2300</td><td><code>obj.bin</code> + <code>nd.bin</code></td><td>—</td></tr>
+                                <tr><td>TC806</td><td>—（仅界面预览）</td><td>—</td></tr>
                             </tbody>
                         </table>
                     </div>

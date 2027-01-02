@@ -555,7 +555,36 @@ fn machine_model_tag(model: MachineModel) -> u8 {
         MachineModel::Pc1000 => 1,
         MachineModel::Cc800 => 2,
         MachineModel::Nc2000 => 3,
+        MachineModel::Nc2600c => 9,
         MachineModel::Nc3000 => 4,
+        MachineModel::Tc1000 => 5,
+        MachineModel::Tc1000s => 6,
+        MachineModel::Tc808 => 7,
+        MachineModel::Tc800 => 8,
+        MachineModel::Tc806 => 10,
+        MachineModel::Cc100 => 11,
+        MachineModel::Cc180 => 12,
+        MachineModel::Cc300 => 13,
+        MachineModel::Cc360 => 14,
+        MachineModel::Nc360 => 15,
+        MachineModel::Pc1000a => 16,
+        MachineModel::Pc110 => 17,
+        MachineModel::Pc120 => 18,
+        MachineModel::Pc200 => 19,
+        MachineModel::Pc220 => 20,
+        MachineModel::Pc260 => 21,
+        MachineModel::Pc270 => 22,
+        MachineModel::Pc500 => 23,
+        MachineModel::Pc530 => 24,
+        MachineModel::Pc560 => 25,
+        MachineModel::Pc700 => 26,
+        MachineModel::Gp150 => 27,
+        MachineModel::Gp160 => 28,
+        MachineModel::Pc505 => 29,
+        MachineModel::Pc506 => 30,
+        MachineModel::Pc1010 => 31,
+        MachineModel::Pc1300 => 32,
+        MachineModel::Pc2300 => 33,
     }
 }
 
@@ -902,7 +931,7 @@ pub extern "C" fn retro_load_game(info: *const RetroGameInfo) -> bool {
             }
         };
         #[cfg(not(target_os = "emscripten"))]
-        if content.is_some() && matches!(model, MachineModel::Nc2000 | MachineModel::Nc3000) {
+        if content.is_some() && (model.is_nc2000_family() || model.is_nc3000_family()) {
             report_error("This machine needs an explicit replacement target. Import the BIN in the desktop emulator.");
             return false;
         }
@@ -1293,7 +1322,8 @@ fn set_core_variables() {
     let variables = [
         RetroVariable {
             key: c"wqxemu_model".as_ptr(),
-            value: c"Machine Model (Restart); nc1020|pc1000|cc800|nc2000|nc3000".as_ptr(),
+            value: c"Machine Model (Restart); nc1020|pc1000|cc800|nc2000|nc2600c|nc3000|tc1000|tc1000s|tc808|tc800|tc806|cc100|cc180|cc300|cc360|nc360|pc1000a|pc110|pc120|pc200|pc220|pc260|pc270|pc500|pc530|pc560|pc700|gp150|gp160|pc505|pc506|pc1010|pc1300|pc2300"
+                .as_ptr(),
         },
         #[cfg(not(target_os = "emscripten"))]
         presentation::DEVICE_SHELL_OPTION,
@@ -1422,6 +1452,7 @@ mod tests {
                 MachineModel::Nc2000,
                 &["nc2000.nor", "nc2000.nand", "nc2000.nand0"][..],
             ),
+            (MachineModel::Nc2600c, &["nc2600c.nor", "nc2600c.nand"][..]),
             (MachineModel::Nc3000, &["nc3000.nor", "nc3000.nand"][..]),
         ];
         for (model, names) in canonical {
@@ -1439,7 +1470,7 @@ mod tests {
                 model,
                 MachineModel::Nc1020 | MachineModel::Pc1000 | MachineModel::Cc800
             );
-            let uses_nand = matches!(model, MachineModel::Nc2000 | MachineModel::Nc3000);
+            let uses_nand = model.is_nc2000_family() || matches!(model, MachineModel::Nc3000);
             assert_eq!(files.rom.is_some(), uses_rom, "{}", model.name());
             assert!(files.nor.is_some(), "{}", model.name());
             assert_eq!(files.nand.is_some(), uses_nand, "{}", model.name());
@@ -1494,6 +1525,7 @@ mod tests {
             MachineModel::Pc1000,
             MachineModel::Cc800,
             MachineModel::Nc2000,
+            MachineModel::Nc2600c,
             MachineModel::Nc3000,
         ] {
             assert_eq!(MachineModel::from_name(model.name()), Some(model));
@@ -1559,6 +1591,7 @@ mod tests {
             (MachineModel::Pc1000, 0x32),
             (MachineModel::Cc800, 0x32),
             (MachineModel::Nc2000, 0x13),
+            (MachineModel::Nc2600c, 0x13),
             (MachineModel::Nc3000, 0x13),
         ];
 

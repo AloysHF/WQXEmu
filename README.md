@@ -16,16 +16,16 @@
   <a href="https://qm.qq.com/q/LAO7DKAWUC"><img src="https://img.shields.io/badge/QQ%E7%BE%A4-Join%20Us-12B7F5?logo=tencent-qq&logoColor=white" alt="QQ Group"></a>
 </p>
 
-A Wenquxing (文曲星) electronic dictionary emulator written in Rust, using Low-Level Emulation (LLE) to run real firmware. Supports NC1020, PC1000, CC800, NC2000, and NC3000 models.
+A Wenquxing (文曲星) electronic dictionary emulator written in Rust, using Low-Level Emulation (LLE) to run real firmware. Supports NC1020, PC1000, CC800, NC2000, NC2600C, NC3000, TC1000, TC1000S, TC808, TC800, PC530, GP150, GP160, PC506, PC1010, PC1300 and PC2300 models, plus device-shell previews for TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505.
 
 ## Features
 
-- **6502/W65C02 CPU emulation** — cycle-accurate instruction execution with BCD support
+- **6502/W65C02 CPU emulation** — cycle-accurate instruction execution with BCD support, plus a dedicated 16-bit CPU core for TC800
 - **Bank-switched memory** — full memory map with NOR/NAND flash, RAM, and IO registers
-- **Multi-model architecture** — shared `Machine` trait with NC1020 / PC1000 / CC800 / NC2000 / NC3000 backends (PC1000 and CC800 boot to the main menu; NC1020/PC1000/CC800/NC2000/NC3000 support standby/wake)
-- **LCD display** — 160×80 pixel display with model-correct framebuffer placement, 4 grayscale levels, and ghosting effects
+- **Multi-model architecture** — shared `Machine` trait with NC1020 / PC1000 / CC800 / GP150 / GP160 / PC506 / NC2000 / NC2600C / PC1010 / PC1300 / PC2300 / NC3000 / TC1000 / TC1000S / TC808 / TC800 / PC530 backends (PC1000 and CC800 boot to the main menu; NC1020/PC1000/CC800/NC2000/NC2600C/NC3000/TC1000/TC1000S/TC808/PC530/PC1010/PC1300/PC2300/PC506/GP150/GP160 support standby/wake; PC1010 uses the NC2000 backend and boots to the main menu with its keypad and built-in hotkeys). Seventeen further models (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505) only boot a placeholder device shell whose LCD reports that the model is not supported yet
+- **LCD display** — 160×80 pixel display with model-correct framebuffer placement, 4 grayscale levels and ghosting on the classic models, and 16 grayscale levels on TC800
 - **Keyboard and controller input** — complete QWERTY keyboard matrix emulation and shared RetroPad bindings in the standalone app and RetroArch
-- **Device skins and virtual keypad** — the standalone app and RetroArch share the code-drawn device with a live LCD, interactive keys, and pressed-key highlights.
+- **Device skins and virtual keypad** — the standalone app and RetroArch share the code-drawn device with a live LCD, interactive keys, and pressed-key highlights. See [virtual keypad controls](docs/Standalone-Emulator.md#keyboard-controls) for PC506 click targets.
 - **Audio system** — SPDS104A DSP emulation with tone generation
 - **Timer system** — multiple timer sources with interrupt generation
 - **Persistent sessions** — optional compressed state files resume any supported model without modifying source dumps
@@ -65,7 +65,21 @@ tmp/system/
 | PC1000 | `pc1000.rom` + `pc1000.nor` |
 | CC800 | `obj.bin` + `cc800.fls` |
 | NC2000 | `nc2000.nor` + `nc2000.nand` + `nc2000.nand0` |
+| NC2600C | `nc2600c.nor` + `nc2600c.nand` (+ optional `nc2600c.nand0`) |
 | NC3000 | `nc3000.nor` + `nc3000.nand` (+ optional `nc3000.nand0`) |
+| TC1000 | `tc1000.nor` + `tc1000.nand` (+ optional `tc1000.nand0`) |
+| TC1000S | `obj.bin` + `nd.bin` or `tc1000s.nor` + `tc1000s.nand` (+ optional `tc1000s.nand0`) |
+| TC808 | `tc808.nor` + `tc808.nand` (+ optional `tc808.nand0`) |
+| PC530 | `obj` or `sys_obj.dat` (5 MiB) |
+| TC800 | `tc800.nor` + `tc800.nand` (+ optional `tc800.page12`) |
+| GP150 | `obj` |
+| GP160 | `obj` |
+| PC506 | `obj` |
+| PC1010 | `obj.bin` + `nd.bin` + `nd.fls` |
+| PC1300 | `obj.bin` + `nd.bin` |
+| PC2300 | `obj.bin` + `nd.bin` |
+| TC806 | No firmware required; boots the device-shell preview and shows a not-supported notice on the LCD |
+| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505 | No firmware required; same device-shell preview as TC806 |
 
 The folder name must match `--model` exactly, and the file names are matched
 byte-for-byte. Existing dumps keep their original names; only the folder
@@ -201,9 +215,11 @@ crates/
 │       └── machines/          # Per-model implementations
 │           ├── nc1020.rs      # NC1020 model
 │           ├── pc1000.rs      # PC1000 model
-│           ├── cc800.rs       # CC800 model
-│           ├── nc2000.rs      # NC2000 model
-│           └── nc3000.rs      # NC3000 model
+│           ├── cc800.rs       # CC800 / PC530 / PC506 / GP150 / GP160
+│           ├── nc2000.rs      # NC2000 / NC2600C / PC1010 / PC1300 / PC2300 models
+│           ├── nc3000.rs      # NC3000 / TC1000 / TC1000S / TC808 models
+│           ├── tc800.rs       # TC800 model (16-bit CPU)
+│           └── preview.rs     # Shared placeholder for the 17 device-shell preview models (TC806, CC100 … PC505)
 ├── wqxemu/                    # Standalone binary (→ wqx-emu)
 │   └── src/
 │       └── main.rs            # Window loop and CLI frontend
@@ -224,12 +240,42 @@ For detailed architecture information, see [ARCHITECTURE.md](docs/ARCHITECTURE.m
 | PC1000 | ✅ Working | <img src="res/PC1000.png" width="120"> | Boots to menu, keyboard/NOR and standby/wake work |
 | CC800 | ✅ Working | <img src="res/CC800.png" width="120"> | Boots to menu, keyboard/NOR and standby/wake work |
 | NC2000 | ✅ Working | <img src="res/NC2000.png" width="120"> | Boots to the clock, navigates the application list and supports standby/wake |
+| NC2600C | ✅ Working | <img src="res/NC2600C.png" width="120"> | Boots to menu, application list navigation and standby/wake work |
 | NC3000 | ✅ Working | <img src="res/NC3000.png" width="120"> | Boots to clock screen, standby/wake works |
+| TC1000 | ✅ Working | <img src="res/TC1000.png" width="120"> | Boots to menu after first-boot storage preparation and standby/wake |
+| TC1000S | ✅ Working | <img src="res/TC1000S.png" width="120"> | Desktop firmware boots to the menu after N and power wake. Right selects the next dictionary. Hardware dump unverified. |
+| TC808 | ⚠️ Partial | <img src="res/TC808.png" width="120"> | Shares the TC1000 backend with TC808 flash ID and NAND marker; no hardware dump verified |
+| TC800 | ✅ Working | <img src="res/TC800.png" width="120"> | Boots to menu, 16-level grayscale LCD and keyboard work |
+| TC806 | 🚧 Preview | <img src="res/TC806.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| CC100 | 🚧 Preview | <img src="res/CC100.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| CC180 | 🚧 Preview | <img src="res/CC180.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| CC300 | 🚧 Preview | <img src="res/CC300.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| CC360 | 🚧 Preview | <img src="res/CC360.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| NC360 | 🚧 Preview | <img src="res/NC360.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| PC1000A | 🚧 Preview | <img src="res/PC1000A.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| PC110 | 🚧 Preview | <img src="res/PC110.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| PC120 | 🚧 Preview | <img src="res/PC120.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| PC200 | 🚧 Preview | <img src="res/PC200.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| PC220 | 🚧 Preview | <img src="res/PC220.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| PC260 | 🚧 Preview | <img src="res/PC260.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| PC270 | 🚧 Preview | <img src="res/PC270.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| PC500 | 🚧 Preview | <img src="res/PC500.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| PC530 | ✅ Working | <img src="res/PC530.png" width="120"> | Calendar, dictionary lookup, keyboard and power wake work |
+| PC560 | 🚧 Preview | <img src="res/PC560.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| PC700 | 🚧 Preview | <img src="res/PC700.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| GP150 | ⚠️ Partial | <img src="res/GP150.png" width="120"> | Boots to the icon menu. Navigation and dictionary menus tested. No touch input or application import. |
+| GP160 | ⚠️ Partial | <img src="res/GP160.png" width="120"> | Press Esc at the opening sentence to reach the menu. The 160×160 LCD is downsampled to 160×80. Navigation and dictionary menus tested. No touch input or application import. |
+| PC505 | 🚧 Preview | <img src="res/PC505.png" width="120"> | Device shell and keyboard preview only; the LCD shows a not-supported notice and native emulation is not available yet |
+| PC506 | ⚠️ Partial | <img src="res/PC506.png" width="120"> | Calendar, English dictionary lookup, calculator and standby/wake tested. No application import or listing. |
+| PC1010 | ⚠️ Partial | <img src="res/PC1010.png" width="120"> | Boots to the menu; keypad, built-in hotkeys and dictionary/name-card screens work; application import is not supported |
+| PC1300 | ⚠️ Partial | <img src="res/PC1300.png" width="120"> | Press N to keep data and open the calendar. English dictionary input and standby/wake tested. No application import or listing. |
+| PC2300 | ⚠️ Partial | <img src="res/PC2300.png" width="120"> | Press N to keep data and open the menu. English dictionary input and standby/wake tested. No application import or listing. |
 
 | Status | Description |
 |--------|-------------|
 | ✅ Working | Model boots and runs correctly |
 | ⚠️ Partial | Model boots but has issues |
+| 🚧 Preview | Device shell is drawn and the model boots to a placeholder screen |
 | ❌ Not Working | Model does not boot or crashes |
 
 ## Contributing

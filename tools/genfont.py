@@ -17,6 +17,8 @@ def find_font(*candidates):
 # Latin / symbol font — must cover Unicode superscripts and math symbols.
 LATIN_FONT = find_font(
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    r"C:\Windows\Fonts\segoeui.ttf",
+    r"C:\Windows\Fonts\seguisym.ttf",
     r"C:\Windows\Fonts\msyh.ttc",
     "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
 )
@@ -42,7 +44,46 @@ STRINGS = [
     "符号", "空格", "继续", "报文", "事件", "闹钟", "变焦", "反查", "录音",
     "剑桥", "根查字", "解析", "词库", "学习", "系统", "帮助", "零点", "翻页",
     "查看", "翻译", "双解", "英解", "汉解", "税", "合",
-    "复读", "朗读", "变速", "暂停",
+    "复读", "朗读", "变速", "暂停", "际",
+    # TC1000 / TC1000S / TC808 / TC806 / TC800 shell labels.
+    "全真人发音", "纯音王", "完整内置", "新华词典", "剑桥美国英语词典", "资讯",
+    "百科", "新华", "美音", "英音", "数码辞典", "相关字", "美式发音", "英式发音",
+    "娱乐", "助理", "目录", "辞库", "U盘", "录音笔", "慢三", "慢二", "慢一",
+    "正常", "快一", "新增", "编辑", "反义", "复数", "开关", "该机型尚未支持",
+    "中/英", "返回", "同义", "上市", "触摸", "辞典", "汉字", "发音王", "英汉双解",
+    "新旧", "空白", "文字", "大小", "亮度", "对比度", "自动", "关机", "开机",
+    "角度", "视听教材", "数码辞典",
+    # CC100 shell labels (traditional Chinese) and weekday strip.
+    "日一二三四五六", "文曲星電子字典", "計算", "換算", "時間", "電話",
+    "其他", "遊戲", "英漢", "漢英",
+    # PC110 shell labels.
+    "數", "輸",
+    # CC180 shell labels.
+    "练习", "扩展", "其它", "汉英",
+    # CC360 shell labels.
+    "应试", "秘书", "成语", "时态", "片语",
+    # PC120 lid print labels.
+    "功杂电能话项区单及和唐宋诗邮位制器声密按期显示汇率簿进量键下两个之从公再到加后向或所择拼排方次浏消然状览认选释错需",
+    "（），。、〈〉▲▶▼◀",
+    # GP150 keypad labels.
+    "热键",
+    # PC700 (traditional) lid and deck labels.
+    "刪哈報壓學專庫族業測發稅級統網繼續義習般號記設詞變資路載選項驗務升",
+    # PC560 deck labels.
+    "建℃",
+    # PC530 lid captions.
+    "世精经",
+    # PC500 lid and key captions.
+    "捷签档",
+    # PC270 lid items and pill captions.
+    "忆线发音",
+    # PC260 lid badges and warranty line.
+    "万组智享保信凭卡印受售场息有的盖章质",
+    # PC200 lid print and key labels.
+    "历台训生不则规备忘帐本储蓄背会约念纪定每商用表课份秒类前当联作可存操清值切殊特余况剩情收种及",
+    "；“”",
+    # PC2300 keypad arrows.
+    "左右",
 ]
 LABEL_SIZES = [12, 14, 16, 20, 22, 24, 28, 34, 40, 48, 52, 58, 68, 72]
 BRAND_SIZES = [22, 34, 40, 48, 52, 58, 68, 72]
@@ -65,6 +106,11 @@ for size in LABEL_SIZES:
 for size in BRAND_SIZES:
     jobs += [(ch, size, BRAND_FONT) for ch in BRAND]
 
+jobs += [(ch, 20, CJK_FONT) for ch in "搜索"]
+jobs += [(ch, 14, CJK_FONT) for ch in "授权"]
+# PC700 phonetic key labels.
+jobs += [(ch, 14, CJK_FONT) for ch in "ㄆㄅㄊㄉㄍˇㄐˋㄔㄓㄗˊㄧ˙ㄛㄟㄣㄦㄇㄋㄎㄑㄕㄘㄨㄜㄠㄈㄌㄏㄒㄖㄙㄩㄝㄡ"]
+jobs += [(ch, 16, CJK_FONT) for ch in "即确"]
 jobs.sort(key=lambda job: (ord(job[0]), job[1]))
 
 def rasterize(ch, size, font_file):

@@ -454,8 +454,12 @@ Real-Time Clock registers.
 
 `Machine` is the trait a model must implement:
 
-- `model()` / `MachineModel` — stable model identifier
-  (`nc1020`, `pc1000`, `cc800`, `nc2000`, `nc3000`)
+- `model()` / `MachineModel` — stable model identifier (`nc1020`, `pc1000`,
+  `cc800`, `nc2000`, `nc2600c`, `pc1010`, `nc3000`, `tc1000`, `tc1000s`, `tc808`,
+  `tc800`, `pc530`, plus the device-shell previews `tc806`, `cc100`, `cc180`, `cc300`,
+  `cc360`, `nc360`, `pc1000a`, `pc110`, `pc120`, `pc200`, `pc220`, `pc260`,
+  `pc270`, `pc500`, `pc560`, `pc700`, `pc505`). `MachineModel::is_preview()`
+  marks the seventeen preview-only models, which boot without firmware.
 - `load_rom(&RomFiles)` — load ROM / NOR / NAND dumps
 - `reset()` / `step(&mut Cpu)` — reset and execute one instruction
 - `end_of_frame(&mut Cpu)` — per-frame LCD copy and wake-up handling
@@ -473,8 +477,9 @@ obtain it from `RomFiles::for_model`, which resolves the fixed layout:
 pub struct RomFiles {
     pub rom: Option<PathBuf>,   // NC1020/PC1000 system ROM
     pub nor: Option<PathBuf>,   // NOR Flash dump
-    pub nand: Option<PathBuf>,  // NC2000/NC3000 NAND dump
-    pub nand0: Option<PathBuf>, // NC2000/NC3000 first NAND plane
+    pub nand: Option<PathBuf>,  // NAND dump for NAND-based models
+    pub nand0: Option<PathBuf>, // first NAND plane for NAND-based models
+    pub page12: Option<PathBuf>, // TC800 Page12 NOR dump
 }
 ```
 
@@ -485,8 +490,18 @@ pub struct RomFiles {
 | `nc1020.rs` | 24MB ROM (`obj_lu.bin`) + 1MB NOR (`nc1020.fls`) | Complete, boots to menu |
 | `pc1000.rs` | 12MB ROM (`pc1000.rom` = obj1+obj2+obj3) + 512KB NOR | Complete, boots to menu, keyboard + NOR work |
 | `cc800.rs` | 16MB ROM (`obj.bin`) + 512KB NOR (`cc800.fls`) | Complete, boots to menu, keyboard + NOR work |
-| `nc2000.rs` | NOR + NAND (`*.nor` / `*.nand`) | Boots to clock screen, standby/wake works |
+| `nc2000.rs` (NC2000 / NC2600C) | NOR + NAND (`*.nor` / `*.nand`) | NC2000 boots to clock screen; NC2600C boots to menu; standby/wake works |
+| `cc800.rs` (GP150) | 16 MiB ROM (`obj`) | Boots to the icon menu. Navigation and dictionary menus tested. No touch input or application import. |
+| `cc800.rs` (GP160) | 16 MiB ROM (`obj`) | Press Esc at the opening sentence to reach the menu. The 160×160 LCD is downsampled to 160×80. Navigation and dictionary menus tested. No touch input or application import. |
+| `cc800.rs` (PC506) | 4 MiB ROM (`obj`) | Calendar, English dictionary lookup, calculator and standby/wake tested. No application import or listing. |
+| `nc2000.rs` (PC1010) | 512KB NOR (`obj.bin`) + two NAND parts (`nd.bin`, `nd.fls`) | Boots to menu; keypad, hotkeys and dictionary/name-card screens work; application import is not supported |
+| `nc2000.rs` (PC1300) | 1 MiB NOR (`obj.bin`) and NAND (`nd.bin`) | Press N to keep data and open the calendar. English dictionary input and standby/wake tested. No application import or listing. |
+| `nc2000.rs` (PC2300) | 1 MiB NOR (`obj.bin`) and NAND (`nd.bin`) | Press N to keep data and open the menu. English dictionary input and standby/wake tested. No application import or listing. |
 | `nc3000.rs` | 1MB NOR + ~66MB NAND (`*.nor` / `*.nand`) | Boots to clock screen, standby/wake works |
+| `nc3000.rs` (TC1000 / TC1000S / TC808) | 1MB NOR + 32MB/64MB NAND (`*.nor` / `*.nand`) | TC1000 boots to menu after first-boot storage preparation and standby/wake; TC1000S/TC808 share the backend |
+| `tc800.rs` | 2.38MB NOR + ~33MB NAND + optional 128KB Page12 (`*.nor` / `*.nand` / `*.page12`) | Boots to menu, 16-level grayscale LCD and 8×8 keyboard work |
+| `cc800.rs` (PC530) | 5 MiB `obj` or `sys_obj.dat` | Calendar, English dictionary and standby/wake |
+| `preview.rs` (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505) | None (boots without firmware) | Device-shell preview only: the shell and keypad are drawn, the LCD shows a not-supported notice; native emulation is not available yet |
 
 ### NC1020
 
@@ -617,6 +632,94 @@ pub struct RomFiles {
   visible without frame alternation, and an explicit ON/OFF power cycle wakes
   to a persistently visible screen.
 
+### TC1000, TC1000S and TC808
+
+- These models share the NC3000 memory map, IO register model, NOR/NAND
+  controllers, keypad matrix and 64 Hz frame schedule, so `nc3000.rs` keeps a
+  per-model variant instead of duplicating the backend.
+- Differences handled by the variant: the NAND first-plane marker written when
+  `nand0` is absent (`ggv tc1000`, `ggv tc1001
+`, `ggv tc808
+`), and the
+  NAND READ_ID bytes returned by the selected flash chip.
+- The TC1000-family NAND allocation header uses signature byte `0x7B` and
+  accepts both the 32MB (65,472 pages) and 64MB (131,072 pages) layouts.
+  Application listing and replacement key off this signature instead of the
+  NC3000 `0x7A` layout.
+- The TC1000 keypad adds a repeat key at matrix position (7,2); the shared
+  code skin labels the device with the selected model name.
+- TC1000 cold boot shows a storage-preparation message, enters standby, and
+  enters the main menu after a power-key wake-up. TC1000S also accepts the
+  desktop pair `obj.bin` and `nd.bin` when both named flash files are absent.
+  Its keyboard timebase runs before timer setup. Press N to preserve data,
+  wait for verification and press power to reach the menu. TC808 and TC1000S
+  hardware dumps remain unverified.
+- The persisted-state variant field is skipped by serde so existing NC3000
+  session files keep their binary layout.
+
+### TC800
+
+- TC800 is an independent architecture rather than a 6502 machine: it runs a
+  16-bit CPU core at 51.6096 MHz with a 30 Hz frame rate, driven from
+  `Machine::step()` without using the shared 6502 `Cpu`.
+- Storage consists of the NOR flash, the NAND flash, and the optional Page12
+  state: 2,490,368 bytes of NOR, 34,603,008 bytes of NAND (528-byte pages),
+  and a 131,072-byte Page12 NOR window. The NOR reset vector is read from the
+  end of the NOR image.
+- The LCD is 160×80 with 16 grayscale levels in addition to the 1-bit mode.
+  Grayscale frames are published through the LCD RGBA override; the classic
+  models keep the 1-bit path.
+- Peripherals cover the audio channels and timer A interrupt, UART, RTC,
+  NAND controller, GPIO, keypad scan matrix and Page12 NOR state machine.
+  IRQ lines 0, 4, 5, 6 and 7 map to audio, timer A, key, RTC/timebase and RTC
+  events respectively.
+- The machine is exposed through the shared `Machine` trait, and the
+  standalone, libretro and browser frontends select it like any other model.
+- Because the firmware is large, libretro save states serialize only CPU, RAM
+  and peripheral state through a compact snapshot; the firmware set is bound
+  by a fingerprint instead of being copied into the state.
+
+### PC530
+
+The loader prefers `obj` over `sys_obj.dat`. Each 32 KiB bank stores the two
+16 KiB halves in reverse order. Unpopulated banks read as 0xFF. The device
+shares the CC800 CPU and bank windows. Its LCD reads 48 rows of 14 bytes
+and expands them to the common 160×80 output. Port 4 selects seven rows,
+Port 0 reads columns and the wake scan runs in reverse. The indexed RTC
+and keyboard interrupt vector use registers 0x3D–0x3F. The timing is an
+approximation based on desktop firmware. Application installation is unavailable.
+
+### Device-shell preview models
+
+The available 4 MiB PC505 image has no verified boot mapping. The two bank
+layouts used by the existing 6502 backends yield reset addresses `0x3A45`
+and `0x3A3A`, both in RAM. A test with the PC506 layout produced no LCD
+output after 200 frames. PC505 stays in preview until a raw image with a
+known reset entry or a documented boot mapping is available.
+
+- TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200,
+  PC220, PC260, PC270, PC500, PC560, PC700, PC505 have no native emulation
+  yet. They share `machines/preview.rs`, whose `PreviewMachine` implements the
+  `Machine` trait as a placeholder so the model can be selected and started
+  without firmware: it accepts an empty `RomFiles` set, ignores key presses
+  and repaints a fixed 160×80 notice ("该机型尚未支持") every frame. The UI
+  renders that notice as a toggleable screen overlay (`--preview-notice
+  on|off`, default `on`); turning it off leaves the unpowered LCD glass and
+  does not affect models with firmware emulation.
+- State handling is intentionally minimal: save states carry the default
+  CPU snapshot, persistent sessions only store a format version, and both
+  restore paths repaint the notice. Application listing is empty and
+  installation is rejected.
+- Each preview model has its own `wqxemu-ui/src/code_skin/<model>.rs` module
+  exporting a `key_region()` hit-test geometry and a `draw()` routine that
+  renders the shell, the printed legends and the keypad, including the
+  rotated key captions used on PC110/PC120. The LCD stays at the model's
+  glass rectangle and shows the not-supported notice; the green notice glyphs
+  are 16×16 bitmaps embedded in `preview.rs`.
+- `wqxemu-ui/src/lib.rs` keeps a `SkinSpec` (screen rectangle plus LCD
+  colours) and a key-region dispatch entry per preview model, and the
+  compatibility table in the README lists them as 🚧 Preview.
+
 ### NC2000
 
 - No large ROM dump; firmware lives on NOR + NAND. Banks 0x00-0x0F select
@@ -649,13 +752,71 @@ pub struct RomFiles {
   enters standby and wakes on key press. UART and infrared file transfer are
   outside the current emulation scope.
 
+### NC2600C
+
+- NC2600C shares the NC2000 memory map, IO register model, keypad matrix and
+  NAND controller, so `nc2000.rs` keeps a per-model variant instead of a
+  separate backend. The variant is skipped by serde to preserve existing
+  NC2000 session files.
+- The firmware identifies its first NAND plane with the `ggv nc2010` marker
+  instead of `ggv nc2000`. When `nc2600c.nand0` is absent, the emulator
+  synthesizes the 64-page first plane and writes this marker.
+- The main NAND dump is 32MB (65,472 pages) and uses the NC2000 allocation
+  signature `0x79`; application listing and replacement accept both 65,472
+  and 65,536 pages.
+- The NC2600C 3.2 firmware boots to the icon menu, lists its NAND
+  applications, and supports standby/wake through the shared NC2000 path.
+  The code skin has its own `code_skin/nc2600c.rs` shell drawn from
+  `res/NC2600C.png`.
+
+### PC2300
+
+The 32 NOR banks share the NC2000 memory map. NAND starts at page 64 after two reserved 32-page blocks. The keypad and NAND ports follow the PC1010 layout. Press N to keep data and open the menu. English dictionary input and standby/wake tested. No application import or listing. Formatting, speech and network access are unverified.
+
+### GP150
+
+The first four banks contain the system code. Banks 4–127 expose writable flash with 4 KiB sectors. An idle serial receive status lets the boot monitor time out. The display reads 160×80 pixels at `0x09c0`. Port 1 selects the directional and Enter/Esc keys. Handwriting, direct touch shortcuts and application management are unavailable.
+
+### GP160
+
+The GP160 uses the GP150 flash layout. The display reads 160×160 pixels at `0x1060`. Pairs of scanlines are averaged for the shared 160×80 surface. Port 0 selects rows for navigation and wake keys. Handwriting, direct touch shortcuts and application management are unavailable.
+
+### PC506
+
+The 4 MiB image uses 128 banks with swapped 16 KiB halves. The 112×48 LCD reads 14 bytes per row from RAM at `0x0560`. Port 1 selects seven keyboard rows. Column zero is active low on LCD control bit 0 during scanning and signals wake with all rows low. Speech and persistent data have not been verified.
+
+### PC1300
+
+The 32 NOR banks share the NC2000 memory map. NAND starts at page 64 after two reserved 32-page blocks. The keypad and NAND ports follow the PC1010 layout. Press N to keep data and open the calendar. English dictionary input and standby/wake tested. No application import or listing. Formatting, speech and network access are unverified.
+
+### PC1010
+
+- PC1010 shares the NC2000-family 6502 core, memory map and LCD layout but
+  varies hardware details in `nc2000.rs`. Its firmware is a 512 KiB
+  half-page-swapped NOR (`obj.bin`; reset vector at 0xFFF4 jumps to 0xE0A5)
+  plus two NAND image parts: `nd.bin` fills logical pages from page 0 and
+  `nd.fls` continues at logical page 0x6E80 after one reserved block.
+- The NAND controller is wired to control port 0x1E (CLE bit 0, ALE bit 1)
+  and data port 0x39. The DSP interface sits at 0x20-0x23. The battery
+  selector at 0x1C reports a healthy pack above threshold 16 (24 is used),
+  matching the firmware's sweep.
+- `LAYOUT_PC1010` describes the six-row physical keypad (54 keys). Keys in
+  matrix column 0 (the top hotkey strip and ON/OFF) are read through the low
+  bit of port 3 (0x0B), which goes low when the scanned row's column-0 key
+  is pressed.
+- Verified with the PC1010 firmware: first-run prompt, main menu, all six
+  hotkeys and ON/OFF, dictionary submenu and input screen, and the empty
+  name-card screen. Application listing and import are not supported for
+  PC1010 yet; persistent sessions still store the full NAND, NOR and hardware
+  state.
+
 ### Offline flash import
 
 Both frontends use the core's application installer to update the device's
 writable flash before the firmware boots. Device sessions persist the
 modified flash, and source firmware files are opened read-only.
-On NC2000 and NC3000, the tool resolves directory slots and the target's
-existing block allocation through active NOR records. The NAND output
+On NC2000, NC2600C, NC3000 and the TC1000 family, the tool resolves directory slots and
+the target's existing block allocation through active NOR records. The NAND output
 updates the selected directory entry and its data pages, including their
 ECC and checksums. See [Flash Import](Flash-Import.md).
 
@@ -706,7 +867,23 @@ its system directory:
     ├── cc800/{obj.bin, cc800.fls}
     ├── pc1000/{pc1000.rom, pc1000.nor}
     ├── nc2000/{nc2000.nor, nc2000.nand, nc2000.nand0}
-    └── nc3000/{nc3000.nor, nc3000.nand[, nc3000.nand0]}
+    ├── nc2600c/{nc2600c.nor, nc2600c.nand[, nc2600c.nand0]}
+    ├── nc3000/{nc3000.nor, nc3000.nand[, nc3000.nand0]}
+    ├── tc1000/{tc1000.nor, tc1000.nand[, tc1000.nand0]}
+    ├── tc1000s/{tc1000s.nor, tc1000s.nand[, tc1000s.nand0]}
+    ├── tc808/{tc808.nor, tc808.nand[, tc808.nand0]}
+    ├── pc530/obj  # or sys_obj.dat
+    ├── tc800/{tc800.nor, tc800.nand[, tc800.page12]}
+    ├── gp150/obj
+    ├── gp160/obj
+    ├── pc506/obj
+    ├── pc1010/{obj.bin, nd.bin, nd.fls}
+    ├── pc1300/{obj.bin, nd.bin}
+    ├── pc2300/{obj.bin, nd.bin}
+    └── tc806/ (no firmware required; the same applies to the other
+        device-shell previews: cc100, cc180, cc300, cc360, nc360, pc1000a,
+        pc110, pc120, pc200, pc220, pc260, pc270, pc500, pc560,
+        pc700, pc505)
 ```
 
 The NC1020 and CC800 system ROMs keep their historical dump names
@@ -718,7 +895,8 @@ byte-for-byte, so `WQXEmu/`, `NC1020/` or `OBJ_LU.BIN` are rejected even on a
 case-insensitive filesystem. Every missing required file is reported.
 
 - Standalone frontend: `--system-dir <DIR>` (default `system`) and
-  `--model nc1020|pc1000|cc800|nc2000|nc3000` (default `nc1020`).
+  `--model nc1020|pc1000|cc800|nc2000|nc2600c|nc3000|tc1000|tc1000s|tc808|tc800|tc806|cc100|cc180|cc300|cc360|nc360|pc1000a|pc110|pc120|pc200|pc220|pc260|pc270|pc500|pc530|pc560|pc700|gp150|gp160|pc505|pc506|pc1010|pc1300|pc2300`
+  (default `nc1020`).
 - Libretro frontend: reads the `wqxemu_model` core option, resolves that
   model's files under the frontend system directory, and starts without
   content. The core accepts `retro_load_game(NULL)` and ignores any content
@@ -742,6 +920,12 @@ Both frontends sample the same RetroPad bindings through
 
 The standalone app and native libretro core both use `wqxemu-ui` to draw the
 model's code skin, composite the live LCD, and hit-test the pictured keys.
+Every model's shell lives in `wqxemu-ui/src/code_skin/` as its own module
+(`nc1020.rs`, `pc1000.rs`, `cc800.rs`, `nc2000.rs`, `nc2600c.rs`, `nc3000.rs`,
+`tc1000.rs`, `tc808.rs`, `tc800.rs`, `tc806.rs`, `cc100.rs` … `pc2300.rs`),
+each exporting its own key geometry and drawing routine. The preview-only
+models additionally carry their printed legends and, where the device needs
+them, rotated key captions.
 The native libretro core converts normalized
 `RETRO_DEVICE_POINTER` coordinates to the shared canvas and switches between
 the device framebuffer and the raw LCD using libretro video geometry. The

@@ -112,7 +112,17 @@ fn layout<'a>(
     let pages = nand.len() / PAGE_SIZE;
     let (nor_len, signature, supported_pages) = match model {
         Model::Nc2000 => (0x80000, 0x79, pages == 65536),
+        // NC2600C keeps the NC2000 allocation signature; its 32MB dump
+        // stores 65,472 main pages alongside a separate 64-page NAND0.
+        Model::Nc2600c => (0x80000, 0x79, matches!(pages, 65472 | 65536)),
         Model::Nc3000 => (0x100000, 0x7a, matches!(pages, 131008 | 131072)),
+        // TC1000 family: the allocation header carries its own signature byte
+        // (0x7B on TC1000) and the NAND may be the 32MB or 64MB variant.
+        Model::Tc1000 | Model::Tc1000s | Model::Tc808 => (
+            0x100000,
+            0x7b,
+            matches!(pages, 65472 | 65536 | 131008 | 131072),
+        ),
         _ => bail!("This model has no supported NAND layout"),
     };
     if nor.len() != nor_len
@@ -159,7 +169,7 @@ pub fn list(model: Model, nor: &[u8], nand: &[u8]) -> Result<Vec<String>> {
         .filter(|entry| entry.name.ends_with(b".bin"))
         .map(|entry| display_name(entry.name))
         .collect();
-    if model == Model::Nc3000 {
+    if model.is_nc3000_family() {
         if let Some(lava) = layout(model, nor, nand, LAVA_DIR)? {
             names.extend(
                 directory_entries(nand, lava.directory)?
