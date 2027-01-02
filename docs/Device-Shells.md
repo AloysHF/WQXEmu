@@ -150,14 +150,24 @@ A shell is accepted when **both** hold:
 
 ### Measure the MAE
 
-Capture a blank-shell PNG at a scale giving a device box of at least 1200
-pixels (scale 10 fits most portrait models; the landscape CC100 and PC110 need
-a larger scale), then run the comparison script from the repository root
-(Pillow and NumPy required):
+Pass the built emulator to the comparison script (Pillow and NumPy required);
+it auto-detects the smallest `--scale` giving a device box of about 1200
+pixels for each model, renders blank-shell PNGs into `tmp/work/render`, writes
+the sheets into `tmp/work/shell-compare`, and prints every MAE:
+
+```sh
+cargo build --workspace --release
+python scripts/gen-shell-compare.py --emulator target/release/wqx-emu.exe PC505
+```
+
+Omit the model id to score every `res/*.png` at once (with a summary line);
+`--render-dir` and `--out-dir` default to `tmp/work/render` and
+`tmp/work/shell-compare`. You can also render manually at a chosen `--scale`
+and omit `--emulator` to score existing PNGs:
 
 ```sh
 wqx-emu --model pc505 --shell-only --scale 10 --screenshot tmp/work/render/PC505.png
-python scripts/gen-shell-compare.py --render-dir tmp/work/render --out-dir tmp/work/shell-compare PC505
+python scripts/gen-shell-compare.py PC505
 ```
 
 The score is the mean absolute RGB error over a 1200-pixel-high canvas whose
@@ -207,7 +217,7 @@ include `code_skin_renders_every_model_at_desktop_size`,
    `draw`; declare the silhouette in `code_skin::device_rect`.
 4. Register it in `code_skin::render`.
 5. Draw from measurements; make every layout key clickable.
-6. Export the render, build the comparison sheet, iterate until MAE < 17 and
+6. Run the comparison script with `--emulator`, iterate until MAE < 17 and
    the sheet reads as a visual match.
 7. Verify every legend and caption is readable and non-overlapping.
 8. Run the four CI commands; commit the skin and the reference photo.
