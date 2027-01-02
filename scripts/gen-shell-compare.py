@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Build side-by-side REF / CODE RENDER comparison sheets for drawn device shells.
 
-For each model id the reference photo in res/<MODEL>.png is composited on the
-window background and aspect-fitted (contain, centred) into the 1086x1448 skin
-canvas, matching the coordinate space the code skin is drawn in. The render
-comes from --render-dir (notice-off code-rendered skin PNGs), resized to the
-same canvas; MAE is the mean absolute RGB error over that fixed canvas, so the
-measurement is independent of the render's pixel resolution. The sheet is
-written to --out-dir with the MAE in the header.
+The score is the device-normalised MAE: the reference photo in res/<MODEL>.png
+is cropped to its alpha bounding box (alpha > 16) and composited on the
+uniform background #F0F0F0; the render from --render-dir is cropped to its
+non-background bounding box (any channel differs from #F0F0F0 by more than 4).
+The scoring canvas is SCORE_H (1200) pixels high and as wide as the reference
+box's aspect ratio: the reference box fills it, while the render box is
+contained (never stretched) and centred. MAE is the mean absolute RGB error
+over that canvas. The render box must be at least SCORE_H pixels high, so use
+a large enough --scale; the printed score and the sheet header use the same
+unrounded value, and --height only resizes the displayed panels.
 
 Run from the repository root, e.g.:
     python scripts/gen-shell-compare.py --render-dir tmp/work/render pc505
@@ -20,12 +23,13 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-REF_BG = (240, 240, 240)
+BG = (0xF0, 0xF0, 0xF0)
 PAGE_BG = (245, 246, 248)
 INK = (32, 36, 43)
-CANVAS_W = 1086
-CANVAS_H = 1448
 HEADER_H = 44
+SCORE_H = 1200
+ALPHA_THRESHOLD = 16
+BG_TOLERANCE = 4
 PANEL_H = 1000
 GAP = 16
 
@@ -54,15 +58,66 @@ def find_image(directory, model):
     return None
 
 
-def reference_canvas(res_path):
-    """Composite the RGBA reference on REF_BG and aspect-fit into the skin canvas."""
-    ref = Image.open(res_path).convert("RGBA")
-    base = Image.new("RGBA", ref.size, REF_BG + (255,))
-    comp = Image.alpha_composite(base, ref).convert("RGB")
-    comp.thumbnail((CANVAS_W, CANVAS_H), Image.LANCZOS)
-    canvas = Image.new("RGB", (CANVAS_W, CANVAS_H), REF_BG)
-    canvas.paste(comp, ((CANVAS_W - comp.size[0]) // 2, (CANVAS_H - comp.size[1]) // 2))
-    return canvas
+def bounding_box(mask):
+    ys, xs = np.where(mask)
+    if xs.size == 0:
+        return None
+    return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+
+
+def crop_reference(path):
+    """Crop the reference photo to its alpha bounding box on the uniform background."""
+    ref = Image.open(path).convert("RGBA")
+    alpha = np.asarray(ref)[:, :, 3]
+    box = bounding_box(alpha > ALPHA_THRESHOLD)
+    if box is None:
+        raise ValueError(f"{path}: reference image is fully transparent")
+    base = Image.new("RGBA", ref.size, (*BG, 255))
+    base.alpha_composite(ref)
+    return base.convert("RGB").crop(box)
+
+
+def crop_render(path):
+    """Crop the render to its non-background box; require native scoring resolution."""
+    render = Image.open(path)
+    if render.mode == "RGBA":
+        base = Image.new("RGBA", render.size, (*BG, 255))
+        base.alpha_composite(render)
+        render = base
+    render = render.convert("RGB")
+    pixels = np.asarray(render, dtype=np.int16)
+    diff = np.abs(pixels - np.array(BG, dtype=np.int16)).max(axis=2)
+    box = bounding_box(diff > BG_TOLERANCE)
+    if box is None:
+        raise ValueError(f"{path}: render image is flat background")
+    cropped = render.crop(box)
+    # Rounded or anti-aliased edges can trim a few rows from a render exported
+    # at exactly SCORE_H pixels; allow a 1% margin before requiring more scale.
+    if cropped.height < SCORE_H * 0.99:
+        raise ValueError(
+            f"{path}: render device box is {cropped.height}px high, needs about "
+            f"{SCORE_H}px; export with a larger --scale"
+        )
+    return cropped
+
+
+def compare(reference, render):
+    width = round(SCORE_H * reference.width / reference.height)
+    height = SCORE_H
+    scored_ref = reference.resize((width, height), Image.LANCZOS)
+    scale = min(width / render.width, height / render.height)
+    render_w = max(1, round(render.width * scale))
+    render_h = max(1, round(render.height * scale))
+    scaled_render = render.resize((render_w, render_h), Image.LANCZOS)
+    scored_render = Image.new("RGB", (width, height), BG)
+    scored_render.paste(scaled_render, ((width - render_w) // 2, (height - render_h) // 2))
+    mae = float(
+        np.abs(
+            np.asarray(scored_ref, dtype=np.float32)
+            - np.asarray(scored_render, dtype=np.float32)
+        ).mean()
+    )
+    return mae, scored_ref, scored_render
 
 
 def build(model, res_dir, render_dir, out_dir, height):
@@ -73,17 +128,12 @@ def build(model, res_dir, render_dir, out_dir, height):
     if render_path is None:
         raise FileNotFoundError(f"missing render image for {model} in {render_dir}")
 
-    ref = reference_canvas(res_path)
-    render = Image.open(render_path).convert("RGB").resize((CANVAS_W, CANVAS_H), Image.LANCZOS)
-
-    mae = float(
-        np.abs(
-            np.asarray(ref, dtype=np.float32) - np.asarray(render, dtype=np.float32)
-        ).mean()
+    mae, ref_canvas, render_canvas = compare(
+        crop_reference(res_path), crop_render(render_path)
     )
-    width = round(CANVAS_W / CANVAS_H * height)
-    ref_disp = ref.resize((width, height), Image.LANCZOS)
-    render_disp = render.resize((width, height), Image.LANCZOS)
+    width = round(ref_canvas.width * height / ref_canvas.height)
+    ref_disp = ref_canvas.resize((width, height), Image.LANCZOS)
+    render_disp = render_canvas.resize((width, height), Image.LANCZOS)
 
     page = Image.new("RGB", (width * 2 + GAP, HEADER_H + height), PAGE_BG)
     page.paste(ref_disp, (0, HEADER_H))
@@ -91,10 +141,11 @@ def build(model, res_dir, render_dir, out_dir, height):
     page.paste(render_disp, (width + GAP, HEADER_H))
 
     font_path = find_font()
+    font_size = min(21, max(8, (width - 26) // 20))
     font = (
-        ImageFont.truetype(font_path, 21)
+        ImageFont.truetype(font_path, font_size)
         if font_path
-        else ImageFont.load_default(size=21)
+        else ImageFont.load_default(size=font_size)
     )
     draw = ImageDraw.Draw(page)
     draw.text((13, 9), f"{model.upper()}  REF (res)", font=font, fill=INK)
@@ -129,7 +180,7 @@ def main():
         "--render-dir",
         type=Path,
         required=True,
-        help="directory with notice-off code-rendered <MODEL>.png images",
+        help="directory with blank-shell code-rendered <MODEL>.png images",
     )
     parser.add_argument(
         "--out-dir",
@@ -153,7 +204,10 @@ def main():
     if not models:
         parser.error(f"no matching <MODEL>.png found in {args.render_dir} and {args.res_dir}")
     for model in models:
-        build(model, args.res_dir, args.render_dir, args.out_dir, args.height)
+        try:
+            build(model, args.res_dir, args.render_dir, args.out_dir, args.height)
+        except (FileNotFoundError, ValueError) as error:
+            parser.error(f"{model}: {error}")
 
 
 if __name__ == "__main__":

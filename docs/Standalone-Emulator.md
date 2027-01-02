@@ -178,10 +178,10 @@ device window has the same LCD rectangle and clickable key geometry in both
 frontends. The code skin redraws the shell, controls, labels, speaker, and
 keyboard with model-specific colors and raster primitives.
 
-To compare a shell with its reference photo, capture a blank-shell PNG at scale
-`10` (1125x1500) with `--shell-only` and run the comparison script. The script
-needs Pillow and NumPy. Run these commands from the repository root with the
-output directories already created.
+To compare a shell with its reference photo, capture a blank-shell PNG with
+`--shell-only` at a scale that gives a device box at least 1200 pixels high,
+and run the comparison script. The script needs Pillow and NumPy. Run these
+commands from the repository root with the output directories already created.
 
 ```bash
 wqx-emu --model pc505 --shell-only --scale 10 --screenshot tmp/work/render/PC505.png
@@ -192,15 +192,18 @@ python scripts/gen-shell-compare.py --render-dir tmp/work/render --out-dir tmp/w
 when firmware dumps are unavailable; `--dump-skin <PATH> --scale 10` exports
 the same blank-shell PNG. Repeat the capture for each model to fill
 `--render-dir`, then omit the model ids to build a sheet for every render that
-matches a reference photo in `res/`.
+matches a reference photo in `res/`. Scale 10 gives a device box about 1400
+pixels high on portrait models; the landscape CC100 and PC110 need a larger
+scale (scale 18 gives about 1270 and 1305 pixels).
 
-The sheet header and terminal report the same mean absolute error (MAE) from
-the renders in `--render-dir`. The comparison uses a fixed 1086x1448 canvas
-(reference composited on `(240, 240, 240)`, matching `WINDOW_BACKGROUND`,
-aspect-fitted and centred), so changing `--height` only resizes the displayed
-panels and never changes the score. Use scale `10` for the renders: the
-measurement is nearly resolution-independent, but Lanczos resampling to the
-fixed canvas can shift the score by a few hundredths at other scales.
+The sheet header and terminal report the same mean absolute error (MAE) over a
+device-normalised canvas 1200 pixels high whose width follows the reference
+box's aspect ratio. The reference is cropped to its alpha bounding box and
+fills the canvas; the render is cropped to its non-background bounding box and
+contained, never stretched, inside the canvas. Changing `--height` only
+resizes the displayed panels and never changes the score. The render must give
+a device box at least 1200 pixels high so the score never comes from upsampled
+pixels.
 
 ### State Management
 
