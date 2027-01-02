@@ -153,7 +153,7 @@ wqx-emu [OPTIONS] [APP]
 - `-s, --scale <N>` — Integer scale factor for the window, screenshots and `--lcd-only` output (default: 4)
 - `--lcd-only` — Show only the screen at `--scale`: the LCD panel, or the “该机型尚未支持” notice drawn as the screen for preview models. Mutually exclusive with `--shell-only`.
 - `--shell-only` — Show only the device shell with a blank screen; skips firmware and emulation for every model. Mutually exclusive with `--lcd-only`.
-- `--dump-skin [PATH]` — Export the blank device skin bitmap to a PNG file and exit (equivalent to `--shell-only --screenshot`; no firmware required). Without a PATH, export every model's standardised comparison canvas into `standard-skins/<MODEL>.png`
+- `--dump-skin [PATH]` — Export the blank device skin bitmap to a PNG file and exit (equivalent to `--shell-only --screenshot`; no firmware required). Without a PATH, export every model's standardised comparison canvas into `tmp/work/render/<MODEL>.png`
 - `-S, --screenshot <PATH>` — Run `--screenshot-frames` frames, save a PNG screenshot and exit
 - `--screenshot-frames <N>` — Frames to run before the screenshot (default: 30)
 
@@ -189,7 +189,7 @@ the repository root with the output directories already created.
 
 ```bash
 wqx-emu --dump-skin
-python scripts/gen-shell-compare.py --render-dir standard-skins --out-dir tmp/work/shell-compare
+python scripts/gen-shell-compare.py --render-dir tmp/work/render --out-dir tmp/work/shell-compare
 ```
 
 Or capture one model manually:

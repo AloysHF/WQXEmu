@@ -80,7 +80,7 @@ struct Args {
     /// Export the blank device skin bitmap to a PNG file and exit (equivalent
     /// to --shell-only --screenshot; no firmware required). Without a PATH,
     /// export every model's standardised 1200px-high comparison canvas into
-    /// standard-skins/<MODEL>.png
+    /// tmp/work/render/<MODEL>.png
     #[arg(
         long = "dump-skin",
         value_name = "PATH",
@@ -318,7 +318,7 @@ fn main() -> Result<()> {
                 skin.save_png(path)?;
                 log::info!("Blank shell saved to {}", path);
             } else {
-                let directory = Path::new("standard-skins");
+                let directory = Path::new("tmp/work/render");
                 std::fs::create_dir_all(directory)?;
                 for model in MODELS {
                     let skin = DeviceSkin::standard(model, STANDARD_CANVAS_HEIGHT)?;

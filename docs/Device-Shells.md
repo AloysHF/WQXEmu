@@ -155,11 +155,11 @@ repository root (Pillow and NumPy required):
 
 ```sh
 wqx-emu --dump-skin
-python scripts/gen-shell-compare.py --render-dir standard-skins --out-dir tmp/work/shell-compare
+python scripts/gen-shell-compare.py --render-dir tmp/work/render --out-dir tmp/work/shell-compare
 ```
 
 `--dump-skin` without a PATH exports every model's cropped silhouette as a
-1200-pixel-high Lanczos canvas on `#F0F0F0` into `standard-skins/`. To work on
+1200-pixel-high Lanczos canvas on `#F0F0F0` into `tmp/work/render/`. To work on
 a single model, capture it manually at a scale giving a device box of at least
 1200 pixels (scale 10 fits most portrait models; the landscape CC100 and PC110
 need a larger scale):
