@@ -17,6 +17,45 @@ pub const DEFAULT_DEVICE_SIZE: (usize, usize) = (
     DEFAULT_DEVICE_SCALE as usize * HEIGHT_PER_SCALE,
 );
 
+/// Every model drawn by the code skin, in `res/` reference order.
+pub const MODELS: [MachineModel; 35] = [
+    MachineModel::Nc1020,
+    MachineModel::Nc2000,
+    MachineModel::Nc2600c,
+    MachineModel::Nc3000,
+    MachineModel::Pc1000,
+    MachineModel::Cc800,
+    MachineModel::Cc880,
+    MachineModel::Tc1000,
+    MachineModel::Tc1000s,
+    MachineModel::Tc808,
+    MachineModel::Tc800,
+    MachineModel::Tc806,
+    MachineModel::Cc100,
+    MachineModel::Cc180,
+    MachineModel::Cc300,
+    MachineModel::Cc360,
+    MachineModel::Nc360,
+    MachineModel::Pc1000a,
+    MachineModel::Pc110,
+    MachineModel::Pc120,
+    MachineModel::Pc200,
+    MachineModel::Pc220,
+    MachineModel::Pc260,
+    MachineModel::Pc270,
+    MachineModel::Pc500,
+    MachineModel::Pc530,
+    MachineModel::Pc560,
+    MachineModel::Pc700,
+    MachineModel::Gp150,
+    MachineModel::Gp160,
+    MachineModel::Pc505,
+    MachineModel::Pc506,
+    MachineModel::Pc1010,
+    MachineModel::Pc1300,
+    MachineModel::Pc2300,
+];
+
 #[derive(Clone, Copy, Debug)]
 struct Rect {
     x: usize,
@@ -61,6 +100,9 @@ pub struct DeviceSkin {
     height: usize,
     pixels: Vec<u32>,
     spec: SkinSpec,
+    /// Device silhouette in the 1086x1448 source space, shared with the shell
+    /// comparison canvas.
+    device: Rect,
     /// Notice LCD frame ("该机型尚未支持") for preview models, occupying the
     /// same screen slot as a live LCD frame. `None` for firmware models.
     notice: Option<Vec<u32>>,
@@ -98,6 +140,7 @@ impl DeviceSkin {
             .context("device skin width overflow")?
             / SOURCE_HEIGHT;
         let spec = spec_for(model);
+        let device = code_skin::device_rect(model);
         let pixels = render(width, height, spec)?;
         // Preview models show a "该机型尚未支持" notice on the LCD. Keep that
         // notice as a separate overlay occupying the same screen slot as a live
@@ -118,6 +161,7 @@ impl DeviceSkin {
             height,
             pixels,
             spec,
+            device,
             notice,
         })
     }
@@ -128,6 +172,19 @@ impl DeviceSkin {
 
     pub fn height(&self) -> usize {
         self.height
+    }
+
+    /// Device silhouette `(x, y, width, height)` in this bitmap's pixels.
+    pub fn device_rect(&self) -> (usize, usize, usize, usize) {
+        let x0 = self.scale_x(self.device.x);
+        let y0 = self.scale_y(self.device.y);
+        let x1 = self
+            .scale_x(self.device.x + self.device.width)
+            .min(self.width);
+        let y1 = self
+            .scale_y(self.device.y + self.device.height)
+            .min(self.height);
+        (x0, y0, x1 - x0, y1 - y0)
     }
 
     /// Draw the skin, the live LCD framebuffer, and pressed-key feedback.
@@ -315,6 +372,16 @@ fn spec_for(model: MachineModel) -> SkinSpec {
             },
             lcd_background: 0x006A_985F,
             lcd_foreground: 0x000B_3B4C,
+        },
+        MachineModel::Cc880 => SkinSpec {
+            screen: Rect {
+                x: 131,
+                y: 224,
+                width: 822,
+                height: 306,
+            },
+            lcd_background: 0x0081_907F,
+            lcd_foreground: 0x0011_150F,
         },
         MachineModel::Nc1020 => SkinSpec {
             screen: Rect {
@@ -673,6 +740,7 @@ fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
         MachineModel::Pc1300 => return code_skin::pc1300_key_region(def),
         MachineModel::Pc2300 => return code_skin::pc2300_key_region(def),
         MachineModel::Nc2600c => return code_skin::nc2600c_key_region(def),
+        MachineModel::Cc880 => return code_skin::cc880_key_region(def),
         _ => {}
     }
     if def.drow >= 2 {
@@ -685,6 +753,7 @@ fn key_region(model: MachineModel, def: &KeyDef) -> Option<Rect> {
         MachineModel::Nc2000 => nc2000_special_region(def),
         MachineModel::Nc3000 => nc3000_special_region(def),
         MachineModel::Nc2600c => unreachable!("NC2600C uses its own key regions"),
+        MachineModel::Cc880 => unreachable!("CC880 uses its own key regions"),
         MachineModel::Tc1000
         | MachineModel::Tc1000s
         | MachineModel::Tc808
@@ -728,6 +797,10 @@ fn keyboard_region(model: MachineModel, row: u8, col: u8) -> Option<Rect> {
         MachineModel::Cc800 => (
             &[119, 217, 311, 404, 497, 591, 686, 779, 872, 966],
             &[992, 1081, 1172, 1264],
+        ),
+        MachineModel::Cc880 => (
+            &[86, 188, 289, 391, 492, 594, 695, 797, 898, 1000],
+            &[1020, 1126, 1233, 1339],
         ),
         MachineModel::Nc1020 => (
             &[102, 202, 301, 394, 492, 590, 688, 787, 885, 982],
@@ -861,43 +934,6 @@ mod tests {
     use super::*;
     use wqxemu_core::layout_for;
     use wqxemu_core::machines::preview::PreviewMachine;
-
-    const MODELS: [MachineModel; 34] = [
-        MachineModel::Nc1020,
-        MachineModel::Nc2000,
-        MachineModel::Nc2600c,
-        MachineModel::Nc3000,
-        MachineModel::Pc1000,
-        MachineModel::Cc800,
-        MachineModel::Tc1000,
-        MachineModel::Tc1000s,
-        MachineModel::Tc808,
-        MachineModel::Tc800,
-        MachineModel::Tc806,
-        MachineModel::Cc100,
-        MachineModel::Cc180,
-        MachineModel::Cc300,
-        MachineModel::Cc360,
-        MachineModel::Nc360,
-        MachineModel::Pc1000a,
-        MachineModel::Pc110,
-        MachineModel::Pc120,
-        MachineModel::Pc200,
-        MachineModel::Pc220,
-        MachineModel::Pc260,
-        MachineModel::Pc270,
-        MachineModel::Pc500,
-        MachineModel::Pc530,
-        MachineModel::Pc560,
-        MachineModel::Pc700,
-        MachineModel::Gp150,
-        MachineModel::Gp160,
-        MachineModel::Pc505,
-        MachineModel::Pc506,
-        MachineModel::Pc1010,
-        MachineModel::Pc1300,
-        MachineModel::Pc2300,
-    ];
 
     fn render(skin: &DeviceSkin, lcd: &[u32], pressed: &[bool; 64]) -> Vec<u32> {
         let mut output = Vec::new();
@@ -1206,5 +1242,94 @@ mod tests {
         assert_eq!(skin.hit_test(x, y), Some(SkinInput::Key(key_ids::F11)));
         let (x, y) = point(295, 970);
         assert_eq!(skin.hit_test(x, y), Some(SkinInput::Reset));
+    }
+
+    /// The declared device box must hug the drawn shell: every drawn pixel
+    /// lies inside it and each edge touches a drawn pixel.
+    #[test]
+    fn device_rect_tracks_the_drawn_shell() {
+        for model in MODELS {
+            let skin = DeviceSkin::code(model, 4).unwrap();
+            let (dx, dy, dw, dh) = skin.device_rect();
+            let mut min_x = usize::MAX;
+            let mut min_y = usize::MAX;
+            let mut max_x = 0;
+            let mut max_y = 0;
+            for y in 0..skin.height() {
+                for x in 0..skin.width() {
+                    if skin.pixels[y * skin.width() + x] != code_skin::WINDOW_BACKGROUND {
+                        min_x = min_x.min(x);
+                        min_y = min_y.min(y);
+                        max_x = max_x.max(x);
+                        max_y = max_y.max(y);
+                    }
+                }
+            }
+            let edges = [
+                (min_x, dx),
+                (min_y, dy),
+                (max_x + 1, dx + dw),
+                (max_y + 1, dy + dh),
+            ];
+            for (drawn, declared) in edges {
+                assert!(
+                    drawn.abs_diff(declared) <= 3,
+                    "{} device box edge {declared} is {}px from the drawn edge {drawn}",
+                    model.name(),
+                    drawn.abs_diff(declared)
+                );
+            }
+        }
+    }
+
+    /// The device box is the normalisation frame for the comparison canvas,
+    /// so its aspect ratio must stay within 1.5% of the reference photo's
+    /// silhouette. NC3000 is the loosest at 1.3%: its drawn shell is slightly
+    /// wider than the photo, and the comparison canvas contains it without
+    /// stretching.
+    #[test]
+    fn device_box_aspect_matches_the_reference_photo() {
+        let res_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../res");
+        let mut checked = 0;
+        for model in MODELS {
+            let filename = format!("{}.png", model.name().to_uppercase());
+            let path = res_dir.join(&filename);
+            let image = image::open(&path).unwrap_or_else(|error| {
+                panic!("cannot open {}: {error}", path.display());
+            });
+            let rgba = image.to_rgba8();
+            let (width, height) = rgba.dimensions();
+            let opaque = |x: u32, y: u32| rgba.get_pixel(x, y)[3] > 16;
+            // The normalised photo is cropped tight: every edge touches an
+            // opaque pixel, so the silhouette box is the whole image.
+            assert!(
+                (0..width).any(|x| opaque(x, 0)),
+                "{filename} has a top margin"
+            );
+            assert!(
+                (0..width).any(|x| opaque(x, height - 1)),
+                "{filename} has a bottom margin"
+            );
+            assert!(
+                (0..height).any(|y| opaque(0, y)),
+                "{filename} has a left margin"
+            );
+            assert!(
+                (0..height).any(|y| opaque(width - 1, y)),
+                "{filename} has a right margin"
+            );
+            let ref_ratio = width as f64 / height as f64;
+            let device = code_skin::device_rect(model);
+            let device_ratio = device.width as f64 / device.height as f64;
+            let deviation = ((device_ratio - ref_ratio) / ref_ratio).abs();
+            assert!(
+                deviation <= 0.015,
+                "{} device ratio {device_ratio:.4} vs reference {ref_ratio:.4} ({:.2}%)",
+                model.name(),
+                deviation * 100.0
+            );
+            checked += 1;
+        }
+        assert_eq!(checked, MODELS.len());
     }
 }

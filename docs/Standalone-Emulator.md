@@ -108,7 +108,7 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
 | PC1300 | `obj.bin` + `nd.bin` | — |
 | PC2300 | `obj.bin` + `nd.bin` | — |
 | TC806 | none (shell preview only) | — |
-| CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505 | none (shell preview only) | — |
+| CC100, CC180, CC300, CC360, CC880, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505 | none (shell preview only) | — |
 
 The folder names and file names are compared byte-for-byte. `WQXEmu/`,
 `NC1020/` or `OBJ_LU.BIN` are not recognized; only `wqxemu/`, `nc1020/`
@@ -153,7 +153,6 @@ wqx-emu [OPTIONS] [APP]
 - `-s, --scale <N>` — Integer scale factor for the window, screenshots and `--lcd-only` output (default: 4)
 - `--lcd-only` — Show only the screen at `--scale`: the LCD panel, or the “该机型尚未支持” notice drawn as the screen for preview models. Mutually exclusive with `--shell-only`.
 - `--shell-only` — Show only the device shell with a blank screen; skips firmware and emulation for every model. Mutually exclusive with `--lcd-only`.
-- `--dump-skin <PATH>` — Export the blank device skin bitmap to a PNG file and exit (equivalent to `--shell-only --screenshot`; no firmware required)
 - `-S, --screenshot <PATH>` — Run `--screenshot-frames` frames, save a PNG screenshot and exit
 - `--screenshot-frames <N>` — Frames to run before the screenshot (default: 30)
 
@@ -166,11 +165,11 @@ the window shows at `--scale`: the whole device by default or with
 `--shell-only`, or just the screen with `--lcd-only`. Emulation-only options
 (`--state-file`, `--screenshot-frames`) are ignored in `--shell-only`.
 
-For example, export the NC1020 blank shell at the default scale:
+For example, export a blank shell PNG for a model without loading firmware:
 
 ```bash
-wqx-emu --model nc1020 --dump-skin nc1020.png
-wqx-emu --model pc505 --shell-only --screenshot pc505.png
+wqx-emu --model nc1020 --shell-only --screenshot nc1020.png
+wqx-emu --model pc505 --shell-only --scale 10 --screenshot pc505.png
 ```
 
 The standalone app and the native libretro core use the same code skin, so a
@@ -178,10 +177,10 @@ device window has the same LCD rectangle and clickable key geometry in both
 frontends. The code skin redraws the shell, controls, labels, speaker, and
 keyboard with model-specific colors and raster primitives.
 
-To compare a shell with its reference photo, capture a blank-shell PNG at scale
-`10` (1125x1500) with `--shell-only` and run the comparison script. The script
-needs Pillow and NumPy. Run these commands from the repository root with the
-output directories already created.
+To compare a shell with its reference photo, capture a `--shell-only` PNG at a
+scale that gives a device box at least 1200 pixels high and run the comparison
+script. The script needs Pillow and NumPy. Run these commands from the
+repository root with the output directories already created.
 
 ```bash
 wqx-emu --model pc505 --shell-only --scale 10 --screenshot tmp/work/render/PC505.png
@@ -189,18 +188,30 @@ python scripts/gen-shell-compare.py --render-dir tmp/work/render --out-dir tmp/w
 ```
 
 `--shell-only` skips firmware and emulation, so it works for every model even
-when firmware dumps are unavailable; `--dump-skin <PATH> --scale 10` exports
-the same blank-shell PNG. Repeat the capture for each model to fill
+when firmware dumps are unavailable. Repeat the capture for each model to fill
 `--render-dir`, then omit the model ids to build a sheet for every render that
-matches a reference photo in `res/`.
+matches a reference photo in `res/`. Scale 10 gives a device box about 1400
+pixels high on portrait models; the landscape CC100 and PC110 need a larger
+scale (scale 18 gives about 1270 and 1305 pixels).
 
-The sheet header and terminal report the same mean absolute error (MAE) from
-the renders in `--render-dir`. The comparison uses a fixed 1086x1448 canvas
-(reference composited on `(240, 240, 240)`, matching `WINDOW_BACKGROUND`,
-aspect-fitted and centred), so changing `--height` only resizes the displayed
-panels and never changes the score. Use scale `10` for the renders: the
-measurement is nearly resolution-independent, but Lanczos resampling to the
-fixed canvas can shift the score by a few hundredths at other scales.
+The reference photos in `res/` are the comparison frame: each PNG is cropped
+tight to the device silhouette, with a binary alpha channel (shadow removed),
+and sits in its natural orientation. The code skin declares the same silhouette
+as a device rectangle (`code_skin::device_rect`); a unit test keeps every
+declared device box within 1.5% of its reference photo's aspect ratio and
+anchored to the drawn shell, so normalising a render to the device box maps
+device to device without stretching.
+
+The sheet header and terminal report the same mean absolute error (MAE) over a
+device-normalised canvas 1200 pixels high whose width follows the reference
+box's aspect ratio. The reference is cropped to its alpha bounding box and
+fills the canvas; the render is cropped to its non-background bounding box and
+contained, never stretched, inside the canvas. Changing `--height` only
+resizes the displayed panels and never changes the score. The render must give
+a device box at least 1200 pixels high so the score never comes from upsampled
+pixels. A shell is accepted at an MAE below 17 with a visual match; see
+[Device Shells](Device-Shells.md) for the full guide to adding a model,
+reference photo requirements and skin drawing conventions.
 
 ### State Management
 

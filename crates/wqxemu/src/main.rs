@@ -28,7 +28,7 @@ mod gamepad;
 #[command(name = "wqxemu", version, about)]
 struct Args {
     /// Install an application and boot the device.
-    #[arg(value_name = "APP", conflicts_with_all = ["list_apps", "dump_skin", "shell_only"])]
+    #[arg(value_name = "APP", conflicts_with_all = ["list_apps", "shell_only"])]
     application: Option<PathBuf>,
 
     /// Device filename to use for the imported application.
@@ -40,7 +40,7 @@ struct Args {
     replace: Option<String>,
 
     /// List installed application filenames in the current device session.
-    #[arg(long, conflicts_with_all = ["dump_skin", "screenshot", "shell_only"])]
+    #[arg(long, conflicts_with_all = ["screenshot", "shell_only"])]
     list_apps: bool,
 
     /// Directory that contains the wqxemu/<model>/ firmware folders
@@ -55,7 +55,7 @@ struct Args {
     )]
     state_file: Option<PathBuf>,
 
-    /// Hardware model: nc1020, pc1000, cc800, nc2000, nc2600c, nc3000, tc1000, tc1000s, tc808, tc800, tc806, cc100, cc180, cc300, cc360, nc360, pc1000a, pc110, pc120, pc200, pc220, pc260, pc270, pc500, pc530, pc560, pc700, gp150, gp160, pc505, pc506, pc1010, pc1300 or pc2300
+    /// Hardware model: nc1020, pc1000, cc800, nc2000, nc2600c, nc3000, tc1000, tc1000s, tc808, tc800, tc806, cc100, cc180, cc300, cc360, cc880, nc360, pc1000a, pc110, pc120, pc200, pc220, pc260, pc270, pc500, pc530, pc560, pc700, gp150, gp160, pc505, pc506, pc1010, pc1300 or pc2300
     #[arg(long, default_value = "nc1020")]
     model: String,
 
@@ -76,15 +76,6 @@ struct Args {
     /// Show only the device shell with a blank screen; skips firmware and emulation
     #[arg(long)]
     shell_only: bool,
-
-    /// Export the blank device skin bitmap to a PNG file and exit (equivalent
-    /// to --shell-only --screenshot; no firmware required)
-    #[arg(
-        long = "dump-skin",
-        value_name = "PATH",
-        conflicts_with_all = ["lcd_only", "shell_only", "screenshot"]
-    )]
-    dump_skin: Option<String>,
 
     /// Take a screenshot after N frames and exit (saves as PNG)
     #[arg(short = 'S', long = "screenshot", value_name = "PATH")]
@@ -111,7 +102,7 @@ enum DisplayMode {
 
 impl DisplayMode {
     fn from_args(args: &Args) -> Self {
-        if args.shell_only || args.dump_skin.is_some() {
+        if args.shell_only {
             Self::ShellOnly
         } else if args.lcd_only {
             Self::LcdOnly
@@ -294,7 +285,7 @@ fn main() -> Result<()> {
     // Resolve the selected model.
     let model = MachineModel::from_name(&args.model).ok_or_else(|| {
         anyhow::anyhow!(
-            "unknown model '{}': expected nc1020, pc1000, cc800, nc2000, nc2600c, nc3000, tc1000, tc1000s, tc808, tc800, tc806, cc100, cc180, cc300, cc360, nc360, pc1000a, pc110, pc120, pc200, pc220, pc260, pc270, pc500, pc530, pc560, pc700, gp150, gp160, pc505, pc506, pc1010, pc1300 or pc2300",
+            "unknown model '{}': expected nc1020, pc1000, cc800, nc2000, nc2600c, nc3000, tc1000, tc1000s, tc808, tc800, tc806, cc100, cc180, cc300, cc360, cc880, nc360, pc1000a, pc110, pc120, pc200, pc220, pc260, pc270, pc500, pc530, pc560, pc700, gp150, gp160, pc505, pc506, pc1010, pc1300 or pc2300",
             args.model
         )
     })?;
@@ -310,7 +301,7 @@ fn main() -> Result<()> {
         );
         anyhow::ensure!(args.scale > 0, "Device scale must be greater than zero");
         let skin = DeviceSkin::code(model, args.scale)?;
-        if let Some(path) = args.dump_skin.as_deref().or(args.screenshot.as_deref()) {
+        if let Some(path) = args.screenshot.as_deref() {
             skin.save_png(path)?;
             log::info!("Blank shell saved to {}", path);
             return Ok(());
@@ -694,14 +685,9 @@ mod tests {
     }
 
     #[test]
-    fn dump_skin_takes_an_output_path() {
-        let args = Args::try_parse_from(["wqxemu", "--dump-skin", "skin.png"]).unwrap();
-        assert_eq!(args.dump_skin.as_deref(), Some("skin.png"));
-        assert_eq!(DisplayMode::from_args(&args), DisplayMode::ShellOnly);
-
-        let default_args = Args::try_parse_from(["wqxemu"]).unwrap();
-        assert!(default_args.dump_skin.is_none());
-        assert_eq!(DisplayMode::from_args(&default_args), DisplayMode::Default);
+    fn dump_skin_option_is_gone() {
+        assert!(Args::try_parse_from(["wqxemu", "--dump-skin", "skin.png"]).is_err());
+        assert!(Args::try_parse_from(["wqxemu", "--dump-skin"]).is_err());
     }
 
     #[test]
@@ -713,12 +699,6 @@ mod tests {
     #[test]
     fn display_modes_are_mutually_exclusive() {
         assert!(Args::try_parse_from(["wqxemu", "--lcd-only", "--shell-only"]).is_err());
-        assert!(Args::try_parse_from(["wqxemu", "--dump-skin", "s.png", "--shell-only"]).is_err());
-        assert!(Args::try_parse_from(["wqxemu", "--dump-skin", "s.png", "--lcd-only"]).is_err());
-        assert!(
-            Args::try_parse_from(["wqxemu", "--dump-skin", "s.png", "--screenshot", "a.png"])
-                .is_err()
-        );
 
         let lcd = Args::try_parse_from(["wqxemu", "--lcd-only"]).unwrap();
         assert_eq!(DisplayMode::from_args(&lcd), DisplayMode::LcdOnly);
