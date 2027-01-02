@@ -77,7 +77,7 @@ different case are not used. Only the selected model's files are required.
 | NC3000 | `nc3000.nor`, `nc3000.nand` | `nc3000.nand0` |
 | TC1000 | `tc1000.nor`, `tc1000.nand` | `tc1000.nand0` |
 | TC1000S | `obj.bin` + `nd.bin` or `tc1000s.nor`, `tc1000s.nand` | `tc1000s.nand0` |
-| TC808 | `tc808.nor`, `tc808.nand` | `tc808.nand0` |
+| TC808 | `tc808.nor`, `tc808.nand` or desktop `obj.bin`, `nd.bin` | `tc808.nand0` |
 | PC530 | `obj` or `sys_obj.dat` (5 MiB) | — |
 | TC800 | `tc800.nor`, `tc800.nand` | `tc800.page12` |
 | GP150 | `obj` | — |

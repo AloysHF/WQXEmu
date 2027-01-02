@@ -498,7 +498,7 @@ pub struct RomFiles {
 | `nc2000.rs` (PC1300) | 1 MiB NOR (`obj.bin`) and NAND (`nd.bin`) | Press N to keep data and open the calendar. English dictionary input and standby/wake tested. No application import or listing. |
 | `nc2000.rs` (PC2300) | 1 MiB NOR (`obj.bin`) and NAND (`nd.bin`) | Press N to keep data and open the menu. English dictionary input and standby/wake tested. No application import or listing. |
 | `nc3000.rs` | 1MB NOR + ~66MB NAND (`*.nor` / `*.nand`) | Boots to clock screen, standby/wake works |
-| `nc3000.rs` (TC1000 / TC1000S / TC808) | 1MB NOR + 32MB/64MB NAND (`*.nor` / `*.nand`) | TC1000 boots to menu after first-boot storage preparation and standby/wake; TC1000S/TC808 share the backend |
+| `nc3000.rs` (TC1000 / TC1000S / TC808) | 1MB NOR + 32MB/64MB NAND (`*.nor` / `*.nand`) | TC1000 boots to menu after first-boot storage preparation and standby/wake; TC1000S and TC808 also accept desktop obj.bin + nd.bin and scan the first-boot keyboard before timer setup |
 | `tc800.rs` | 2.38MB NOR + ~33MB NAND + optional 128KB Page12 (`*.nor` / `*.nand` / `*.page12`) | Boots to menu, 16-level grayscale LCD and 8×8 keyboard work |
 | `cc800.rs` (PC530) | 5 MiB `obj` or `sys_obj.dat` | Calendar, English dictionary and standby/wake |
 | `preview.rs` (TC806, CC100, CC180, CC300, CC360, NC360, PC1000A, PC110, PC120, PC200, PC220, PC260, PC270, PC500, PC560, PC700, PC505) | None (boots without firmware) | Device-shell preview only: the shell and keypad are drawn, the LCD shows a not-supported notice; native emulation is not available yet |

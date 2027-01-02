@@ -417,9 +417,10 @@ impl RomFiles {
 
         let mut files = Self::default();
         match model {
-            MachineModel::Tc1000s
-                if exact_child(&dir, "tc1000s.nor").is_none()
-                    && exact_child(&dir, "tc1000s.nand").is_none() =>
+            MachineModel::Tc1000s | MachineModel::Tc808
+                if exact_child(&dir, &model.nor_file_name()).is_none()
+                    && exact_child(&dir, &format!("{name}.nand")).is_none()
+                    && exact_child(&dir, &format!("{name}.nand0")).is_none() =>
             {
                 // Keep the desktop image pair separate from hardware dumps.
                 files.nor = slot("obj.bin", true);
@@ -794,21 +795,26 @@ mod tests {
     }
 
     #[test]
-    fn tc1000s_selects_a_complete_pair_without_mixing_images() {
-        let root = tempfile::tempdir().unwrap();
-        let dir = root.path().join("wqxemu/tc1000s");
-        std::fs::create_dir_all(&dir).unwrap();
-        let resolve = || RomFiles::for_model(root.path(), MachineModel::Tc1000s);
-        std::fs::write(dir.join("obj.bin"), []).unwrap();
-        assert!(resolve().is_err());
-        std::fs::write(dir.join("nd.bin"), []).unwrap();
-        let pair = resolve().unwrap();
-        assert_eq!(pair.nor, Some(dir.join("obj.bin")));
-        assert_eq!(pair.nand, Some(dir.join("nd.bin")));
-        std::fs::write(dir.join("tc1000s.nor"), []).unwrap();
-        assert!(resolve().is_err());
-        std::fs::write(dir.join("tc1000s.nand"), []).unwrap();
-        assert_eq!(resolve().unwrap().nand, Some(dir.join("tc1000s.nand")));
+    fn desktop_tc_models_select_a_complete_pair_without_mixing_images() {
+        for model in [MachineModel::Tc1000s, MachineModel::Tc808] {
+            let root = tempfile::tempdir().unwrap();
+            let dir = root.path().join("wqxemu").join(model.name());
+            std::fs::create_dir_all(&dir).unwrap();
+            let resolve = || RomFiles::for_model(root.path(), model);
+            std::fs::write(dir.join("obj.bin"), []).unwrap();
+            assert!(resolve().is_err());
+            std::fs::write(dir.join("nd.bin"), []).unwrap();
+            let pair = resolve().unwrap();
+            assert_eq!(pair.nor, Some(dir.join("obj.bin")));
+            assert_eq!(pair.nand, Some(dir.join("nd.bin")));
+            std::fs::write(dir.join(model.nor_file_name()), []).unwrap();
+            assert!(resolve().is_err());
+            std::fs::write(dir.join(format!("{}.nand", model.name())), []).unwrap();
+            assert_eq!(
+                resolve().unwrap().nand,
+                Some(dir.join(format!("{}.nand", model.name())))
+            );
+        }
     }
 
     #[test]

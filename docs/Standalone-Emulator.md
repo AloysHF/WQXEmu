@@ -63,7 +63,7 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
     │   ├── tc1000s.nand
     │   └── tc1000s.nand0    # optional
     ├── tc808/
-    │   ├── tc808.nor
+    │   ├── tc808.nor      # or obj.bin + nd.bin instead of the hardware set
     │   ├── tc808.nand
     │   └── tc808.nand0    # optional
     ├── pc530/obj             # or sys_obj.dat
@@ -98,7 +98,7 @@ directory. `--model` (default `nc1020`) selects the folder that is read:
 | NC3000 | `nc3000.nor`, `nc3000.nand` | `nc3000.nand0` |
 | TC1000 | `tc1000.nor`, `tc1000.nand` | `tc1000.nand0` |
 | TC1000S | `obj.bin` + `nd.bin` or `tc1000s.nor`, `tc1000s.nand` | `tc1000s.nand0` |
-| TC808 | `tc808.nor`, `tc808.nand` | `tc808.nand0` |
+| TC808 | `tc808.nor`, `tc808.nand` or desktop `obj.bin`, `nd.bin` | `tc808.nand0` |
 | PC530 | `obj` or `sys_obj.dat` (5 MiB) | — |
 | TC800 | `tc800.nor`, `tc800.nand` | `tc800.page12` |
 | GP150 | `obj` | — |
