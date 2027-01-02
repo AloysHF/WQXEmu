@@ -19,7 +19,7 @@ use wqxemu_core::{
     LCD_WIDTH,
 };
 
-use wqxemu_ui::{DeviceSkin, SkinInput, DEFAULT_DEVICE_SCALE};
+use wqxemu_ui::{DeviceSkin, SkinInput, DEFAULT_DEVICE_SCALE, MODELS, STANDARD_CANVAS_HEIGHT};
 
 mod gamepad;
 
@@ -78,13 +78,16 @@ struct Args {
     shell_only: bool,
 
     /// Export the blank device skin bitmap to a PNG file and exit (equivalent
-    /// to --shell-only --screenshot; no firmware required)
+    /// to --shell-only --screenshot; no firmware required). Without a PATH,
+    /// export every model's standardised 1200px-high comparison canvas into
+    /// standard-skins/<MODEL>.png
     #[arg(
         long = "dump-skin",
         value_name = "PATH",
+        num_args = 0..=1,
         conflicts_with_all = ["lcd_only", "shell_only", "screenshot"]
     )]
-    dump_skin: Option<String>,
+    dump_skin: Option<Option<String>>,
 
     /// Take a screenshot after N frames and exit (saves as PNG)
     #[arg(short = 'S', long = "screenshot", value_name = "PATH")]
@@ -308,9 +311,30 @@ fn main() -> Result<()> {
             args.application.is_none() && !args.list_apps,
             "--shell-only shows the device shell and cannot install or list applications"
         );
+        if let Some(target) = &args.dump_skin {
+            if let Some(path) = target {
+                anyhow::ensure!(args.scale > 0, "Device scale must be greater than zero");
+                let skin = DeviceSkin::code(model, args.scale)?;
+                skin.save_png(path)?;
+                log::info!("Blank shell saved to {}", path);
+            } else {
+                let directory = Path::new("standard-skins");
+                std::fs::create_dir_all(directory)?;
+                for model in MODELS {
+                    let skin = DeviceSkin::standard(model, STANDARD_CANVAS_HEIGHT)?;
+                    let path = directory.join(format!("{}.png", model.name().to_uppercase()));
+                    skin.save_standard_png(
+                        path.to_str().context("standard canvas path is not UTF-8")?,
+                        STANDARD_CANVAS_HEIGHT,
+                    )?;
+                    log::info!("Standard canvas saved to {}", path.display());
+                }
+            }
+            return Ok(());
+        }
         anyhow::ensure!(args.scale > 0, "Device scale must be greater than zero");
         let skin = DeviceSkin::code(model, args.scale)?;
-        if let Some(path) = args.dump_skin.as_deref().or(args.screenshot.as_deref()) {
+        if let Some(path) = args.screenshot.as_deref() {
             skin.save_png(path)?;
             log::info!("Blank shell saved to {}", path);
             return Ok(());
@@ -694,10 +718,17 @@ mod tests {
     }
 
     #[test]
-    fn dump_skin_takes_an_output_path() {
+    fn dump_skin_takes_an_optional_output_path() {
         let args = Args::try_parse_from(["wqxemu", "--dump-skin", "skin.png"]).unwrap();
-        assert_eq!(args.dump_skin.as_deref(), Some("skin.png"));
+        assert_eq!(
+            args.dump_skin.as_ref().and_then(|path| path.as_deref()),
+            Some("skin.png")
+        );
         assert_eq!(DisplayMode::from_args(&args), DisplayMode::ShellOnly);
+
+        let all = Args::try_parse_from(["wqxemu", "--dump-skin"]).unwrap();
+        assert_eq!(all.dump_skin, Some(None));
+        assert_eq!(DisplayMode::from_args(&all), DisplayMode::ShellOnly);
 
         let default_args = Args::try_parse_from(["wqxemu"]).unwrap();
         assert!(default_args.dump_skin.is_none());
@@ -714,11 +745,14 @@ mod tests {
     fn display_modes_are_mutually_exclusive() {
         assert!(Args::try_parse_from(["wqxemu", "--lcd-only", "--shell-only"]).is_err());
         assert!(Args::try_parse_from(["wqxemu", "--dump-skin", "s.png", "--shell-only"]).is_err());
+        assert!(Args::try_parse_from(["wqxemu", "--dump-skin", "--shell-only"]).is_err());
         assert!(Args::try_parse_from(["wqxemu", "--dump-skin", "s.png", "--lcd-only"]).is_err());
+        assert!(Args::try_parse_from(["wqxemu", "--dump-skin", "--lcd-only"]).is_err());
         assert!(
             Args::try_parse_from(["wqxemu", "--dump-skin", "s.png", "--screenshot", "a.png"])
                 .is_err()
         );
+        assert!(Args::try_parse_from(["wqxemu", "--dump-skin", "--screenshot", "a.png"]).is_err());
 
         let lcd = Args::try_parse_from(["wqxemu", "--lcd-only"]).unwrap();
         assert_eq!(DisplayMode::from_args(&lcd), DisplayMode::LcdOnly);

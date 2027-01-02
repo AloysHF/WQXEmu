@@ -8,11 +8,14 @@ non-background bounding box (any channel differs from #F0F0F0 by more than 4).
 The scoring canvas is SCORE_H (1200) pixels high and as wide as the reference
 box's aspect ratio: the reference box fills it, while the render box is
 contained (never stretched) and centred. MAE is the mean absolute RGB error
-over that canvas. The render box must be at least SCORE_H pixels high, so use
-a large enough --scale; the printed score and the sheet header use the same
-unrounded value, and --height only resizes the displayed panels.
+over that canvas. The rendering box must be at least SCORE_H pixels high, so use either
+`wqxemu --dump-skin` (writes standard-skins/<MODEL>.png at 1200px high) or
+--shell-only at a large enough --scale; the printed score and the sheet header
+use the same unrounded value, and --height only resizes the displayed panels.
 
 Run from the repository root, e.g.:
+    wqxemu --dump-skin
+    python scripts/gen-shell-compare.py --render-dir standard-skins
     python scripts/gen-shell-compare.py --render-dir tmp/work/render pc505
     python scripts/gen-shell-compare.py --render-dir tmp/work/render --height 2000
 """

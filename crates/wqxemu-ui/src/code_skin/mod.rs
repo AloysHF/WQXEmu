@@ -220,6 +220,221 @@ pub(super) fn pc2300_key_region(def: &KeyDef) -> Option<Rect> {
     pc2300::key_region(def)
 }
 
+/// Device bounding box in the 1086x1448 source coordinate space.
+///
+/// This is the drawn outer shell measured from the code skin. It is the crop
+/// used for the shell comparison canvas; its aspect ratio must stay close to
+/// the normalised reference photo's box (enforced by a test in `lib.rs`) so a
+/// comparison maps device to device without stretching.
+pub(super) fn device_rect(model: MachineModel) -> Rect {
+    match model {
+        MachineModel::Cc100 => Rect {
+            x: 0,
+            y: 383,
+            width: 1086,
+            height: 682,
+        },
+        MachineModel::Cc180 => Rect {
+            x: 29,
+            y: 5,
+            width: 1025,
+            height: 1429,
+        },
+        MachineModel::Cc300 => Rect {
+            x: 3,
+            y: 35,
+            width: 1080,
+            height: 1374,
+        },
+        MachineModel::Cc360 => Rect {
+            x: 8,
+            y: 9,
+            width: 1074,
+            height: 1434,
+        },
+        MachineModel::Cc800 => Rect {
+            x: 21,
+            y: 30,
+            width: 1044,
+            height: 1353,
+        },
+        MachineModel::Gp150 => Rect {
+            x: 62,
+            y: 3,
+            width: 961,
+            height: 1443,
+        },
+        MachineModel::Gp160 => Rect {
+            x: 63,
+            y: 3,
+            width: 959,
+            height: 1443,
+        },
+        MachineModel::Nc1020 => Rect {
+            x: 14,
+            y: 21,
+            width: 1058,
+            height: 1369,
+        },
+        MachineModel::Nc2000 => Rect {
+            x: 41,
+            y: 16,
+            width: 1004,
+            height: 1349,
+        },
+        MachineModel::Nc2600c => Rect {
+            x: 3,
+            y: 6,
+            width: 1080,
+            height: 1440,
+        },
+        MachineModel::Nc3000 => Rect {
+            x: 35,
+            y: 16,
+            width: 1016,
+            height: 1365,
+        },
+        MachineModel::Nc360 => Rect {
+            x: 2,
+            y: 45,
+            width: 1083,
+            height: 1350,
+        },
+        MachineModel::Pc1000 => Rect {
+            x: 24,
+            y: 10,
+            width: 1039,
+            height: 1387,
+        },
+        MachineModel::Pc1000a => Rect {
+            x: 3,
+            y: 25,
+            width: 1078,
+            height: 1391,
+        },
+        MachineModel::Pc1010 => Rect {
+            x: 3,
+            y: 20,
+            width: 1080,
+            height: 1406,
+        },
+        MachineModel::Pc110 => Rect {
+            x: 4,
+            y: 376,
+            width: 1078,
+            height: 699,
+        },
+        MachineModel::Pc120 => Rect {
+            x: 4,
+            y: 22,
+            width: 1080,
+            height: 1407,
+        },
+        MachineModel::Pc1300 => Rect {
+            x: 1,
+            y: 18,
+            width: 1084,
+            height: 1411,
+        },
+        MachineModel::Pc200 => Rect {
+            x: 3,
+            y: 23,
+            width: 1081,
+            height: 1405,
+        },
+        MachineModel::Pc220 => Rect {
+            x: 3,
+            y: 23,
+            width: 1081,
+            height: 1397,
+        },
+        MachineModel::Pc2300 => Rect {
+            x: 3,
+            y: 21,
+            width: 1079,
+            height: 1406,
+        },
+        MachineModel::Pc260 => Rect {
+            x: 4,
+            y: 24,
+            width: 1079,
+            height: 1396,
+        },
+        MachineModel::Pc270 => Rect {
+            x: 4,
+            y: 24,
+            width: 1080,
+            height: 1405,
+        },
+        MachineModel::Pc500 => Rect {
+            x: 2,
+            y: 24,
+            width: 1083,
+            height: 1405,
+        },
+        MachineModel::Pc505 => Rect {
+            x: 2,
+            y: 22,
+            width: 1082,
+            height: 1405,
+        },
+        MachineModel::Pc506 => Rect {
+            x: 2,
+            y: 21,
+            width: 1082,
+            height: 1406,
+        },
+        MachineModel::Pc530 => Rect {
+            x: 4,
+            y: 34,
+            width: 1075,
+            height: 1380,
+        },
+        MachineModel::Pc560 => Rect {
+            x: 7,
+            y: 23,
+            width: 1059,
+            height: 1385,
+        },
+        MachineModel::Pc700 => Rect {
+            x: 4,
+            y: 26,
+            width: 1076,
+            height: 1390,
+        },
+        MachineModel::Tc1000 => Rect {
+            x: 40,
+            y: 0,
+            width: 1006,
+            height: 1447,
+        },
+        MachineModel::Tc1000s => Rect {
+            x: 39,
+            y: 0,
+            width: 1008,
+            height: 1447,
+        },
+        MachineModel::Tc800 => Rect {
+            x: 19,
+            y: 0,
+            width: 1050,
+            height: 1447,
+        },
+        MachineModel::Tc806 => Rect {
+            x: 39,
+            y: 1,
+            width: 1007,
+            height: 1446,
+        },
+        MachineModel::Tc808 => Rect {
+            x: 47,
+            y: 0,
+            width: 992,
+            height: 1433,
+        },
+    }
+}
+
 fn draw_device(canvas: &mut Canvas, model: MachineModel, screen: Rect, layout: &[KeyDef]) {
     match model {
         MachineModel::Nc1020 => nc1020::draw(canvas, screen, layout),
