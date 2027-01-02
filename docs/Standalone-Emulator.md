@@ -224,7 +224,9 @@ fills the canvas; the render is cropped to its non-background bounding box and
 contained, never stretched, inside the canvas. Changing `--height` only
 resizes the displayed panels and never changes the score. The render must give
 a device box at least 1200 pixels high so the score never comes from upsampled
-pixels.
+pixels. A shell is accepted at an MAE below 17 with a visual match; see
+[Device Shells](Device-Shells.md) for the full guide to adding a model,
+reference photo requirements and skin drawing conventions.
 
 ### State Management
 
